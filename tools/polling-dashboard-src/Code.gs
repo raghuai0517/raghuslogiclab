@@ -15,7 +15,10 @@
 var SUMMARY_TAB = 'Mandal Summary';
 var CACHE_SECONDS = 20;   // many viewers share one sheet read every 20 seconds
 
-function doGet() {
+function doGet(e) {
+  // Private dashboard: when ACCESS_KEY is set in Script properties, the page must send it as ?key=
+  var need = PropertiesService.getScriptProperties().getProperty('ACCESS_KEY');
+  if (need && !(e && e.parameter && e.parameter.key === need)) return json_({ ok: false, error: 'locked' });
   var cache = CacheService.getScriptCache();
   var out = cache.get('feed');
   if (!out) {

@@ -34,14 +34,6 @@ window.RLL_DATA = {
   ],
   "updates": [
     {
-      "id": "u-polling-dashboard",
-      "date": "2026-11-29",
-      "type": "launch",
-      "title": "New in LOCAL BODY ELECTIONS: Live Polling Dashboard",
-      "body": "Follow the Tada Mandal Gram Panchayat polling live: poll % so far, Men and Women votes, turnout by hour from 7 AM to 1 PM, every Gram Panchayat and polling station, and which stations have not entered the latest slot yet. Updates every minute; read-only.",
-      "project": "raghuslogiclab-main"
-    },
-    {
       "id": "u-sunshine-sheets-expenses",
       "date": "2026-11-21",
       "type": "feature",
@@ -269,7 +261,7 @@ window.RLL_DATA = {
       "badge": "Live",
       "url": "tools/polling-dashboard/",
       "color": "#ea7a2e",
-      "visibility": "public",
+      "visibility": "unlisted",
       "added": "2026-11-29"
     },
     {
