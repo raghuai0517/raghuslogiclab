@@ -1,6 +1,6 @@
 # Live Polling Dashboard: feed source
 
-`Code.gs` is the Google Apps Script project **"Polling Dashboard feed"**. It reads the hourly polling
+`Code.gs` is the Google Apps Script project **"Polling Dashboard feed"** (account raghuslogiclab@gmail.com, deployed as a web app: Execute as Me, Who has access Anyone). It reads the hourly polling
 Google Sheet (one tab per Gram Panchayat, header row 3, data from row 5, a "Panchayat Total" row at the
 bottom; the `Mandal Summary` tab is skipped) and returns every polling station's Men / Women figures
 for each time slot as JSON. It never writes to the sheet.
