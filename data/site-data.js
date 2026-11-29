@@ -34,6 +34,14 @@ window.RLL_DATA = {
   ],
   "updates": [
     {
+      "id": "u-ap-dsc-2026-notification",
+      "date": "2026-11-29",
+      "type": "launch",
+      "title": "AP DSC 2026 notification: zone-wise vacancy search",
+      "body": "The AP DSC 2026 notification (2,111 SA and SGT posts) is now on the AP DSC 2026 Exam Hall page and on its own page. Search vacancies by zone, district, post and management, search the notification for age, fee, qualifying marks and reservation rules, and see the exam schedule. Last date to apply: 30.11.2026 at tet2dsc.apcfss.in.",
+      "project": "raghuslogiclab-main"
+    },
+    {
       "id": "u-sunshine-sheets-expenses",
       "date": "2026-11-21",
       "type": "feature",
@@ -408,6 +416,19 @@ window.RLL_DATA = {
       "color": "#d4a017",
       "visibility": "public",
       "added": "2026-10-30"
+    },
+    {
+      "id": "t-ap-dsc-2026-notification",
+      "slug": "ap-dsc-2026-notification",
+      "name": "AP DSC 2026 Notification — Zone-wise Vacancies",
+      "tagline": "2,111 SA and SGT posts. Search by zone, district, post and management; search every clause of the notification; exam schedule. English and తెలుగు.",
+      "description": "The AP DSC 2026 (APTRT-2026) notification dated 05.11.2026 in plain words. Pick a zone (I–VI) or type a district in English or తెలుగు, choose a post (SGT or any SA subject) and Govt / ZP / MP or Municipal schools, and see the vacancies as tiles or a full table; download the list as CSV. Search the notification for age limit, fee, qualifying marks, TET marks, reservation, EWS, sports quota and more. Free; the official website is tet2dsc.apcfss.in.",
+      "category": "DSC",
+      "badge": "Free · Notification",
+      "url": "tools/ap-dsc-2026-notification/index.html",
+      "color": "#ff4f9a",
+      "visibility": "public",
+      "added": "2026-11-29"
     },
     {
       "id": "t-ap-dsc-2026-trial",
