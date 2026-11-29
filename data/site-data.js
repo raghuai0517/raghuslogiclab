@@ -34,6 +34,14 @@ window.RLL_DATA = {
   ],
   "updates": [
     {
+      "id": "u-polling-dashboard",
+      "date": "2026-11-29",
+      "type": "launch",
+      "title": "New in LOCAL BODY ELECTIONS: Live Polling Dashboard",
+      "body": "Follow the Tada Mandal Gram Panchayat polling live: poll % so far, Men and Women votes, turnout by hour from 7 AM to 1 PM, every Gram Panchayat and polling station, and which stations have not entered the latest slot yet. Updates every minute; read-only.",
+      "project": "raghuslogiclab-main"
+    },
+    {
       "id": "u-sunshine-sheets-expenses",
       "date": "2026-11-21",
       "type": "feature",
@@ -251,6 +259,19 @@ window.RLL_DATA = {
     }
   ],
   "tools": [
+    {
+      "id": "t-polling-dashboard",
+      "slug": "polling-dashboard",
+      "name": "Live Polling Dashboard · Tada Mandal",
+      "tagline": "Hour-by-hour polling turnout for the Tada Mandal Gram Panchayat elections, updated every minute from the mandal's data-entry sheet.",
+      "description": "Poll % so far, votes polled, Men and Women, and how many of the 140 polling stations have entered the latest time slot. Turnout by hour (7–8 AM to 12–1 PM), poll % for each Gram Panchayat, the stations still to enter the current slot, and every polling station's figures. Works on phone; read-only.",
+      "category": "ELECTIONS",
+      "badge": "Live",
+      "url": "tools/polling-dashboard/",
+      "color": "#ea7a2e",
+      "visibility": "public",
+      "added": "2026-11-29"
+    },
     {
       "id": "t-gp-nomination-entry",
       "slug": "gp-nomination-entry",

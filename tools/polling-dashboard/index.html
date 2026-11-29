@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Polling Dashboard · Tada Mandal · RaghusLogicLab</title>
+<meta name="description" content="Live hour-by-hour polling turnout for the Tada Mandal Gram Panchayat elections: poll % so far, Men and Women votes, Gram Panchayat and polling station figures, updated every minute.">
+  <!-- share preview, canonical & icons -->
+  <link rel="canonical" href="https://raghuslogiclab.com/tools/polling-dashboard/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="RaghusLogicLab">
+  <meta property="og:title" content="Live Polling Dashboard · Tada Mandal · RaghusLogicLab">
+  <meta property="og:description" content="Live hour-by-hour polling turnout for the Tada Mandal Gram Panchayat elections, by Gram Panchayat and polling station.">
+  <meta property="og:url" content="https://raghuslogiclab.com/tools/polling-dashboard/">
+  <meta property="og:image" content="https://raghuslogiclab.com/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="en_IN">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#0a0e16">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script defer src="../../assets/track.js?v=1"></script>
+<style>
+:root{
+  --bg:#0a0e16;--panel:#131b28;--panel-2:#182233;--line:#243044;--grid:#1e2838;
+  --text:#e6edf6;--muted:#94a3b8;--faint:#64748b;
+  --series:#ea7a2e;           /* turnout bars: validated for the dark surface */
+  --series-soft:rgba(234,122,46,.18);
+  --orange-title:#fb923c;--good:#34d399;--warn:#fbbf24;--bad:#f87171;
+  --radius:14px;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:var(--orange-title)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+header.top{padding:14px 0 6px;border-bottom:1px solid var(--line);background:rgba(10,14,22,.9)}
+.rll-bar{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:6px;color:var(--faint)}
+.rll-bar a{color:var(--muted);text-decoration:none;font-weight:600}
+.rll-bar a:hover{text-decoration:underline}
+.rll-mark{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#22d3ee,#a78bfa);color:#06101a;font-size:11px;font-weight:800;margin-right:6px}
+.titlerow{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 16px;padding-bottom:10px}
+h1{font-size:clamp(1.35rem,3.6vw,1.9rem);margin:0;line-height:1.2;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:2px 0 0;font-size:14px}
+.status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:600;color:var(--text)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--faint)}
+.pill.live .dot{background:var(--good);box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:pulse 2s infinite}
+.pill.stale .dot{background:var(--warn)}
+.pill.off .dot{background:var(--bad)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.55)}70%{box-shadow:0 0 0 8px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+@media (prefers-reduced-motion:reduce){.pill.live .dot{animation:none}}
+button{font:inherit}
+.btn{min-height:36px;padding:6px 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);font-weight:600;cursor:pointer}
+.btn:hover{border-color:var(--orange-title)}
+.btn:focus-visible,select:focus-visible,.gprow:focus-visible{outline:2px solid var(--orange-title);outline-offset:2px}
+.rll-disclaimer{margin:12px 0 0;padding:10px 14px;border:1px solid #f0c36d;border-left:4px solid #d97706;background:#fff8e6;color:#3d2c00;border-radius:10px;font-size:.84rem;line-height:1.5}
+.rll-disclaimer b{color:#7c2d12}.rll-disclaimer a{color:#9a3412;font-weight:600}
+main{padding:16px 0 40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.card h2{font-size:16px;margin:0 0 2px;font-weight:600}
+.card .note{color:var(--muted);font-size:13px;margin:0 0 12px}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:minmax(230px,1.3fr) repeat(4,minmax(140px,1fr))}
+@media (max-width:900px){.kpis{grid-template-columns:1fr 1fr}.kpis .hero{grid-column:1/-1}}
+.label{color:var(--muted);font-size:13px;font-weight:500}
+.hero .value{font-size:56px;font-weight:700;line-height:1.05;margin:4px 0 2px}
+.stat .value{font-size:26px;font-weight:600;line-height:1.2;margin:4px 0 0}
+.stat .extra,.hero .extra{color:var(--muted);font-size:13px}
+.meter{height:8px;border-radius:99px;background:var(--series-soft);overflow:hidden;margin-top:10px}
+.meter i{display:block;height:100%;width:0;border-radius:99px;background:var(--series);transition:width .6s}
+.two{grid-template-columns:1fr 1fr;margin-top:14px}
+@media (max-width:900px){.two{grid-template-columns:1fr}}
+/* charts */
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font-family:var(--font);fill:var(--muted);font-size:12px}
+.chart .val{fill:var(--text);font-weight:600}
+.chart .hit{fill:transparent;cursor:pointer}
+.chart .bar{fill:var(--series)}
+.chart .bar.dim{fill:var(--series-soft)}
+.chart .grid-l{stroke:var(--grid);stroke-width:1}
+.tip{position:absolute;pointer-events:none;background:#0b111c;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.45;white-space:nowrap;box-shadow:0 6px 24px rgba(0,0,0,.4);opacity:0;transition:opacity .12s;z-index:5}
+.tip b{display:block;font-size:13px;margin-bottom:2px}
+.tip.show{opacity:1}
+/* GP bars (HTML, so long names wrap nicely) */
+.gpbars{display:grid;gap:6px}
+.gprow{display:grid;grid-template-columns:minmax(110px,150px) 1fr 64px;align-items:center;gap:10px;padding:4px 6px;border-radius:8px;cursor:pointer;background:none;border:0;color:inherit;text-align:left;width:100%}
+.gprow:hover,.gprow.sel{background:var(--panel-2)}
+.gprow .n{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gprow .track{height:16px;position:relative}
+.gprow .track i{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0;background:var(--series);min-width:2px}
+.gprow .track.none i{background:transparent;border-left:2px dashed var(--faint)}
+.gprow .p{font-variant-numeric:tabular-nums;font-weight:600;text-align:right;font-size:13.5px}
+.gprow .p small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
+/* tables */
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;background:var(--panel-2);color:var(--muted);font-weight:600;font-size:12.5px}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--panel);z-index:1}
+th:first-child{background:var(--panel-2);z-index:2}
+td.place{text-align:left;white-space:normal;min-width:220px;color:var(--muted);font-variant-numeric:normal}
+tr.total td{font-weight:700;border-top:2px solid var(--line);background:var(--panel-2)}
+tr.total td:first-child{background:var(--panel-2)}
+td .pc{color:var(--muted);font-size:12px;margin-left:4px}
+td.pend{color:var(--faint)}
+tbody tr:hover td{background:#162030}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
+select{min-height:38px;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);font:inherit;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{display:inline-flex;gap:6px;align-items:center;padding:3px 10px;border-radius:999px;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.08);font-size:12.5px;color:var(--text)}
+.chip::before{content:"!";display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--warn);color:#1a1300;font-size:10px;font-weight:800}
+.ok-line{display:flex;align-items:center;gap:8px;color:var(--good);font-size:13.5px}
+.ok-line::before{content:"✓";font-weight:800}
+.empty{padding:30px 16px;text-align:center;color:var(--muted)}
+.empty h2{color:var(--text);font-size:18px;margin:0 0 6px}
+.section-gap{margin-top:14px}
+.sr{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-width:520px){.gprow{grid-template-columns:96px 1fr 58px;gap:8px}.hero .value{font-size:48px}}
+footer{color:var(--faint);font-size:12.5px;padding:20px 0 30px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <nav class="rll-bar" aria-label="Site"><a href="../../index.html"><span class="rll-mark">RL</span>RaghusLogicLab</a><span aria-hidden="true">/</span><a href="../../index.html#elections">Local body elections</a></nav>
+    <div class="titlerow">
+      <div>
+        <h1>Live Polling Dashboard · Tada Mandal</h1>
+        <p class="sub">Gram Panchayat elections · polling 7 AM to 1 PM · cumulative votes polled</p>
+      </div>
+      <div class="status" aria-live="polite">
+        <span class="pill" id="pill"><span class="dot"></span><span id="pillText">Connecting…</span></span>
+        <span id="updText"></span>
+        <button class="btn" id="refreshBtn" type="button">Refresh</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="rll-disclaimer" role="note"><b>Independent dashboard — not from the State Election Commission.</b> RaghusLogicLab is not affiliated with, endorsed by or acting for the Andhra Pradesh State Election Commission. Figures come from the mandal's hourly data-entry sheet as staff enter them and may change; official turnout is published by the SEC at <a href="https://sec.ap.gov.in" target="_blank" rel="noopener">sec.ap.gov.in</a>.</div>
+</div>
+
+<main class="wrap" id="app">
+  <div class="card empty" id="emptyState"><h2>Loading live figures…</h2><p>One moment.</p></div>
+
+  <div id="dash" hidden>
+    <section class="grid kpis" aria-label="Mandal totals">
+      <div class="card hero">
+        <div class="label">Poll % so far</div>
+        <div class="value" id="kPct">–</div>
+        <div class="extra" id="kPctSub"></div>
+        <div class="meter" aria-hidden="true"><i id="kMeter"></i></div>
+      </div>
+      <div class="card stat"><div class="label">Votes polled</div><div class="value" id="kVotes">–</div><div class="extra" id="kVotesSub"></div></div>
+      <div class="card stat"><div class="label">Men</div><div class="value" id="kMen">–</div><div class="extra" id="kMenSub"></div></div>
+      <div class="card stat"><div class="label">Women</div><div class="value" id="kWomen">–</div><div class="extra" id="kWomenSub"></div></div>
+      <div class="card stat"><div class="label">Stations reported</div><div class="value" id="kRep">–</div><div class="extra" id="kRepSub"></div></div>
+    </section>
+
+    <section class="grid two" aria-label="Charts">
+      <div class="card">
+        <h2>Turnout by hour, whole mandal</h2>
+        <p class="note">Poll % at the end of each time slot. A station that hasn't entered a slot yet counts with its last figure.</p>
+        <div class="chart" id="hourChart"></div>
+      </div>
+      <div class="card">
+        <h2>Poll % so far by Gram Panchayat</h2>
+        <p class="note">Tap a Gram Panchayat to see its polling stations.</p>
+        <div class="gpbars" id="gpBars"></div>
+      </div>
+    </section>
+
+    <section class="card section-gap" aria-labelledby="pendTitle">
+      <h2 id="pendTitle">Not yet entered</h2>
+      <p class="note" id="pendNote"></p>
+      <div id="pendList"></div>
+    </section>
+
+    <section class="card section-gap" aria-labelledby="gpTitle">
+      <h2 id="gpTitle">Gram Panchayat totals</h2>
+      <p class="note">Votes polled so far (each station's latest entry) and poll % at the end of each slot.</p>
+      <div class="tablewrap"><table id="gpTable"></table></div>
+    </section>
+
+    <section class="card section-gap" aria-labelledby="psTitle" id="psSection">
+      <h2 id="psTitle">Polling stations</h2>
+      <div class="toolbar">
+        <label for="gpSelect" class="label">Gram Panchayat</label>
+        <select id="gpSelect"></select>
+      </div>
+      <div class="tablewrap"><table id="psTable"></table></div>
+    </section>
+  </div>
+</main>
+
+<footer class="wrap">Updates every minute while this page is open. Built by <a href="../../index.html">RaghusLogicLab</a>.</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  /* The read-only Apps Script feed (tools/polling-dashboard-src/Code.gs). Paste the /exec URL here. */
+  var FEED_URL = "";
+  var REFRESH_SECONDS = 60;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var nf = new Intl.NumberFormat("en-IN");
+  var state = { data: null, gp: null, lastOk: 0, timer: null, left: REFRESH_SECONDS, failing: false };
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function pct(n, d) { return d > 0 ? (n / d) * 100 : 0; }
+  function fp(x) { return (Math.round(x * 10) / 10).toFixed(1) + "%"; }
+  function short(label) {            // "7 AM to 8 AM" -> "7–8 AM", "11 AM to 12 PM" -> "11 AM–12 PM"
+    var m = String(label).match(/^(\d{1,2})\s*(AM|PM)\s*to\s*(\d{1,2})\s*(AM|PM)$/i);
+    if (!m) return label;
+    return m[2].toUpperCase() === m[4].toUpperCase() ? m[1] + "–" + m[3] + " " + m[4].toUpperCase() : m[1] + " " + m[2].toUpperCase() + "–" + m[3] + " " + m[4].toUpperCase();
+  }
+  function timeStr(d) { return d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", second: "2-digit", timeZone: "Asia/Kolkata" }); }
+
+  /* ---------- turn the feed into numbers ---------- */
+  function model(feed) {
+    var S = feed.slots.length;
+    var gps = feed.gps.map(function (g) {
+      var st = g.stations.map(function (s) {
+        var tot = [], latest = null, latestIdx = -1, men = null, women = null;
+        for (var k = 0; k < S; k++) {
+          var m = s.men[k], w = s.women[k];
+          var t = (m == null && w == null) ? null : (m || 0) + (w || 0);
+          tot.push(t);
+          if (t != null) { latest = t; latestIdx = k; men = m || 0; women = w || 0; }
+        }
+        // cumulative with carry-forward: a slot not entered yet counts the station's last figure
+        var carry = [], last = 0;
+        for (k = 0; k < S; k++) { if (tot[k] != null) last = tot[k]; carry.push(last); }
+        return { ps: s.ps, ward: s.ward, voters: s.voters, place: s.place, tot: tot, carry: carry,
+                 latest: latest || 0, latestIdx: latestIdx, men: men || 0, women: women || 0 };
+      });
+      var sum = function (f) { return st.reduce(function (a, s) { return a + f(s); }, 0); };
+      var slotCarry = [], slotRep = [];
+      for (var k = 0; k < S; k++) {
+        slotCarry.push(sum(function (s) { return s.carry[k]; }));
+        slotRep.push(st.filter(function (s) { return s.tot[k] != null; }).length);
+      }
+      return { name: g.name, stations: st, voters: sum(function (s) { return s.voters; }),
+               polled: sum(function (s) { return s.latest; }), men: sum(function (s) { return s.men; }),
+               women: sum(function (s) { return s.women; }), slotCarry: slotCarry, slotRep: slotRep };
+    });
+    var all = [].concat.apply([], gps.map(function (g) { return g.stations; }));
+    var tot = function (f) { return gps.reduce(function (a, g) { return a + f(g); }, 0); };
+    var latestSlot = -1;
+    all.forEach(function (s) { if (s.latestIdx > latestSlot) latestSlot = s.latestIdx; });
+    var m = { slots: feed.slots, gps: gps, stations: all, voters: tot(function (g) { return g.voters; }),
+              polled: tot(function (g) { return g.polled; }), men: tot(function (g) { return g.men; }),
+              women: tot(function (g) { return g.women; }), latestSlot: latestSlot, updated: feed.updated };
+    m.slotCarry = feed.slots.map(function (_, k) { return tot(function (g) { return g.slotCarry[k]; }); });
+    m.slotRep = feed.slots.map(function (_, k) { return tot(function (g) { return g.slotRep[k]; }); });
+    return m;
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    var m = model(state.data);
+    $("emptyState").hidden = true; $("dash").hidden = false;
+    var p = pct(m.polled, m.voters);
+    $("kPct").textContent = fp(p);
+    $("kMeter").style.width = Math.min(100, p) + "%";
+    $("kPctSub").textContent = nf.format(m.polled) + " of " + nf.format(m.voters) + " voters";
+    $("kVotes").textContent = nf.format(m.polled);
+    $("kVotesSub").textContent = m.latestSlot >= 0 ? "latest slot " + short(m.slots[m.latestSlot]) : "no entries yet";
+    $("kMen").textContent = nf.format(m.men);
+    $("kMenSub").textContent = m.polled ? fp(pct(m.men, m.polled)) + " of votes polled" : "";
+    $("kWomen").textContent = nf.format(m.women);
+    $("kWomenSub").textContent = m.polled ? fp(pct(m.women, m.polled)) + " of votes polled" : "";
+    if (m.latestSlot >= 0) {
+      $("kRep").textContent = m.slotRep[m.latestSlot] + " / " + m.stations.length;
+      $("kRepSub").textContent = "for " + short(m.slots[m.latestSlot]);
+    } else { $("kRep").textContent = "0 / " + m.stations.length; $("kRepSub").textContent = ""; }
+
+    renderHourChart(m);
+    renderGpBars(m);
+    renderPending(m);
+    renderGpTable(m);
+    renderPsSelect(m);
+    renderPsTable(m);
+  }
+
+  function renderHourChart(m) {
+    var S = m.slots.length, W = Math.max(300, Math.round($("hourChart").clientWidth) || 560), H = 250, padL = 34, padR = 8, padT = 22, padB = 34;
+    var vals = m.slotCarry.map(function (v, k) { return k <= m.latestSlot ? pct(v, m.voters) : null; });
+    var maxV = Math.max(10, Math.ceil(Math.max.apply(null, vals.map(function (v) { return v || 0; })) / 10) * 10);
+    var cw = (W - padL - padR) / S, bw = Math.min(46, cw * 0.56);
+    var y = function (v) { return padT + (H - padT - padB) * (1 - v / maxV); };
+    var svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Cumulative poll percentage at the end of each time slot">';
+    for (var g = 0; g <= maxV; g += maxV <= 40 ? 10 : 20) {
+      svg += '<line class="grid-l" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(g) + '" y2="' + y(g) + '"/>' +
+             '<text x="' + (padL - 6) + '" y="' + (y(g) + 4) + '" text-anchor="end">' + g + "%</text>";
+    }
+    for (var k = 0; k < S; k++) {
+      var cx = padL + cw * k + cw / 2, v = vals[k];
+      if (v != null && v > 0) {
+        var top = y(v), base = y(0), r = Math.min(4, (base - top) / 2);
+        svg += '<path class="bar" d="M' + (cx - bw / 2) + "," + base + "V" + (top + r) + "Q" + (cx - bw / 2) + "," + top + " " + (cx - bw / 2 + r) + "," + top +
+               "H" + (cx + bw / 2 - r) + "Q" + (cx + bw / 2) + "," + top + " " + (cx + bw / 2) + "," + (top + r) + "V" + base + 'Z"/>';
+        svg += '<text class="val" x="' + cx + '" y="' + (top - 6) + '" text-anchor="middle">' + fp(v) + "</text>";
+      } else {
+        svg += '<text x="' + cx + '" y="' + (y(0) - 6) + '" text-anchor="middle">–</text>';
+      }
+      svg += '<text x="' + cx + '" y="' + (H - padB + 18) + '" text-anchor="middle">' + esc(cw < 78 ? (short(m.slots[k]).match(/\d+–\d+|\d+[^–]*–\d+/) || [short(m.slots[k])])[0].replace(/\s*(AM|PM)/g, "") : short(m.slots[k])) + "</text>";
+      svg += '<rect class="hit" data-k="' + k + '" x="' + (padL + cw * k) + '" y="' + padT + '" width="' + cw + '" height="' + (H - padT - padB + 24) + '"/>';
+    }
+    svg += '<line class="grid-l" style="stroke:var(--line)" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(0) + '" y2="' + y(0) + '"/></svg>';
+    var box = $("hourChart");
+    box.innerHTML = svg + '<div class="tip" id="hourTip"></div>' +
+      '<div class="sr"><table><caption>Turnout by hour</caption><tr><th>Slot</th><th>Votes</th><th>Poll %</th><th>Stations entered</th></tr>' +
+      m.slots.map(function (s, k) { return "<tr><td>" + esc(s) + "</td><td>" + nf.format(m.slotCarry[k]) + "</td><td>" + (vals[k] == null ? "–" : fp(vals[k])) + "</td><td>" + m.slotRep[k] + "</td></tr>"; }).join("") + "</table></div>";
+    var tip = $("hourTip");
+    box.querySelectorAll(".hit").forEach(function (h) {
+      var show = function (ev) {
+        var k = +h.getAttribute("data-k");
+        tip.innerHTML = "<b>" + esc(m.slots[k]) + "</b>" + (vals[k] == null ? "No entries yet" :
+          "Poll %: " + fp(vals[k]) + "<br>Votes: " + nf.format(m.slotCarry[k]) + "<br>Stations entered: " + m.slotRep[k] + " / " + m.stations.length);
+        var r = box.getBoundingClientRect(), hr = h.getBoundingClientRect();
+        var left = hr.left - r.left + hr.width / 2;
+        tip.style.left = Math.max(0, Math.min(r.width - 170, left - 85)) + "px";
+        tip.style.top = "0px";
+        tip.classList.add("show");
+      };
+      h.addEventListener("mouseenter", show); h.addEventListener("click", show);
+      h.addEventListener("mouseleave", function () { tip.classList.remove("show"); });
+    });
+  }
+
+  function renderGpBars(m) {
+    var rows = m.gps.map(function (g) { return { g: g, p: pct(g.polled, g.voters) }; })
+      .sort(function (a, b) { return b.p - a.p || a.g.name.localeCompare(b.g.name); });
+    var maxP = Math.max(10, Math.ceil(Math.max.apply(null, rows.map(function (r) { return r.p; })) / 10) * 10);
+    $("gpBars").innerHTML = rows.map(function (r) {
+      var none = r.g.polled === 0;
+      return '<button type="button" class="gprow' + (state.gp === r.g.name ? " sel" : "") + '" data-gp="' + esc(r.g.name) + '" title="' +
+        esc(r.g.name + ": " + nf.format(r.g.polled) + " of " + nf.format(r.g.voters) + " voters (" + fp(r.p) + ")") + '">' +
+        '<span class="n">' + esc(r.g.name) + "</span>" +
+        '<span class="track' + (none ? " none" : "") + '"><i style="width:' + (none ? 0 : (r.p / maxP) * 100) + '%"></i></span>' +
+        '<span class="p">' + (none ? "–" : fp(r.p)) + "<small>" + nf.format(r.g.polled) + "</small></span></button>";
+    }).join("");
+    $("gpBars").querySelectorAll(".gprow").forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.gp = b.getAttribute("data-gp"); render();
+        $("psSection").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+  }
+
+  function renderPending(m) {
+    if (m.latestSlot < 0) { $("pendNote").textContent = "No figures have been entered yet."; $("pendList").innerHTML = ""; return; }
+    var k = m.latestSlot, slot = m.slots[k];
+    var miss = [];
+    m.gps.forEach(function (g) { g.stations.forEach(function (s) { if (s.tot[k] == null) miss.push({ gp: g.name, s: s }); }); });
+    $("pendTitle").textContent = "Not yet entered for " + slot;
+    if (!miss.length) { $("pendNote").textContent = ""; $("pendList").innerHTML = '<div class="ok-line">All ' + m.stations.length + " polling stations have entered " + esc(slot) + ".</div>"; return; }
+    $("pendNote").textContent = miss.length + " of " + m.stations.length + " polling stations. Their figures above are from their last entry.";
+    var byGp = {};
+    miss.forEach(function (x) { (byGp[x.gp] = byGp[x.gp] || []).push("PS " + x.s.ps); });
+    $("pendList").innerHTML = '<div class="chips">' + Object.keys(byGp).map(function (gp) {
+      return '<span class="chip">' + esc(gp) + ": " + esc(byGp[gp].join(", ")) + "</span>";
+    }).join("") + "</div>";
+  }
+
+  function slotHead(m) { return m.slots.map(function (s) { return "<th>" + esc(short(s)) + "</th>"; }).join(""); }
+
+  function renderGpTable(m) {
+    var h = "<thead><tr><th>Gram Panchayat</th><th>Stations</th><th>Voters</th><th>Men</th><th>Women</th><th>Polled</th><th>Poll %</th>" + slotHead(m) + "</tr></thead><tbody>";
+    m.gps.forEach(function (g) {
+      h += "<tr><td>" + esc(g.name) + "</td><td>" + g.stations.length + "</td><td>" + nf.format(g.voters) + "</td><td>" + nf.format(g.men) + "</td><td>" + nf.format(g.women) +
+        "</td><td>" + nf.format(g.polled) + "</td><td>" + fp(pct(g.polled, g.voters)) + "</td>" +
+        g.slotCarry.map(function (v, k) { return k > m.latestSlot || g.slotRep[k] === 0 ? '<td class="pend">–</td>' : "<td>" + fp(pct(v, g.voters)) + "</td>"; }).join("") + "</tr>";
+    });
+    h += '<tr class="total"><td>Mandal total</td><td>' + m.stations.length + "</td><td>" + nf.format(m.voters) + "</td><td>" + nf.format(m.men) + "</td><td>" + nf.format(m.women) +
+      "</td><td>" + nf.format(m.polled) + "</td><td>" + fp(pct(m.polled, m.voters)) + "</td>" +
+      m.slotCarry.map(function (v, k) { return k > m.latestSlot ? '<td class="pend">–</td>' : "<td>" + fp(pct(v, m.voters)) + "</td>"; }).join("") + "</tr></tbody>";
+    $("gpTable").innerHTML = h;
+  }
+
+  function renderPsSelect(m) {
+    if (!state.gp || !m.gps.some(function (g) { return g.name === state.gp; })) state.gp = m.gps.length ? m.gps[0].name : null;
+    var sel = $("gpSelect");
+    sel.innerHTML = m.gps.map(function (g) { return '<option value="' + esc(g.name) + '"' + (g.name === state.gp ? " selected" : "") + ">" + esc(g.name) + " (" + g.stations.length + ")</option>"; }).join("");
+  }
+
+  function renderPsTable(m) {
+    var g = m.gps.filter(function (x) { return x.name === state.gp; })[0];
+    if (!g) { $("psTable").innerHTML = ""; return; }
+    $("psTitle").textContent = "Polling stations · " + g.name;
+    var h = "<thead><tr><th>PS</th><th>Ward</th><th style=\"text-align:left\">Polling station</th><th>Voters</th>" + slotHead(m) + "<th>Poll %</th></tr></thead><tbody>";
+    g.stations.forEach(function (s) {
+      h += "<tr><td>PS " + esc(s.ps) + "</td><td>" + esc(s.ward) + '</td><td class="place">' + esc(s.place) + "</td><td>" + nf.format(s.voters) + "</td>" +
+        s.tot.map(function (t) { return t == null ? '<td class="pend">–</td>' : "<td>" + nf.format(t) + '<span class="pc">' + fp(pct(t, s.voters)) + "</span></td>"; }).join("") +
+        "<td>" + (s.latestIdx < 0 ? "–" : fp(pct(s.latest, s.voters))) + "</td></tr>";
+    });
+    h += '<tr class="total"><td>Total</td><td></td><td class="place"></td><td>' + nf.format(g.voters) + "</td>" +
+      g.slotCarry.map(function (v, k) { return g.slotRep[k] === 0 ? '<td class="pend">–</td>' : "<td>" + nf.format(v) + '<span class="pc">' + fp(pct(v, g.voters)) + "</span></td>"; }).join("") +
+      "<td>" + fp(pct(g.polled, g.voters)) + "</td></tr></tbody>";
+    $("psTable").innerHTML = h;
+  }
+
+  /* ---------- live refresh ---------- */
+  function setPill(kind, text) {
+    $("pill").className = "pill " + kind; $("pillText").textContent = text;
+  }
+  function tick() {
+    state.left -= 1;
+    if (state.data) $("updText").textContent = "Updated " + timeStr(new Date(state.lastOk)) + " · next in " + Math.max(0, state.left) + "s";
+    if (state.left <= 0) load();
+  }
+  function schedule() {
+    clearInterval(state.timer); state.left = REFRESH_SECONDS;
+    state.timer = setInterval(function () { if (!document.hidden) tick(); }, 1000);
+  }
+
+  function load() {
+    state.left = REFRESH_SECONDS;
+    if (!/^https:\/\/script\.google\.com\//.test(FEED_URL)) {
+      setPill("off", "Not connected");
+      $("emptyState").innerHTML = "<h2>The live feed is being set up</h2><p>Polling figures will appear here as soon as the mandal's data-entry sheet is connected. Please check back shortly.</p>";
+      return;
+    }
+    $("refreshBtn").disabled = true;
+    fetch(FEED_URL + (FEED_URL.indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (feed) {
+        if (!feed || !feed.ok || !Array.isArray(feed.gps)) throw new Error((feed && feed.error) || "Unexpected reply");
+        state.data = feed; state.lastOk = Date.now(); state.failing = false;
+        setPill("live", "Live");
+        render();
+        $("updText").textContent = "Updated " + timeStr(new Date(state.lastOk));
+      })
+      .catch(function (err) {
+        state.failing = true;
+        if (state.data) { setPill("stale", "Couldn't refresh"); $("updText").textContent = "Showing figures from " + timeStr(new Date(state.lastOk)); }
+        else {
+          setPill("off", "Offline");
+          $("emptyState").innerHTML = "<h2>Couldn't load the live figures</h2><p>Check your internet connection. The page tries again every minute.</p>";
+        }
+        if (window.console) console.warn("Polling feed:", err);
+      })
+      .then(function () { $("refreshBtn").disabled = false; });
+  }
+
+  $("refreshBtn").addEventListener("click", function () { load(); schedule(); });
+  $("gpSelect").addEventListener("change", function () { state.gp = this.value; if (state.data) render(); });
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && state.data && Date.now() - state.lastOk > REFRESH_SECONDS * 1000) { load(); schedule(); }
+  });
+  window.addEventListener("resize", function () { if (state.data) renderHourChart(model(state.data)); });
+
+  load(); schedule();
+})();
+</script>
+</body>
+</html>
