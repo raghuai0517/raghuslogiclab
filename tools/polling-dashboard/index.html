@@ -207,6 +207,7 @@ footer{color:var(--faint);font-size:12.5px;padding:20px 0 30px;border-top:1px so
         <label for="gpSelect" class="label">Gram Panchayat</label>
         <select id="gpSelect"></select>
       </div>
+      <p class="note" id="psNote"></p>
       <div class="tablewrap"><table id="psTable"></table></div>
     </section>
   </div>
@@ -224,6 +225,10 @@ footer{color:var(--faint);font-size:12.5px;padding:20px 0 30px;border-top:1px so
   /* Private: SHA-256 of the access code. The feed also checks the code (key) itself. */
   var ACCESS_HASH = "5d33ca7f36ec9fc285f13575c57f0c0db3e57c6fc93b124be3eb8e89d23822d3";
   var KEY_STORE = "rll_poll_key";
+  /* Gram Panchayat totals for GPs whose ward data isn't in the feed, encrypted with the access code
+     (PBKDF2-SHA256 150k -> AES-GCM). Shape: { "<GP name>": { note, men: [per slot], women: [per slot] } } */
+  var GP_OVERRIDES_ENC = {"salt":"vyNjLR4bep00Ozfc6c7sfQ==","iv":"p3Yuwap5qL67xAok","ct":"kFea6Bqc3UiE7ES2eMx8JQZOmJif6XFLXnAu6oxykVsiXyvQ0jN9LMkafZJPxzB19RzylC8JAGK34inWq7BsHsH6irJ6Ll3X3yx2JuVDWLkL+qCtP36eryH66z1ejLChcOvI+ttDRRHeyO/SJa8oHF8KQrynB8tPfutYhH1DQ2+SoIRwPHA3rRsFlNaPa4tFySQmONX1/yShoLyk0v2g+gSp2RPTRn7jLfBhuRTxAqc="};
+  var OVR = {};
 
   var $ = function (id) { return document.getElementById(id); };
   var nf = new Intl.NumberFormat("en-IN");
@@ -263,14 +268,29 @@ footer{color:var(--faint);font-size:12.5px;padding:20px 0 30px;border-top:1px so
         slotCarry.push(sum(function (s) { return s.carry[k]; }));
         slotRep.push(st.filter(function (s) { return s.tot[k] != null; }).length);
       }
-      return { name: g.name, stations: st, voters: sum(function (s) { return s.voters; }),
+      var gp = { name: g.name, stations: st, voters: sum(function (s) { return s.voters; }),
                polled: sum(function (s) { return s.latest; }), men: sum(function (s) { return s.men; }),
-               women: sum(function (s) { return s.women; }), slotCarry: slotCarry, slotRep: slotRep };
+               women: sum(function (s) { return s.women; }), slotCarry: slotCarry, slotRep: slotRep, latestIdx: -1 };
+      st.forEach(function (s) { if (s.latestIdx > gp.latestIdx) gp.latestIdx = s.latestIdx; });
+      var o = OVR[g.name];
+      if (o && o.men && o.women) {            // ward data not available: use the Gram Panchayat totals
+        var last = 0;
+        gp.note = o.note || "Ward data not available. Gram Panchayat totals used.";
+        for (k = 0; k < S; k++) {
+          var om = o.men[k], ow = o.women[k];
+          if (om != null || ow != null) {
+            last = (om || 0) + (ow || 0);
+            gp.polled = last; gp.men = om || 0; gp.women = ow || 0; gp.latestIdx = k; gp.slotRep[k] = st.length;
+          } else gp.slotRep[k] = 0;
+          gp.slotCarry[k] = last;
+        }
+      }
+      return gp;
     });
     var all = [].concat.apply([], gps.map(function (g) { return g.stations; }));
     var tot = function (f) { return gps.reduce(function (a, g) { return a + f(g); }, 0); };
     var latestSlot = -1;
-    all.forEach(function (s) { if (s.latestIdx > latestSlot) latestSlot = s.latestIdx; });
+    gps.forEach(function (g) { if (g.latestIdx > latestSlot) latestSlot = g.latestIdx; });
     var m = { slots: feed.slots, gps: gps, stations: all, voters: tot(function (g) { return g.voters; }),
               polled: tot(function (g) { return g.polled; }), men: tot(function (g) { return g.men; }),
               women: tot(function (g) { return g.women; }), latestSlot: latestSlot, updated: feed.updated };
@@ -360,7 +380,7 @@ footer{color:var(--faint);font-size:12.5px;padding:20px 0 30px;border-top:1px so
       var none = r.g.polled === 0;
       return '<button type="button" class="gprow' + (state.gp === r.g.name ? " sel" : "") + '" data-gp="' + esc(r.g.name) + '" title="' +
         esc(r.g.name + ": " + nf.format(r.g.polled) + " of " + nf.format(r.g.voters) + " voters (" + fp(r.p) + ")") + '">' +
-        '<span class="n">' + esc(r.g.name) + "</span>" +
+        '<span class="n">' + esc(r.g.name) + (r.g.note ? ' <span style="color:var(--muted);font-size:11.5px">(GP total)</span>' : "") + "</span>" +
         '<span class="track' + (none ? " none" : "") + '"><i style="width:' + (none ? 0 : (r.p / maxP) * 100) + '%"></i></span>' +
         '<span class="p">' + (none ? "–" : fp(r.p)) + "<small>" + nf.format(r.g.polled) + "</small></span></button>";
     }).join("");
@@ -376,15 +396,17 @@ footer{color:var(--faint);font-size:12.5px;padding:20px 0 30px;border-top:1px so
     if (m.latestSlot < 0) { $("pendNote").textContent = "No figures have been entered yet."; $("pendList").innerHTML = ""; return; }
     var k = m.latestSlot, slot = m.slots[k];
     var miss = [];
-    m.gps.forEach(function (g) { g.stations.forEach(function (s) { if (s.tot[k] == null) miss.push({ gp: g.name, s: s }); }); });
+    m.gps.forEach(function (g) { if (!g.note) g.stations.forEach(function (s) { if (s.tot[k] == null) miss.push({ gp: g.name, s: s }); }); });
+    var gpLevel = m.gps.filter(function (g) { return g.note; }).map(function (g) { return g.name; });
+    var gpNote = gpLevel.length ? '<p class="note" style="margin-top:10px">' + esc(gpLevel.join(", ")) + ": ward data not available, so Gram Panchayat totals are used.</p>" : "";
     $("pendTitle").textContent = "Not yet entered for " + slot;
-    if (!miss.length) { $("pendNote").textContent = ""; $("pendList").innerHTML = '<div class="ok-line">All ' + m.stations.length + " polling stations have entered " + esc(slot) + ".</div>"; return; }
+    if (!miss.length) { $("pendNote").textContent = ""; $("pendList").innerHTML = '<div class="ok-line">All polling stations with ward data have entered ' + esc(slot) + ".</div>" + gpNote; return; }
     $("pendNote").textContent = miss.length + " of " + m.stations.length + " polling stations. Their figures above are from their last entry.";
     var byGp = {};
     miss.forEach(function (x) { (byGp[x.gp] = byGp[x.gp] || []).push("PS " + x.s.ps); });
     $("pendList").innerHTML = '<div class="chips">' + Object.keys(byGp).map(function (gp) {
       return '<span class="chip">' + esc(gp) + ": " + esc(byGp[gp].join(", ")) + "</span>";
-    }).join("") + "</div>";
+    }).join("") + "</div>" + gpNote;
   }
 
   function slotHead(m) { return m.slots.map(function (s) { return "<th>" + esc(short(s)) + "</th>"; }).join(""); }
@@ -392,7 +414,7 @@ footer{color:var(--faint);font-size:12.5px;padding:20px 0 30px;border-top:1px so
   function renderGpTable(m) {
     var h = "<thead><tr><th>Gram Panchayat</th><th>Stations</th><th>Voters</th><th>Men</th><th>Women</th><th>Polled</th><th>Poll %</th>" + slotHead(m) + "</tr></thead><tbody>";
     m.gps.forEach(function (g) {
-      h += "<tr><td>" + esc(g.name) + "</td><td>" + g.stations.length + "</td><td>" + nf.format(g.voters) + "</td><td>" + nf.format(g.men) + "</td><td>" + nf.format(g.women) +
+      h += "<tr><td>" + esc(g.name) + (g.note ? ' <span class="pc">GP total</span>' : "") + "</td><td>" + g.stations.length + "</td><td>" + nf.format(g.voters) + "</td><td>" + nf.format(g.men) + "</td><td>" + nf.format(g.women) +
         "</td><td>" + nf.format(g.polled) + "</td><td>" + fp(pct(g.polled, g.voters)) + "</td>" +
         g.slotCarry.map(function (v, k) { return k > m.latestSlot || g.slotRep[k] === 0 ? '<td class="pend">–</td>' : "<td>" + fp(pct(v, g.voters)) + "</td>"; }).join("") + "</tr>";
     });
@@ -412,6 +434,7 @@ footer{color:var(--faint);font-size:12.5px;padding:20px 0 30px;border-top:1px so
     var g = m.gps.filter(function (x) { return x.name === state.gp; })[0];
     if (!g) { $("psTable").innerHTML = ""; return; }
     $("psTitle").textContent = "Polling stations · " + g.name;
+    $("psNote").textContent = g.note ? g.note + " The Total row shows those figures." : "";
     var h = "<thead><tr><th>PS</th><th>Ward</th><th style=\"text-align:left\">Polling station</th><th>Voters</th>" + slotHead(m) + "<th>Poll %</th></tr></thead><tbody>";
     g.stations.forEach(function (s) {
       h += "<tr><td>PS " + esc(s.ps) + "</td><td>" + esc(s.ward) + '</td><td class="place">' + esc(s.place) + "</td><td>" + nf.format(s.voters) + "</td>" +
@@ -451,9 +474,25 @@ footer{color:var(--faint);font-size:12.5px;padding:20px 0 30px;border-top:1px so
     $("refreshBtn").hidden = true; $("updText").textContent = "";
     setPill("off", "Locked"); $("gateMsg").textContent = msg || ""; $("gateCode").value = ""; $("gateCode").focus();
   }
+  function b64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+  function loadOverrides(code) {
+    var e = GP_OVERRIDES_ENC;
+    if (!e || !e.ct) return Promise.resolve({});
+    return crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveKey"])
+      .then(function (base) {
+        return crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(e.salt), iterations: 150000, hash: "SHA-256" },
+          base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+      })
+      .then(function (key) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(e.iv) }, key, b64(e.ct)); })
+      .then(function (buf) { return JSON.parse(new TextDecoder().decode(buf)); })
+      .catch(function () { return {}; });
+  }
   function unlock(k) {
     return sha256(k.trim()).then(function (h) {
       if (h !== ACCESS_HASH) return false;
+      return loadOverrides(k.trim()).then(function (o) { OVR = o || {}; return true; });
+    }).then(function (ok) {
+      if (!ok) return false;
       saveKey(k.trim()); $("gate").hidden = true; $("lockBtn").hidden = false; $("refreshBtn").hidden = false;
       $("emptyState").hidden = false; $("emptyState").innerHTML = "<h2>Loading live figures…</h2><p>One moment.</p>";
       load(); schedule(); return true;
@@ -502,7 +541,7 @@ footer{color:var(--faint);font-size:12.5px;padding:20px 0 30px;border-top:1px so
     ev.preventDefault();
     unlock($("gateCode").value).then(function (ok) { if (!ok) showGate("That access code is not right."); });
   });
-  $("lockBtn").addEventListener("click", function () { saveKey(""); showGate(); });
+  $("lockBtn").addEventListener("click", function () { saveKey(""); OVR = {}; showGate(); });
 
   var k = storedKey();
   if (k) unlock(k).then(function (ok) { if (!ok) { saveKey(""); showGate(); } });
