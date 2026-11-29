@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
 <title>Live Polling Dashboard · Tada Mandal · RaghusLogicLab</title>
 <meta name="description" content="Live hour-by-hour polling turnout for the Tada Mandal Gram Panchayat elections: poll % so far, Men and Women votes, Gram Panchayat and polling station figures, updated every minute.">
   <!-- share preview, canonical & icons -->
@@ -141,6 +142,7 @@ footer{color:var(--faint);font-size:12.5px;padding:20px 0 30px;border-top:1px so
         <span class="pill" id="pill"><span class="dot"></span><span id="pillText">Connecting…</span></span>
         <span id="updText"></span>
         <button class="btn" id="refreshBtn" type="button">Refresh</button>
+        <button class="btn" id="lockBtn" type="button" hidden>Lock</button>
       </div>
     </div>
   </div>
@@ -151,6 +153,13 @@ footer{color:var(--faint);font-size:12.5px;padding:20px 0 30px;border-top:1px so
 </div>
 
 <main class="wrap" id="app">
+  <form class="card empty" id="gate" hidden autocomplete="off">
+    <h2>This dashboard is private</h2>
+    <p>Enter your access code to see the live figures.</p>
+    <p><input id="gateCode" type="password" inputmode="text" autocapitalize="none" spellcheck="false" aria-label="Access code" style="min-height:40px;padding:6px 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);font:inherit;font-size:16px;width:min(260px,100%)">
+    <button class="btn" type="submit">Open</button></p>
+    <p class="note" id="gateMsg" role="alert"></p>
+  </form>
   <div class="card empty" id="emptyState"><h2>Loading live figures…</h2><p>One moment.</p></div>
 
   <div id="dash" hidden>
@@ -212,10 +221,13 @@ footer{color:var(--faint);font-size:12.5px;padding:20px 0 30px;border-top:1px so
   /* The read-only Apps Script feed (tools/polling-dashboard-src/Code.gs). Paste the /exec URL here. */
   var FEED_URL = "https://script.google.com/macros/s/AKfycbx2vX2fq57YR4vzzdviIcNfPHmtoNQ1OH28xIfxk33Zbe4jC7xq9SSPV1RA-oCfjxZgMQ/exec";
   var REFRESH_SECONDS = 60;
+  /* Private: SHA-256 of the access code. The feed also checks the code (key) itself. */
+  var ACCESS_HASH = "5d33ca7f36ec9fc285f13575c57f0c0db3e57c6fc93b124be3eb8e89d23822d3";
+  var KEY_STORE = "rll_poll_key";
 
   var $ = function (id) { return document.getElementById(id); };
   var nf = new Intl.NumberFormat("en-IN");
-  var state = { data: null, gp: null, lastOk: 0, timer: null, left: REFRESH_SECONDS, failing: false };
+  var state = { data: null, gp: null, lastOk: 0, timer: null, left: REFRESH_SECONDS, failing: false, key: "" };
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function pct(n, d) { return d > 0 ? (n / d) * 100 : 0; }
@@ -426,17 +438,41 @@ footer{color:var(--faint);font-size:12.5px;padding:20px 0 30px;border-top:1px so
     state.timer = setInterval(function () { if (!document.hidden) tick(); }, 1000);
   }
 
+  function storedKey() { try { return localStorage.getItem(KEY_STORE) || ""; } catch (e) { return state.key || ""; } }
+  function saveKey(k) { state.key = k; try { if (k) localStorage.setItem(KEY_STORE, k); else localStorage.removeItem(KEY_STORE); } catch (e) {} }
+  function sha256(text) {
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+    });
+  }
+  function showGate(msg) {
+    clearInterval(state.timer); state.data = null;
+    $("dash").hidden = true; $("emptyState").hidden = true; $("gate").hidden = false; $("lockBtn").hidden = true;
+    $("refreshBtn").hidden = true; $("updText").textContent = "";
+    setPill("off", "Locked"); $("gateMsg").textContent = msg || ""; $("gateCode").value = ""; $("gateCode").focus();
+  }
+  function unlock(k) {
+    return sha256(k.trim()).then(function (h) {
+      if (h !== ACCESS_HASH) return false;
+      saveKey(k.trim()); $("gate").hidden = true; $("lockBtn").hidden = false; $("refreshBtn").hidden = false;
+      $("emptyState").hidden = false; $("emptyState").innerHTML = "<h2>Loading live figures…</h2><p>One moment.</p>";
+      load(); schedule(); return true;
+    });
+  }
+
   function load() {
     state.left = REFRESH_SECONDS;
+    if (!state.key) { showGate(); return; }
     if (!/^https:\/\/script\.google\.com\//.test(FEED_URL)) {
       setPill("off", "Not connected");
       $("emptyState").innerHTML = "<h2>The live feed is being set up</h2><p>Polling figures will appear here as soon as the mandal's data-entry sheet is connected. Please check back shortly.</p>";
       return;
     }
     $("refreshBtn").disabled = true;
-    fetch(FEED_URL + (FEED_URL.indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now(), { cache: "no-store" })
+    fetch(FEED_URL + (FEED_URL.indexOf("?") < 0 ? "?" : "&") + "key=" + encodeURIComponent(state.key) + "&t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (feed) {
+        if (feed && feed.error === "locked") { saveKey(""); showGate("That access code was not accepted."); return; }
         if (!feed || !feed.ok || !Array.isArray(feed.gps)) throw new Error((feed && feed.error) || "Unexpected reply");
         state.data = feed; state.lastOk = Date.now(); state.failing = false;
         setPill("live", "Live");
@@ -462,7 +498,15 @@ footer{color:var(--faint);font-size:12.5px;padding:20px 0 30px;border-top:1px so
   });
   window.addEventListener("resize", function () { if (state.data) renderHourChart(model(state.data)); });
 
-  load(); schedule();
+  $("gate").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    unlock($("gateCode").value).then(function (ok) { if (!ok) showGate("That access code is not right."); });
+  });
+  $("lockBtn").addEventListener("click", function () { saveKey(""); showGate(); });
+
+  var k = storedKey();
+  if (k) unlock(k).then(function (ok) { if (!ok) { saveKey(""); showGate(); } });
+  else showGate();
 })();
 </script>
 </body>

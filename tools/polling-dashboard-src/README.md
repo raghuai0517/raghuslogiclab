@@ -13,6 +13,8 @@ with its link, so the ID is kept only in the script's Script properties.
    "Polling Dashboard feed" and paste `Code.gs`.
 2. Project Settings (gear) → **Script properties** → add `SHEET_ID` = the ID in the sheet's address
    (the long part between `/d/` and `/edit`).
+   For a private dashboard also add `ACCESS_KEY` = the access code; the feed then answers only
+   requests that send it (`?key=`). The page checks the same code against `ACCESS_HASH` (its SHA-256).
 3. Run `selfTest` once and allow access. The log shows the number of GPs, stations and voters.
 4. **Deploy → New deployment → Web app**: Execute as **Me**, Who has access **Anyone** → Deploy.
 5. Put the `/exec` URL in `FEED_URL` near the top of the script in `../polling-dashboard/index.html`.
