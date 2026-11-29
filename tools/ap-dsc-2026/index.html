@@ -77,6 +77,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height
 </head>
 <body>
 <nav class="rll-bar" aria-label="Site"><a href="../../index.html" class="rll-home"><span class="rll-mark">RL</span>RaghusLogicLab</a><span aria-hidden="true">/</span><a href="../../index.html#dsc">DSC Exam Hall</a><span aria-hidden="true">/</span><span>AP DSC 2026</span></nav>
+<div id="dscNoticeBar"></div>
 <div id="dgaDemo" hidden><p class="dga-demo" style="margin:0">Preview · Google sign-in and Razorpay are simulated here. Nothing is charged. On the website the real Google and Razorpay windows open.</p></div>
 <main class="g-wrap">
   <section class="g-top">
@@ -96,6 +97,10 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height
   </section>
   <section class="g-card" id="gate" aria-live="polite"><div class="g-pad"><p><span class="g-spin"></span> Loading…</p></div></section>
 </main>
+<!-- AP DSC 2026 notification: zone-wise vacancies + notification search (files in ../ap-dsc-2026-notification/) -->
+<section id="dscNotice" data-mode="embed" aria-label="AP DSC 2026 Notification"></section>
+<script defer src="../ap-dsc-2026-notification/notice-data.js?v=20261129"></script>
+<script defer src="../ap-dsc-2026-notification/notice.js?v=20261129"></script>
 <footer class="g-foot">© RaghusLogicLab · <a href="../../index.html#dsc">More DSC tools</a></footer>
 <noscript><p style="text-align:center">Please turn on JavaScript to sign in.</p></noscript>
 <script src="dsc-config.js?v=f645833e"></script>
