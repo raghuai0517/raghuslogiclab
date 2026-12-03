@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VRK Diet Tracker · RaghusLogicLab</title>
+<meta name="description" content="Daily VRK diet log for Sowmya and Raghu: weight, the 6 pillars, food and weekly measurements, saved to Google Sheets.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="canonical" href="https://raghuslogiclab.com/tools/vrk-diet-tracker/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#1F6E43">
+<script defer src="../../assets/track.js?v=1"></script>
+<style>
+/* VRK Diet Tracker: a thin site bar above the tracker, which runs as a Google Apps Script web app
+   and saves into the family's Google Sheet. The iframe fills the rest of the screen. */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#f6f8f7;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.bar{height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;background:#1F6E43;color:#fff}
+.bar a{color:#fff;text-decoration:none;font-weight:600;font-size:14px;opacity:.9;min-height:44px;display:flex;align-items:center}
+.bar a:hover{opacity:1;text-decoration:underline}
+iframe{display:block;width:100%;height:calc(100dvh - 44px);border:0;background:#f6f8f7}
+@supports not (height:100dvh){iframe{height:calc(100vh - 44px)}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <a href="/#personal">&larr; RaghusLogicLab</a>
+  <a id="full" href="https://script.google.com/macros/s/AKfycbx4tJljHaIPxpYEclv1lpk9c5_zGpyI4xlJqPAx2YJgboRRExGNuE8HO2DiRfuPrxLlMQ/exec" target="_blank" rel="noopener">Open full screen &#8599;</a>
+</div>
+<iframe src="https://script.google.com/macros/s/AKfycbx4tJljHaIPxpYEclv1lpk9c5_zGpyI4xlJqPAx2YJgboRRExGNuE8HO2DiRfuPrxLlMQ/exec"
+        title="VRK Diet Tracker" allow="clipboard-write"></iframe>
+</body>
+</html>
