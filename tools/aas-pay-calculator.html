@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AAS Pay Fixation &amp; Arrears · RaghusLogicLab</title>
+<meta name="description" content="Free AAS calculator for Swarna Gramam / Ward secretariat staff: 6-year Special Grade pay fixation under FR 22(a)(i), month-wise arrears with DA, HRA and CPS, and proceedings, STO letter and arrears statement as PDF.">
+  <!-- share preview, canonical & icons -->
+  <link rel="canonical" href="https://raghuslogiclab.com/tools/aas-pay-calculator.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="RaghusLogicLab">
+  <meta property="og:title" content="AAS Pay Fixation &amp; Arrears · RaghusLogicLab">
+  <meta property="og:description" content="Free AAS calculator for Swarna Gramam / Ward secretariat staff: 6-year Special Grade pay fixation under FR 22(a)(i), month-wise arrears with DA, HRA and CPS, and proceedings, STO letter and arrears statement as PDF.">
+  <meta property="og:url" content="https://raghuslogiclab.com/tools/aas-pay-calculator.html">
+  <meta property="og:image" content="https://raghuslogiclab.com/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="en_IN">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#0b1f4b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<style>
+/* VOICE work: a money tool an employee and their DDO will both check line by line
+   IDEA the pay-fixation statement in a service register: two scales, a step up, a month-wise ledger
+   PICTURE stepped chart of Special Grade pay against present-scale pay, the gap filled = arrears
+   COLOUR oxford blue band, white panels, magenta for the result; night #070f26
+   TYPE Red Hat Display 700/800 + Red Hat Text
+   LAYOUT laptop: title band with result figures, then form left / chart + fixation right, ledger full width; phone: title, figures (sticky), chart, form, ledger */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#111a33,#e7ecf7);--mute:light-dark(#566079,#9aa6c2);--band:#0b1f4b;--panel:light-dark(#f3f5fa,#0e1a3a);--line:light-dark(#d5dbe8,#24325a);--acc:#e0115f;--acc2:light-dark(#c40e52,#ff4f8f);--blue:light-dark(#3a5aa8,#8fa8e6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.rll-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:#c9d3ec;margin-bottom:18px}
+.rll-bar a{color:#fff;text-decoration:none;font-weight:600}
+.rll-bar a:hover{text-decoration:underline}
+.rll-mark{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#d4a017;color:#1a1405;font-size:11px;font-weight:800;margin-right:6px}
+.rll-disclaimer{margin:18px 0 0;padding:10px 14px;border:1px solid #f0c36d;border-left:4px solid #d97706;background:#fff8e6;color:#3d2c00;border-radius:10px;font-size:14px;line-height:1.5;max-width:80ch}
+.rll-disclaimer b{color:#7c2d12}.rll-disclaimer a{color:#9a3412;font-weight:600}
+@media print{.rll-disclaimer{display:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<meta name="rll-track-files" content="type-only"><script defer src="../assets/track.js?v=1"></script>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff}
+.top h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;text-wrap:balance;max-width:16ch}
+.top p{margin:12px 0 0;color:#c9d3ec;max-width:60ch}
+.toprow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px;align-items:end}
+.figs{display:grid;grid-template-columns:repeat(3,auto);gap:10px 28px}
+.fig1 span{display:block;font-size:13px;color:#c9d3ec}
+.fig1 b{font:800 clamp(24px,3vw,34px)/1.1 "Red Hat Display",sans-serif}
+.fig1.hot b{color:#ff6fa3}
+@media(max-width:820px){.toprow{grid-template-columns:1fr}.figs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.sticky{position:sticky;top:0;z-index:5;background:var(--band);padding:10px 16px;border-top:1px solid #23376b}.fig1 b{font-size:20px}}
+</style>
+<header class="top band">
+  <div class="wrap">
+  <nav class="rll-bar" aria-label="Site"><a href="../index.html"><span class="rll-mark">RL</span>RaghusLogicLab</a><span aria-hidden="true">/</span><a href="../index.html#swsg">SWSG tools</a></nav>
+  </div>
+  <div class="wrap toprow">
+    <div>
+      <h1>6-year AAS pay fixation and arrears</h1>
+      <p>For Swarna Gramam and Swarna Ward secretariat staff (2019 and 2020 batches). Fix your Special Grade pay, see the arrears month by month, and download the proceedings, STO letter and arrears statement.</p>
+      <div class="rll-disclaimer" role="note"><b>Independent tool — not from the Government of Andhra Pradesh.</b> RaghusLogicLab is not affiliated with the GSWS department, the Finance department or any treasury. The official pay fixation is made by your DDO and approved in <a href="https://cfms.ap.gov.in" target="_blank" rel="noopener">CFMS</a>. Your details stay on your device.</div>
+    </div>
+  </div>
+</header>
+<div class="top sticky">
+  <div class="wrap figs" style="padding-inline:max(5vw,16px);padding-bottom:18px" id="figs"></div>
+</div>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.main{grid-template-columns:1fr}.side{order:-1}}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.steps button{flex:1 1 120px;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:500 14px "Red Hat Text",sans-serif;cursor:pointer;text-align:left;padding:6px 12px}
+.steps button b{display:block;font:700 12px "Red Hat Text",sans-serif;color:var(--mute)}
+.steps button[aria-current=step]{background:var(--band);color:#fff;border-color:var(--band)}
+.steps button[aria-current=step] b{color:#c9d3ec}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,26px)}
+.card h2{font-size:22px;margin-bottom:4px}
+.card .hint{color:var(--mute);font-size:14px;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.grid .w{grid-column:1/-1}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:14px;font-weight:500;margin-bottom:5px}
+input,select,textarea{width:100%;font:16px "Red Hat Text",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px 11px;min-height:44px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.small{font-size:13px;color:var(--mute);margin-top:4px}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:44px}
+.chk input{width:22px;min-height:22px;height:22px;accent-color:var(--acc)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 15px "Red Hat Text",sans-serif;cursor:pointer}
+.btn:hover{border-color:var(--blue)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.pri:hover{background:#c40e52}
+.link{background:none;border:0;color:var(--acc2);font:600 13px "Red Hat Text",sans-serif;cursor:pointer;padding:0;min-height:0;text-decoration:underline}
+.step[hidden]{display:none}
+.warn{border-left:4px solid var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--bg));padding:10px 14px;border-radius:6px;font-size:14px;margin:0 0 14px}
+.warn:empty{display:none}
+.msg{font-size:14px;color:var(--mute);margin-top:10px;min-height:1.4em}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:700;font-size:14px;min-height:32px}
+</style>
+<main class="band">
+ <div class="wrap main">
+  <section aria-label="Calculator form">
+   <nav class="steps" id="steps">
+    <button data-s="1" aria-current="step"><b>Step 1</b>Employee</button>
+    <button data-s="2"><b>Step 2</b>Service and pay</button>
+    <button data-s="3"><b>Step 3</b>Office details</button>
+    <button data-s="4"><b>Step 4</b>Review and download</button>
+   </nav>
+   <p class="small" id="samplenote">Sample figures are filled in so you can see it working. Replace them with your own, or <button class="link" id="clear">start with a blank form</button>.</p>
+
+   <div class="card step" data-step="1">
+    <h2>Employee details</h2>
+    <p class="hint">Remembered on this device only, so you don't have to type them again.</p>
+    <div class="grid">
+     <div><label for="cfms">CFMS ID</label><input id="cfms" inputmode="numeric" autocomplete="off"></div>
+     <div><label for="title">Title</label><select id="title"><option>Sri</option><option>Smt</option><option>Kum</option></select></div>
+     <div class="w"><label for="ename">Name as in service register</label><input id="ename" autocomplete="name"></div>
+     <div class="w"><label for="desig">Designation</label><select id="desig"></select></div>
+     <div><label for="dist">District</label><select id="dist"></select></div>
+     <div><label for="mandal">Mandal / ULB</label><input id="mandal"></div>
+     <div class="w"><label for="sec">Secretariat name and code</label><input id="sec"></div>
+    </div>
+    <div class="btns"><button class="btn pri" data-go="2">Continue</button></div>
+   </div>
+
+   <div class="card step" data-step="2" hidden>
+    <h2>Service and pay</h2>
+    <p class="hint">Enter this month's basic pay from your payslip. The calculator works back to your pay on the completion date.</p>
+    <div class="grid">
+     <div><label for="doj">Date of joining</label><input id="doj" type="date"></div>
+     <div><label for="lop">EOL / loss-of-pay days</label><input id="lop" type="number" min="0" step="1" inputmode="numeric"></div>
+     <div class="w"><label for="cdate">Date of completing 6 years</label><input id="cdate" type="date"><div class="small"><span id="ccalc"></span> <button class="link" id="cuse">Use calculated date</button></div></div>
+     <div><label for="agi">Annual increment month</label><select id="agi"></select></div>
+     <div><label for="ason">Basic pay shown is for</label><input id="ason" type="month"></div>
+     <div class="w"><label for="cur">Present basic pay (old scale)</label><select id="cur"></select></div>
+     <div class="w"><label for="hra">HRA slab</label><select id="hra">
+      <option value="10">10% · population below 50,000 · max ₹11,000</option>
+      <option value="12">12% · 50,000 to 2 lakh · max ₹13,000</option>
+      <option value="16">16% · above 2 lakh, district HQs · max ₹17,000</option>
+      <option value="0">No HRA (rent-free quarters)</option></select></div>
+     <div><label for="ccad">CCA drawn per month (₹)</label><input id="ccad" type="number" min="0" inputmode="numeric"></div>
+     <div><label for="ccan">CCA due after AAS (₹)</label><input id="ccan" type="number" min="0" inputmode="numeric"></div>
+     <div class="w"><label for="ninc">Next increment in Special Grade scale</label><select id="ninc">
+      <option value="anniv">12 months after the award date (FR 31(2))</option>
+      <option value="agi">Keep the annual increment month</option></select></div>
+     <div><label for="fixo">Pay fixed in Special Grade</label><select id="fixo"></select></div>
+     <div><label for="upto">Arrears up to (month)</label><input id="upto" type="month"></div>
+     <div class="w"><label class="chk"><input type="checkbox" id="cps"> Deduct CPS / GPS 10% of basic + DA difference</label></div>
+     <div class="w"><label class="chk"><input type="checkbox" id="proc"> Also make the proceedings and STO letter</label></div>
+    </div>
+    <details><summary>DA rates used (RPS 2022)</summary>
+     <p class="small">One line per rate: month it took effect = percent. AP DA under RPS 2022 is 0.91% for every 1% of central DA. The 40.04% (Jul 2024) and 41.86% (Jan 2025) rates were ordered in September 2026. Add a line when a newer rate is ordered.</p>
+     <textarea id="das" rows="7" spellcheck="false"></textarea>
+    </details>
+    <div class="btns"><button class="btn" data-go="1">Back</button><button class="btn pri" data-go="3" id="to3">Continue</button></div>
+   </div>
+
+   <div class="card step" data-step="3" hidden>
+    <h2>Office details for the proceedings</h2>
+    <p class="hint">These go on the proceedings and the covering letter to the Sub-Treasury Office.</p>
+    <div class="grid">
+     <div class="w"><label for="auth">Sanctioning authority (designation)</label><input id="auth" list="authl"><datalist id="authl"><option value="Mandal Parishad Development Officer"><option value="Municipal Commissioner"><option value="District Panchayat Officer"></datalist></div>
+     <div class="w"><label for="office">Office and place</label><input id="office"></div>
+     <div><label for="officer">Officer's name (Present)</label><input id="officer"></div>
+     <div><label for="rc">Proceedings Rc. No.</label><input id="rc"></div>
+     <div><label for="pdate">Proceedings date</label><input id="pdate" type="date"></div>
+     <div><label for="ddo">Bill-claiming DDO (designation, code)</label><input id="ddo"></div>
+     <div class="w"><label for="sto">Sub-Treasury Office</label><input id="sto"></div>
+     <div class="w"><label for="goref">AAS order to cite (optional)</label><input id="goref" placeholder="e.g. G.O. number and date extending AAS to secretariat staff"></div>
+    </div>
+    <div class="btns"><button class="btn" data-go="2">Back</button><button class="btn pri" data-go="4">Review</button></div>
+   </div>
+
+   <div class="card step" data-step="4" hidden>
+    <h2>Review and download</h2>
+    <p class="hint" id="revhint"></p>
+    <div id="checks"></div>
+    <div class="btns">
+     <button class="btn pri" id="dlpdf">Download PDF</button>
+     <button class="btn" id="dlcsv">Arrears as CSV</button>
+     <button class="btn" data-go="2">Edit pay details</button>
+    </div>
+    <p class="msg" id="msg" role="status"></p>
+   </div>
+  </section>
+
+  <style>
+  .side{display:grid;gap:18px}
+  @media(min-width:901px){.side{position:sticky;top:16px}}
+  .fig{position:relative;min-height:280px}
+  .fig>svg{position:absolute;inset:0;width:100%;height:100%}
+  svg text{font:13px "Red Hat Text",sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+  .key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin-top:6px}
+  .key i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+  .fx{width:100%;border-collapse:collapse;font-size:15px}
+  .fx td{padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+  .fx td:last-child{text-align:right;font-weight:700}
+  .fx tr:last-child td{border-bottom:0}
+  .fx tr.big td:last-child{color:var(--acc2);font:800 22px "Red Hat Display",sans-serif}
+  </style>
+  <aside class="side">
+   <div class="card">
+    <h2 id="ctitle" style="font-size:20px">Special Grade pay against present pay</h2>
+    <div class="key"><span><i style="background:var(--acc)"></i>Due in Special Grade</span><span><i style="background:var(--blue)"></i>Drawn in present scale</span><span><i style="background:color-mix(in srgb,var(--acc) 22%,transparent);height:10px"></i>Arrears</span></div>
+    <div class="fig" id="figbox"><svg id="chart" role="img" aria-label="Basic pay due and drawn by month"></svg></div>
+   </div>
+   <div class="card">
+    <h2 style="font-size:20px;margin-bottom:8px">Pay fixation under FR 22(a)(i) read with FR 31(2)</h2>
+    <table class="fx"><tbody id="fx"></tbody></table>
+   </div>
+  </aside>
+ </div>
+</main>
+
+<style>
+.ledger h2{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin-top:16px}
+.ar{width:100%;border-collapse:collapse;font-size:14px;min-width:860px}
+.ar th,.ar td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ar th{font-weight:700;background:var(--panel);font-size:13px;color:var(--mute)}
+.ar th:first-child,.ar td:first-child{text-align:left}
+.ar tfoot td{font-weight:800;border-bottom:0;background:var(--panel)}
+.ar td.n{color:var(--acc2);font-weight:700}
+.foot{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+.foot p{max-width:80ch;margin:0 0 8px}
+</style>
+<section class="band ledger" style="padding-top:0">
+ <div class="wrap">
+  <h2 id="ltitle">Month-wise arrears</h2>
+  <p class="small" id="lsub" style="font-size:14px"></p>
+  <div class="scroll"><table class="ar"><thead><tr><th>Month</th><th>Days</th><th>Due basic</th><th>Drawn basic</th><th>Basic diff</th><th>DA %</th><th>DA diff</th><th>HRA diff</th><th>CCA diff</th><th>Gross</th><th>CPS</th><th>Net</th></tr></thead><tbody id="arb"></tbody><tfoot id="arf"></tfoot></table></div>
+ </div>
+</section>
+<footer class="band foot"><div class="wrap">
+ <p>© RaghusLogicLab · <a href="../index.html#swsg" style="color:inherit">More SWSG tools</a>. An independent helper, not a Government of Andhra Pradesh service. Pay scales and DA rates follow RPS 2022 (G.O.Ms.No.1, Finance (PC-TA), 17-01-2022). Check every figure with your DDO and the AAS order before you submit anything.</p>
+ <p>What you type stays in this browser. Nothing is sent anywhere.</p>
+</div></footer>
+
+<script src="../assets/lib/jspdf-2.5.1.umd.min.js"></script>
+<script src="../assets/lib/jspdf-autotable-3.8.2.min.js"></script>
+<script>
+{
+const SEG=[[20000,600,21800],[21800,660,23780],[23780,720,25940],[25940,780,28280],[28280,850,30830],[30830,920,33590],[33590,990,36560],[36560,1080,39800],[39800,1170,43310],[43310,1260,47090],[47090,1350,51140],[51140,1460,55520],[55520,1580,60260],[60260,1700,65360],[65360,1830,70850],[70850,1960,76730],[76730,2090,83000],[83000,2240,89720],[89720,2390,96890],[96890,2540,104510],[104510,2700,112610],[112610,2890,121280],[121280,3100,130580],[130580,3320,140540],[140540,3610,154980],[154980,3900,170580],[170580,4210,179000]];
+const S=[20000];for(const[a,i,b]of SEG){let v=a;while(v<b){v+=i;S.push(v)}}
+const SC={A:[22460,72810],B:[23120,74770],C:[23780,76730]},UP={A:'B',B:'C'};
+const DES=[["Panchayat Secretary Grade-V","B"],["Panchayat Secretary Grade-VI (Digital Assistant)","A"],["Welfare and Education Assistant","A"],["Village Agriculture Assistant Grade-II","A"],["Village Horticulture Assistant","A"],["Village Sericulture Assistant","A"],["Animal Husbandry Assistant","A"],["Village Fisheries Assistant","A"],["Engineering Assistant Grade-II","A"],["Village Revenue Officer Grade-II / Ward Revenue Secretary","A"],["Village Surveyor Grade-III","A"],["Ward Administrative Secretary","B"],["Ward Sanitation & Environment Secretary Grade-II","A"],["Ward Planning & Regulation Secretary Grade-II","A"],["Ward Education & Data Processing Secretary","A"],["Ward Welfare & Development Secretary Grade-II","A"],["Ward Amenities Secretary Grade-II","A"],["ANM Grade-III / Ward Health Secretary","A"],["Mahila Samrakshana Karyadarshi Grade-III","A"]];
+const DIST=["Alluri Sitharama Raju","Anakapalli","Ananthapuramu","Annamayya","Bapatla","Chittoor","Dr. B.R. Ambedkar Konaseema","East Godavari","Eluru","Guntur","Kakinada","Krishna","Kurnool","Markapuram","Nandyal","NTR","Palnadu","Parvathipuram Manyam","Polavaram","Prakasam","Sri Potti Sriramulu Nellore","Sri Sathya Sai","Srikakulam","Tirupati","Visakhapatnam","Vizianagaram","West Godavari","YSR Kadapa"];
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const MONF=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const DA_DEF="2018-07 = 0\n2019-01 = 2.73\n2019-07 = 7.28\n2020-01 = 10.92\n2020-07 = 13.65\n2021-01 = 17.29\n2021-07 = 20.02\n2022-01 = 22.75\n2022-07 = 26.39\n2023-01 = 30.03\n2023-07 = 33.67\n2024-01 = 37.31\n2024-07 = 40.04\n2025-01 = 41.86";
+const HRA={10:[.10,11000],12:[.12,13000],16:[.16,17000],0:[0,0]};
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const P=s=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);if(!y||!m)return null;return new Date(y,m-1,d||1)};
+const ISO=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const YM=d=>d.getFullYear()+'-'+pad(d.getMonth()+1);
+const F=d=>d?pad(d.getDate())+'-'+pad(d.getMonth()+1)+'-'+d.getFullYear():'';
+const ML=d=>MON[d.getMonth()]+' '+d.getFullYear();
+const inr=n=>Math.round(n).toLocaleString('en-IN');
+const R=n=>'₹'+inr(n);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const scaleTxt=s=>inr(s[0])+'-'+inr(s[1]);
+
+$('desig').innerHTML=DES.map((d,i)=>`<option value="${i}">${esc(d[0])}</option>`).join('');
+$('dist').innerHTML=DIST.map(d=>`<option>${esc(d)}</option>`).join('');
+$('agi').innerHTML=MONF.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
+const today=new Date(),thisM=new Date(today.getFullYear(),today.getMonth(),1),prevM=new Date(today.getFullYear(),today.getMonth()-1,1);
+
+const ST1=['cfms','title','ename','desig','dist','mandal','sec'];
+const SAMPLE={cfms:'14523678',title:'Smt',ename:'K. Lakshmi Prasanna',desig:'1',dist:'Guntur',mandal:'Tenali',sec:'Kolakaluru-1 (10690123)',doj:'2019-10-02',lop:'0',agi:'6',ason:'2026-12',cur:'25220',hra:'10',ccad:'0',ccan:'0',ninc:'anniv',fixo:'auto',upto:'2026-11',cps:true,proc:true,das:DA_DEF,auth:'Mandal Parishad Development Officer',office:'Mandal Parishad Office, Tenali',officer:'Sri M. Ravi Kumar',rc:'A1/1245/2026',pdate:ISO(today),ddo:'Mandal Parishad Development Officer, Tenali (DDO 0710-0302-001)',sto:'Sub-Treasury Office, Tenali',goref:''};
+const BLANK={cfms:'',title:'Sri',ename:'',desig:'1',dist:'Guntur',mandal:'',sec:'',doj:'',lop:'0',agi:'6',ason:YM(thisM),cur:'',hra:'10',ccad:'0',ccan:'0',ninc:'anniv',fixo:'auto',upto:YM(prevM),cps:true,proc:true,das:DA_DEF,auth:'',office:'',officer:'',rc:'',pdate:ISO(today),ddo:'',sto:'',goref:''};
+
+function fillSelects(){
+  const g=DES[+$('desig').value][1],pr=SC[g],aa=SC[UP[g]];
+  const keep=$('cur').value,keepF=$('fixo').value;
+  $('cur').innerHTML='<option value="">Choose your basic pay</option>'+S.filter(s=>s>=pr[0]&&s<=pr[1]).map(s=>`<option value="${s}">₹${inr(s)}</option>`).join('');
+  $('fixo').innerHTML='<option value="auto">Automatic (next stage above notional pay)</option>'+S.filter(s=>s>=aa[0]&&s<=aa[1]).map(s=>`<option value="${s}">₹${inr(s)}</option>`).join('');
+  $('cur').value=keep;if($('cur').value!==keep)$('cur').value='';
+  $('fixo').value=keepF;if($('fixo').value!==keepF)$('fixo').value='auto';
+}
+function load(o){
+  for(const[k,v]of Object.entries(o)){const el=$(k);if(!el)continue;if(el.type==='checkbox')el.checked=!!v;else if(k!=='cur'&&k!=='fixo')el.value=v}
+  fillSelects();$('cur').value=o.cur;$('fixo').value=o.fixo;delete $('cdate').dataset.edited;
+}
+let saved=null;try{saved=JSON.parse(localStorage.getItem('aas-step1')||'null')}catch(e){}
+load(SAMPLE);
+if(saved&&saved.ename){load(Object.assign({},BLANK,saved));$('samplenote').hidden=true}
+
+function readDA(){
+  return $('das').value.split('\n').map(l=>l.match(/(\d{4})-(\d{1,2})\s*=\s*([\d.]+)/)).filter(Boolean).map(m=>[new Date(+m[1],+m[2]-1,1),+m[3]]).sort((a,b)=>a[0]-b[0]);
+}
+function countAGI(after,upto,m){let n=0;for(let y=after.getFullYear();y<=upto.getFullYear();y++){const d=new Date(y,m,1);if(d>after&&d<=upto)n++}return n}
+
+function compute(){
+  const v={},w=[];
+  const g=DES[+$('desig').value][1],pr=SC[g],aa=SC[UP[g]];
+  const doj=P($('doj').value);if(!doj)return{err:'Enter the date of joining in Step 2.'};
+  const lop=Math.max(0,parseInt($('lop').value)||0);
+  const calcC=new Date(doj.getFullYear()+6,doj.getMonth(),doj.getDate()-1+lop);
+  $('ccalc').textContent='Calculated: '+F(calcC)+(lop?` (includes ${lop} EOL day${lop>1?'s':''})`:'')+'.';
+  if(!$('cdate').dataset.edited)$('cdate').value=ISO(calcC);
+  const C=P($('cdate').value)||calcC,A=addD(C,1);
+  if(+C!==+calcC)w.push('Completion date edited by you; calculated date is '+F(calcC)+'.');
+  const agi=+$('agi').value,asOn=P($('ason').value)||thisM;
+  const cur=+$('cur').value;if(!cur)return{err:'Choose your present basic pay in Step 2.'};
+  const iMinP=S.indexOf(pr[0]),iMaxP=S.indexOf(pr[1]),iMaxA=S.indexOf(aa[1]);
+  if(asOn<=C)w.push('The pay month you entered is on or before the completion date, so no increments were taken back.');
+  const k=asOn>C?countAGI(C,asOn,agi):0;
+  let iC=S.indexOf(cur)-k;
+  if(iC<iMinP){w.push('Working back '+k+' increment(s) goes below the scale minimum; check the pay month and increment month.');iC=iMinP}
+  const payC=S[iC],notional=S[Math.min(iC+1,iMaxP)];
+  const auto=S.find(s=>s>notional&&s>=aa[0]);
+  const fixed=$('fixo').value==='auto'?auto:+$('fixo').value;
+  if(fixed!==auto)w.push('Fixed pay chosen by you (₹'+inr(fixed)+'); automatic fixation gives ₹'+inr(auto)+'.');
+  const iF=S.indexOf(fixed),mode=$('ninc').value;
+  const dueN=d=>{if(mode==='anniv'){let n=0;while(new Date(A.getFullYear()+n+1,A.getMonth(),A.getDate())<=d)n++;return n}return countAGI(A,d,agi)};
+  let next;if(mode==='anniv')next=new Date(A.getFullYear()+1,A.getMonth(),A.getDate());else{next=new Date(A.getFullYear(),agi,1);if(next<=A)next=new Date(A.getFullYear()+1,agi,1)}
+  const due=d=>S[Math.min(iF+dueN(d),iMaxA)],drawn=d=>S[Math.min(iC+countAGI(C,d,agi),iMaxP)];
+  const das=readDA();const DA=d=>{let r=0;for(const[s,p]of das)if(s<=d)r=p;return r};
+  const[hr,cap]=HRA[$('hra').value];const ccd=+$('ccad').value||0,ccn=+$('ccan').value||0,cps=$('cps').checked;
+  const end=P($('upto').value)||prevM;const rows=[];const T={B:0,DA:0,H:0,C:0,G:0,CPS:0,N:0,days:0};
+  for(let m=new Date(A.getFullYear(),A.getMonth(),1);m<=end&&rows.length<240;m=new Date(m.getFullYear(),m.getMonth()+1,1)){
+    const y=m.getFullYear(),mo=m.getMonth(),dim=new Date(y,mo+1,0).getDate(),d0=(y===A.getFullYear()&&mo===A.getMonth())?A.getDate():1;
+    let b=0,da=0,h=0,c=0;const rates=new Set();
+    for(let d=d0;d<=dim;d++){const t=new Date(y,mo,d),du=due(t),dr=drawn(t),r=DA(t);rates.add(r);b+=(du-dr)/dim;da+=(du-dr)*r/100/dim;h+=(Math.min(du*hr,cap)-Math.min(dr*hr,cap))/dim;c+=(ccn-ccd)/dim}
+    const last=new Date(y,mo,dim),row={m,days:dim-d0+1,dim,due:due(last),dr:drawn(last),dueA:due(new Date(y,mo,d0)),drA:drawn(new Date(y,mo,d0)),da:[...rates].join('/'),B:Math.round(b),DA:Math.round(da),H:Math.round(h),C:Math.round(c)};
+    row.G=row.B+row.DA+row.H+row.C;row.CPS=cps?Math.round((row.B+row.DA)*.1):0;row.N=row.G-row.CPS;
+    for(const x of['B','DA','H','C','G','CPS','N','days'])T[x]+=row[x];rows.push(row);
+  }
+  if(!rows.length)w.push('The arrears end month is before the award date, so there are no arrears yet.');
+  if(A>today)w.push('Six years are not complete yet: the Special Grade is due from '+F(A)+'.');
+  return{g,pr,aa,doj,lop,C,A,payC,notional,fixed,next,nextPay:S[Math.min(iF+1,iMaxA)],k,rows,T,end,w,cps};
+}
+
+let RES=null;
+function render(){
+  const r=compute();RES=r.err?null:r;
+  if(r.err){$('figs').innerHTML=`<div class="fig1" style="grid-column:1/-1"><span>${esc(r.err)}</span></div>`;$('fx').innerHTML='';$('arb').innerHTML='';$('arf').innerHTML='';$('chart').innerHTML='';$('checks').innerHTML=`<p class="warn">${esc(r.err)}</p>`;return}
+  $('figs').innerHTML=`<div class="fig1"><span>Pay fixed from ${F(r.A)}</span><b class="num">${R(r.fixed)}</b></div><div class="fig1"><span>Monthly basic gain</span><b class="num">+${R(r.fixed-r.payC)}</b></div><div class="fig1 hot"><span>Net arrears, ${r.rows.length} month${r.rows.length===1?'':'s'}</span><b class="num">${R(r.T.N)}</b></div>`;
+  $('fx').innerHTML=[
+   ['Joined service',F(r.doj)],['Six years completed'+(r.lop?` (with ${r.lop} EOL days)`:''),F(r.C)],
+   [`Pay on ${F(r.C)} in ₹${scaleTxt(r.pr)}`+(r.k?` (worked back ${r.k} increment${r.k>1?'s':''})`:''),R(r.payC)],
+   ['Plus one notional increment in the same scale',R(r.notional)],
+   [`Fixed in Special Grade ₹${scaleTxt(r.aa)} from ${F(r.A)}`,R(r.fixed),'big'],
+   ['Next increment on '+F(r.next),R(r.nextPay)]
+  ].map(([a,b,c])=>`<tr class="${c||''}"><td>${a}</td><td class="num">${b}</td></tr>`).join('');
+  $('arb').innerHTML=r.rows.map(x=>`<tr><td>${ML(x.m)}</td><td>${x.days}${x.days<x.dim?'/'+x.dim:''}</td><td>${x.dueA!==x.due?inr(x.dueA)+' → ':''}${inr(x.due)}</td><td>${x.drA!==x.dr?inr(x.drA)+' → ':''}${inr(x.dr)}</td><td>${inr(x.B)}</td><td>${x.da}</td><td>${inr(x.DA)}</td><td>${inr(x.H)}</td><td>${inr(x.C)}</td><td>${inr(x.G)}</td><td>${inr(x.CPS)}</td><td class="n">${inr(x.N)}</td></tr>`).join('')||'<tr><td colspan="12" style="text-align:left">No arrears months in the chosen period.</td></tr>';
+  const T=r.T;$('arf').innerHTML=r.rows.length?`<tr><td>Total</td><td>${T.days}</td><td></td><td></td><td>${inr(T.B)}</td><td></td><td>${inr(T.DA)}</td><td>${inr(T.H)}</td><td>${inr(T.C)}</td><td>${inr(T.G)}</td><td>${inr(T.CPS)}</td><td class="n">${inr(T.N)}</td></tr>`:'';
+  $('ltitle').textContent=r.rows.length?`Month-wise arrears: ${R(T.G)} gross, ${R(T.N)} net`:'Month-wise arrears';
+  $('lsub').textContent=r.rows.length?`From ${F(r.A)} to the end of ${ML(r.end)}. A part month is paid for the days from the award date. Amounts rounded to the rupee each month.`:'';
+  $('checks').innerHTML=r.w.map(x=>`<p class="warn">${esc(x)}</p>`).join('');
+  $('revhint').textContent=$('proc').checked?'The PDF has the proceedings, the covering letter to the STO and the arrears statement.':'The PDF has the arrears statement only. Tick the proceedings option in Step 2 to add the orders.';
+  $('to3').dataset.go=$('proc').checked?'3':'4';
+  draw();
+}
+
+const svg=$('chart');
+function draw(){
+  const r=RES;const W=svg.clientWidth,H=svg.clientHeight;if(!r||!r.rows.length||!W){svg.innerHTML=r&&!r.rows.length?`<text x="${W/2}" y="${H/2}" text-anchor="middle">No arrears months yet</text>`:'';return}
+  const rows=r.rows,n=rows.length,L=8,Rm=W<520?8:98,Tp=16,B=26;
+  const lo=Math.min(...rows.map(x=>Math.min(x.drA,x.dr))),hi=Math.max(...rows.map(x=>x.due)),pd=(hi-lo)*.25||500;
+  const y=v=>Tp+(H-Tp-B)*(1-(v-(lo-pd))/((hi+pd)-(lo-pd))),x=i=>L+(W-L-Rm)*i/n;
+  const step=key=>rows.map((q,i)=>`${i?'':'M'+x(0)+','+y(q[key+'A'])}H${x(i)+(x(1)-x(0))*(1-q.days/q.dim)}V${y(q[key])}H${x(i+1)}`).join('');
+  let area='';rows.forEach((q,i)=>{const x0=x(i)+(x(1)-x(0))*(1-q.days/q.dim);area+=`<rect x="${x0}" y="${y(q.due)}" width="${x(i+1)-x0}" height="${Math.max(0,y(q.dr)-y(q.due))}"/>`});
+  const every=Math.ceil(n/(W<520?4:7));let ticks='';rows.forEach((q,i)=>{if(i%every===0)ticks+=`<text x="${x(i)+2}" y="${H-6}">${W<520?MON[q.m.getMonth()]+" '"+String(q.m.getFullYear()).slice(2):ML(q.m)}</text><line x1="${x(i)}" x2="${x(i)}" y1="${H-B}" y2="${H-B+5}" stroke="var(--line)"/>`});
+  const lab=(v,t,c)=>W<520?'':`<text x="${x(n)+8}" y="${y(v)+4}" style="fill:${c};font-weight:700">${t} ${inr(v)}</text>`;
+  svg.innerHTML=`<line x1="${L}" x2="${x(n)}" y1="${H-B}" y2="${H-B}" stroke="var(--line)"/><g fill="var(--acc)" fill-opacity=".2">${area}</g><path d="${step('dr')}" fill="none" stroke="var(--blue)" stroke-width="3"/><path d="${step('due')}" fill="none" stroke="var(--acc)" stroke-width="3"/>${lab(rows[n-1].due,'Due','var(--acc2)')}${lab(rows[n-1].dr,'Drawn','var(--blue)')}${ticks}`;
+  $('ctitle').textContent=`₹${inr(r.fixed-r.payC)} more basic from ${ML(r.A)}`;
+}
+const ro=new ResizeObserver(()=>draw());ro.observe($('figbox'));
+
+function show(s){document.querySelectorAll('.step').forEach(e=>e.hidden=e.dataset.step!==String(s));document.querySelectorAll('#steps button').forEach(b=>{if(b.dataset.s===String(s))b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});if(innerWidth<900)document.querySelector('.steps').scrollIntoView({block:'start'})}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-s]');if(!t)return;e.preventDefault();show(t.dataset.go||t.dataset.s)});
+function saveStep1(){try{const o={};for(const k of ST1)o[k]=$(k).value;localStorage.setItem('aas-step1',JSON.stringify(o))}catch(e){}}
+document.addEventListener('input',e=>{if(e.target.id==='cdate')e.target.dataset.edited='1';if(e.target.id==='desig')fillSelects();if(ST1.includes(e.target.id)){saveStep1();$('samplenote').hidden=true}render()});
+document.addEventListener('change',e=>{if(e.target.id==='desig'){fillSelects();saveStep1()}render()});
+$('cuse').addEventListener('click',e=>{e.preventDefault();delete $('cdate').dataset.edited;render()});
+$('clear').addEventListener('click',e=>{e.preventDefault();load(BLANK);$('samplenote').hidden=true;try{localStorage.removeItem('aas-step1')}catch(x){}render();show(1)});
+
+let DL=null;
+const msg=t=>{$('msg').textContent=t};
+async function saveFile(name,blob){
+  if(DL){try{await DL.save({filename:name,data:blob});msg('Saved '+name+'.')}catch(e){const c=e&&e.code;msg(c==='declined'?'Download cancelled.':c==='host_unavailable'?'This app cannot save files. Open the page in a browser or on a computer.':'Could not save the file'+(e&&e.message?': '+e.message:'.'))}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);msg('Saved '+name+'. Check your Downloads folder.');
+}
+const fname=ext=>('AAS '+($('ename').value||'statement')+' '+($('cfms').value||'')).replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim()+'.'+ext;
+const rs=n=>'Rs.'+inr(n);
+const val=id=>$(id).value.trim();
+
+function pdf(){
+  const r=RES;if(!r){msg('Fill in Steps 1 and 2 first.');return}
+  if(!window.jspdf){msg('The PDF tool did not load. Check your connection and reload the page.');return}
+  const{jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
+  const who=`${val('title')} ${val('ename')||'______'}`,des=DES[+$('desig').value][0],he=val('title')==='Sri'?'he':'she',his=val('title')==='Sri'?'his':'her';
+  const pd=P(val('pdate')),auth=val('auth')||'Sanctioning Authority',office=val('office'),place=[val('mandal'),val('dist')&&val('dist')+' District'].filter(Boolean).join(', ');
+  let y=20;doc.setFont('times','normal');doc.setFontSize(11);
+  const para=(t,x=20,wd=170,gap=3)=>{const l=doc.splitTextToSize(t,wd);if(y+l.length*5<284){}else{doc.addPage();y=20}doc.text(l,x,y);y+=l.length*5+gap};
+  const hang=(lab,t)=>{doc.setFont('times','bold');doc.text(lab,20,y);doc.setFont('times','normal');para(t,36,154)};
+  const center=(t,b)=>{doc.setFont('times',b?'bold':'normal');doc.splitTextToSize(t,170).forEach(l=>{doc.text(l,105,y,{align:'center'});y+=5.6});doc.setFont('times','normal')};
+  const sign=(a,b)=>{y+=7;doc.setFont('times','bold');doc.text(a,190,y,{align:'right'});y+=5.4;doc.setFont('times','normal');if(b){doc.splitTextToSize(b,80).forEach(l=>{doc.text(l,190,y,{align:'right'});y+=5.4})}y+=4};
+  if($('proc').checked){
+    center('PROCEEDINGS OF THE '+auth.toUpperCase(),true);if(office)center(office);if(place)center(place);y+=2;
+    if(val('officer')){doc.text('Present: '+val('officer'),20,y);y+=7}
+    doc.text('Proc. Rc. No. '+(val('rc')||'________'),20,y);doc.text('Date: '+(F(pd)||'__-__-____'),190,y,{align:'right'});y+=9;
+    hang('Sub:',`Swarna Gramam / Ward Secretariat – ${who}, ${des}, ${val('sec')||'______'} Secretariat – Sanction of the 6-year Special Grade scale under the Automatic Advancement Scheme (RPS 2022) and fixation of pay under FR 22(a)(i) read with FR 31(2) – Orders – Issued.`);
+    const refs=['G.O.Ms.No.1, Finance (PC-TA) Department, dated 17-01-2022 (Revised Pay Scales, 2022).'];if(val('goref'))refs.push(val('goref'));refs.push(`Representation of the individual and verification of ${his} service register.`);
+    hang('Ref:',refs.map((t,i)=>(i+1)+'. '+t).join('\n'));y+=1;
+    center('* * *');y+=1;doc.setFont('times','bold');doc.text('ORDER:',20,y);doc.setFont('times','normal');y+=7;
+    para(`${who}, ${des}, ${val('sec')||'______'} Secretariat${val('mandal')?', '+val('mandal'):''} (CFMS ID ${val('cfms')||'______'}), joined service on ${F(r.doj)}. ${r.lop?`After adding ${r.lop} day(s) of extraordinary leave / loss of pay, which do not count as service, `:''}${r.lop?he:he.charAt(0).toUpperCase()+he.slice(1)} completed six years of qualifying service in the post on ${F(r.C)}.`);
+    para(`Having satisfied the conditions laid down for the Automatic Advancement Scheme in the reference first cited, ${who} is placed in the Special Grade scale of Rs.${scaleTxt(r.aa)} in lieu of the present scale of Rs.${scaleTxt(r.pr)} with effect from ${F(r.A)}, and ${his} pay is fixed under FR 22(a)(i) read with FR 31(2) as follows:`);
+    doc.autoTable({startY:y,margin:{left:28,right:28},theme:'grid',styles:{font:'times',fontSize:11,cellPadding:2,textColor:20,lineColor:120},headStyles:{fillColor:[235,238,245],textColor:20},columnStyles:{1:{halign:'right',cellWidth:38}},
+      head:[['Particulars','Amount']],body:[[`Pay on ${F(r.C)} in the scale of Rs.${scaleTxt(r.pr)}`,rs(r.payC)],['Add one notional increment in the same scale',rs(r.notional)],[`Pay fixed in the Special Grade scale of Rs.${scaleTxt(r.aa)} with effect from ${F(r.A)}`,rs(r.fixed)],[`Date of next increment: ${F(r.next)}`,rs(r.nextPay)]]});
+    y=doc.lastAutoTable.finalY+7;
+    para(`The Drawing and Disbursing Officer${val('ddo')?', '+val('ddo'):''} is authorised to draw ${his} pay in the Special Grade scale and the arrears from ${F(r.A)}, as per the enclosed statement, after due verification. Any excess payment noticed later during audit shall be recovered from the individual.`);
+    sign(auth,office);
+    if(y>262){doc.addPage();y=20}doc.setFont('times','bold');doc.text('To',20,y);doc.setFont('times','normal');y+=5;para(`The individual (${who}, ${des}).`,20,170,2);
+    doc.setFont('times','bold');doc.text('Copy to',20,y);doc.setFont('times','normal');y+=5;
+    para(['The Drawing and Disbursing Officer'+(val('ddo')?', '+val('ddo'):'')+'.','The '+(val('sto')||'Sub-Treasury Officer')+', for information.','Service Register / Personal file.'].join('\n'),20,170,0);
+    doc.addPage();y=20;
+    doc.text('From:',20,y);doc.text('To:',110,y);y+=5.4;
+    const fl=doc.splitTextToSize(val('ddo')||'The Drawing and Disbursing Officer',80),tl=doc.splitTextToSize('The '+(val('sto')||'Sub-Treasury Officer'),80);
+    doc.text(fl,20,y);doc.text(tl,110,y);y+=Math.max(fl.length,tl.length)*5.4+6;
+    doc.text('Lr. No. '+(val('rc')||'________'),20,y);doc.text('Date: '+(F(pd)||'__-__-____'),190,y,{align:'right'});y+=9;
+    doc.text('Sir / Madam,',20,y);y+=8;
+    hang('Sub:',`Swarna Gramam / Ward Secretariat – ${who}, ${des} (CFMS ID ${val('cfms')||'______'}) – 6-year Special Grade scale under AAS – Pay fixation and arrears – Submission – Regarding.`);
+    hang('Ref:',`Proceedings Rc. No. ${val('rc')||'________'}, dated ${F(pd)||'__-__-____'}, of the ${auth}.`);y+=2;
+    para(`With reference to the above, I submit herewith the proceedings sanctioning the 6-year Special Grade scale of Rs.${scaleTxt(r.aa)} to ${who}, ${des}, ${val('sec')||'______'} Secretariat, with effect from ${F(r.A)}. ${his.charAt(0).toUpperCase()+his.slice(1)} pay has been fixed at ${rs(r.fixed)} under FR 22(a)(i) read with FR 31(2), and the next increment falls due on ${F(r.next)}.`);
+    if(r.rows.length)para(`The arrears from ${F(r.A)} to the end of ${MONF[r.end.getMonth()]} ${r.end.getFullYear()} work out to ${rs(r.T.G)} gross${r.cps?`, less CPS of ${rs(r.T.CPS)}, net ${rs(r.T.N)}`:''}, as shown in the enclosed statement.`);
+    para('I request you to approve the pay fixation in CFMS and to admit the arrears bill.');
+    sign('Yours faithfully,','Drawing and Disbursing Officer');
+    doc.setFont('times','bold');doc.text('Enclosures:',20,y);doc.setFont('times','normal');y+=5.4;
+    para('1. Copy of the proceedings.\n2. Month-wise arrears statement.\n3. Attested copy of the service register entries.',20,170,0);
+  }
+  doc.addPage('a4','l');if(!$('proc').checked)doc.deletePage(1);
+  doc.setFont('times','bold');doc.setFontSize(13);doc.text('Statement of arrears – 6-year Special Grade scale (AAS)',148.5,15,{align:'center'});
+  doc.setFont('times','normal');doc.setFontSize(10.5);
+  doc.text(`${who}, ${des}, ${val('sec')} Secretariat${place?', '+place:''}.  CFMS ID: ${val('cfms')||'-'}`,148.5,21.5,{align:'center',maxWidth:270});
+  doc.text(`Present scale Rs.${scaleTxt(r.pr)}  |  Special Grade Rs.${scaleTxt(r.aa)} from ${F(r.A)}  |  Pay fixed ${rs(r.fixed)}  |  HRA ${$('hra').value}%`,148.5,27,{align:'center'});
+  doc.autoTable({startY:32,theme:'grid',styles:{font:'times',fontSize:9.5,cellPadding:1.6,halign:'right',textColor:20,lineColor:150},headStyles:{fillColor:[11,31,75],textColor:255,halign:'right'},footStyles:{fillColor:[235,238,245],textColor:20,fontStyle:'bold'},columnStyles:{0:{halign:'left'}},
+    head:[['Month','Days','Due basic','Drawn basic','Basic diff','DA %','DA diff','HRA diff','CCA diff','Gross','CPS','Net']],
+    body:r.rows.map(x=>[ML(x.m),x.days+(x.days<x.dim?'/'+x.dim:''),(x.dueA!==x.due?inr(x.dueA)+' / ':'')+inr(x.due),(x.drA!==x.dr?inr(x.drA)+' / ':'')+inr(x.dr),inr(x.B),x.da,inr(x.DA),inr(x.H),inr(x.C),inr(x.G),inr(x.CPS),inr(x.N)]),
+    foot:[['Total',String(r.T.days),'','',inr(r.T.B),'',inr(r.T.DA),inr(r.T.H),inr(r.T.C),inr(r.T.G),inr(r.T.CPS),inr(r.T.N)]]});
+  let fy=doc.lastAutoTable.finalY+7;if(fy>185){doc.addPage('a4','l');fy=20}
+  doc.text(`Net arrears payable: ${rs(r.T.N)} (gross ${rs(r.T.G)}${r.cps?', CPS '+rs(r.T.CPS):''}). Where pay changed within a month, both figures are shown (before / after).`,14,fy);
+  doc.text('Prepared by',30,fy+22);doc.text('Drawing and Disbursing Officer',267,fy+22,{align:'right'});
+  saveFile(fname('pdf'),doc.output('blob'));
+}
+function csv(){
+  const r=RES;if(!r){msg('Fill in Steps 1 and 2 first.');return}
+  const h=['Month','Days','Due basic','Drawn basic','Basic diff','DA %','DA diff','HRA diff','CCA diff','Gross','CPS','Net'];
+  const L=[h,...r.rows.map(x=>[ML(x.m),x.days,x.due,x.dr,x.B,x.da,x.DA,x.H,x.C,x.G,x.CPS,x.N]),['Total',r.T.days,'','',r.T.B,'',r.T.DA,r.T.H,r.T.C,r.T.G,r.T.CPS,r.T.N]];
+  saveFile(fname('csv'),new Blob([L.map(l=>l.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\r\n')],{type:'text/csv'}));
+}
+$('dlpdf').addEventListener('click',e=>{e.preventDefault();try{pdf()}catch(err){msg('Could not make the PDF: '+err.message)}});
+$('dlcsv').addEventListener('click',e=>{e.preventDefault();csv()});
+render();
+}
+</script>
+</body>
+</html>

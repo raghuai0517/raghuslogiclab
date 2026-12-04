@@ -3,6 +3,7 @@ so no outside server can change the code that runs on pages handling Aadhaar dat
 
 html2canvas-1.4.1.min.js      html2canvas 1.4.1   MIT License        https://github.com/niklasvh/html2canvas
 jspdf-2.5.1.umd.min.js        jsPDF 2.5.1         MIT License        https://github.com/parallax/jsPDF
+jspdf-autotable-3.8.2.min.js  jsPDF-AutoTable 3.8.2 MIT License    https://github.com/simonbengtsson/jsPDF-AutoTable
 pdf-3.11.174.min.js           PDF.js 3.11.174     Apache-2.0 License https://github.com/mozilla/pdf.js
 pdf.worker-3.11.174.min.js    PDF.js 3.11.174     Apache-2.0 License https://github.com/mozilla/pdf.js
 pdf-lib-1.17.1.min.js         pdf-lib 1.17.1      MIT License        https://github.com/Hopding/pdf-lib

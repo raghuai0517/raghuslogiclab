@@ -34,6 +34,14 @@ window.RLL_DATA = {
   ],
   "updates": [
     {
+      "id": "u-aas-pay-calculator",
+      "date": "2026-12-04",
+      "type": "launch",
+      "title": "SWSG: 6-year AAS pay fixation and arrears calculator",
+      "body": "New SWSG tool for Swarna Gramam and Swarna Ward secretariat staff of the 2019 and 2020 batches. It finds the 6-year completion date, fixes pay in the Special Grade scale under FR 22(a)(i) read with FR 31(2), shows the arrears month by month with DA, HRA and CPS, and makes the proceedings, STO letter and arrears statement as a PDF.",
+      "project": "raghuslogiclab-main"
+    },
+    {
       "id": "u-ap-dsc-2026-notification",
       "date": "2026-11-29",
       "type": "launch",
@@ -416,6 +424,19 @@ window.RLL_DATA = {
       "color": "#d4a017",
       "visibility": "public",
       "added": "2026-10-30"
+    },
+    {
+      "id": "t-aas-pay-calculator",
+      "slug": "aas-pay-calculator",
+      "name": "6-Year AAS Pay Fixation & Arrears",
+      "tagline": "Special Grade pay fixation for Swarna Gramam / Ward secretariat staff, with month-wise arrears and proceedings PDF.",
+      "description": "Enter your date of joining, EOL days and this month's basic pay. The tool works out the 6-year completion date, fixes pay in the Special Grade scale under FR 22(a)(i) read with FR 31(2), and lists the arrears month by month with DA, HRA, CCA and the CPS deduction. Download the proceedings, the STO covering letter and the arrears statement as one PDF, or the arrears as CSV. Free; runs in your browser.",
+      "category": "SWSG",
+      "badge": "Free tool",
+      "url": "tools/aas-pay-calculator.html",
+      "color": "#d4a017",
+      "visibility": "public",
+      "added": "2026-12-04"
     },
     {
       "id": "t-ap-dsc-2026-notification",
