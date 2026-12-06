@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AP Name Change Gazette Papers · RaghusLogicLab</title>
+<meta name="description" content="Free tool: affidavit, English and Telugu newspaper ads, covering letters and gazette matter for a name change in Andhra Pradesh (AP State Gazette or Gazette of India), with fee calculator and checklist.">
+  <link rel="canonical" href="https://raghuslogiclab.com/tools/ap-name-change-gazette.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="RaghusLogicLab">
+  <meta property="og:title" content="AP Name Change Gazette Papers · RaghusLogicLab">
+  <meta property="og:description" content="Free tool: affidavit, English and Telugu newspaper ads, covering letters and gazette matter for a name change in Andhra Pradesh (AP State Gazette or Gazette of India), with fee calculator and checklist.">
+  <meta property="og:url" content="https://raghuslogiclab.com/tools/ap-name-change-gazette.html">
+  <meta property="og:image" content="https://raghuslogiclab.com/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="en_IN">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#1f6b52">
+  <meta name="rll-track-files" content="type-only"><script defer src="../assets/track.js?v=1"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&family=Noto+Serif:wght@400;700&family=Noto+Serif+Telugu:wght@400;700&display=swap">
+<style>
+/* VOICE work tool, calm and exact, like a good typing clerk outside the notary's office
+   IDEA a desk of legal papers: fill one form, every sheet types itself
+   PICTURE the live A4 sheet being typed, with the stamp-paper band on the affidavit
+   COLOUR stone desk, black ink, stamp-paper green leads, brick for problems, white paper
+   TYPE Schibsted Grotesk for the tool, Noto Serif (+ Telugu) for the papers
+   LAYOUT laptop: form column left, paper right; phone: title, paper, form */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#1b1a17,#ece8e1);--mut:light-dark(#5d5850,#a8a196);--pan:light-dark(#fff,#221f1c);--line:light-dark(#cfc9bf,#3a3530);--grn:light-dark(#1f6b52,#5fbf98);--grnf:light-dark(#dcefe5,#16352a);--brk:light-dark(#b8361e,#ff8a70);--brkf:light-dark(#fbe6e0,#3a1c15);--paper:#fffefb;--pink:#1b1a17}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding:10px max(4vw,16px) 14px;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.top p{margin:6px 0 0;color:var(--mut);max-width:60ch}
+.seg{display:flex;background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:none;padding:10px 16px;border-radius:9px;cursor:pointer;min-height:44px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--grn);color:#fff}
+.seg button:focus-visible,.chip:focus-visible,.btn:focus-visible{outline:3px solid var(--brk);outline-offset:2px}
+</style>
+<style>.rll-bar{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--mut);padding:14px max(4vw,16px) 0}.rll-bar a{color:var(--grn);text-decoration:none;font-weight:600}.rll-bar a:hover{text-decoration:underline}.rll-mark{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--grn);color:#fff;font-size:11px;margin-right:6px}
+.copy{text-align:center;font-size:.82rem;font-weight:600;color:var(--mut);border-top:1px solid var(--line);padding:14px max(4vw,16px) 24px;margin:0}.copy a{color:var(--grn)}</style>
+<nav class="rll-bar" aria-label="Site"><a href="../index.html" class="rll-home"><span class="rll-mark">RL</span>RaghusLogicLab</a><span aria-hidden="true">/</span><a href="../index.html#tools">Aadhaar tools</a></nav>
+<header class="top">
+<div><h1>Name change papers, Andhra Pradesh</h1>
+<p>Type your details once. Every paper for the gazette fills itself in, ready to copy or download and print.</p></div>
+<div class="seg" role="group" aria-label="Gazette route">
+<button type="button" id="r-ap" aria-pressed="true">AP State Gazette</button>
+<button type="button" id="r-c" aria-pressed="false">Gazette of India</button>
+</div>
+</header>
+
+<style>
+.desk{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:22px;padding:6px max(4vw,16px) 28px;align-items:start}
+.form{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.form h2{font-size:17px;margin:14px 0 6px}.form h2:first-child{margin-top:0}
+.f{display:grid;gap:4px;margin-bottom:10px}
+.f label{font-size:14px;font-weight:600}
+.f small{color:var(--mut);font-size:13px}
+.f input,.f select,.f textarea{width:100%;font-size:16px;padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:light-dark(#fbfaf8,#1b1917);min-height:44px}
+.f textarea{min-height:70px;resize:vertical}
+.f input:focus,.f select:focus,.f textarea:focus{outline:2px solid var(--grn);border-color:var(--grn)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+.tick{display:flex;gap:8px;align-items:center;font-size:14px;margin:4px 0 10px}
+.tick input{width:20px;height:20px;accent-color:var(--grn)}
+.only-ap,.only-c{display:none}
+body.ap .only-ap,body.c .only-c{display:block}
+.fee{background:var(--grnf);border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 10px}.fee b{font-size:20px;display:block}
+.sample{font-size:13px;color:var(--mut);margin:0 0 10px}
+.reset{background:none;border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer;min-height:44px}
+</style>
+<main class="desk">
+<form class="form" id="form" autocomplete="off">
+<p class="sample" id="sampleNote">Sample details are filled in so you can see how it works. Replace them with yours.</p>
+<h2>Your names</h2>
+<div class="f"><label for="old">Old name (exactly as in Aadhaar)</label><input id="old"></div>
+<div class="f"><label for="new">New name</label><input id="new"><small>Block capitals, no Mr/Shri/Dr, no dots. This exact spelling goes everywhere.</small></div>
+<div id="checks"></div>
+<div class="row2">
+<div class="f"><label for="rel">Relation</label><select id="rel"><option>S/o</option><option>D/o</option><option>W/o</option></select></div>
+<div class="f"><label for="age">Age</label><input id="age" inputmode="numeric"></div>
+</div>
+<div class="f"><label for="father">Father's / husband's name</label><input id="father"></div>
+<div class="f"><label for="occ">Occupation</label><input id="occ"></div>
+<div class="f"><label for="addr">Address (exactly as in Aadhaar, with PIN)</label><textarea id="addr"></textarea></div>
+<div class="row2">
+<div class="f"><label for="mandal">Mandal</label><input id="mandal"></div>
+<div class="f"><label for="district">District</label><input id="district"></div>
+</div>
+<div class="row2">
+<div class="f"><label for="mobile">Mobile</label><input id="mobile" inputmode="tel"></div>
+<div class="f"><label for="email">Email</label><input id="email" inputmode="email"></div>
+</div>
+<h2>In Telugu (for the Telugu paper)</h2>
+<div class="f"><label for="oldTe">Old name in Telugu</label><input id="oldTe" lang="te"></div>
+<div class="f"><label for="newTe">New name in Telugu</label><input id="newTe" lang="te"></div>
+<div class="f"><label for="fatherTe">Father's / husband's name in Telugu</label><input id="fatherTe" lang="te"></div>
+<h2>Affidavit</h2>
+<div class="f"><label for="reason">Reason for the change</label><select id="reason"><option>personal preference</option><option>to match my educational records</option><option>astrological / numerological reasons</option><option>marriage</option><option>divorce</option><option>religious reasons</option></select></div>
+<div class="f"><label for="relig">Religion</label><select id="relig"><option value="same">Not changing religion (usual case)</option><option value="other">New name is from another religion, but I am not changing religion</option><option value="change">I am changing my religion too</option></select></div>
+<div class="row2">
+<div class="f"><label for="place">Notary place</label><input id="place"></div>
+<div class="f"><label for="adate">Affidavit date</label><input id="adate" type="date"></div>
+</div>
+<h2>Newspapers</h2>
+<div class="row2">
+<div class="f"><label for="paperEn">English paper</label><input id="paperEn"></div>
+<div class="f"><label for="dateEn">Published on</label><input id="dateEn" type="date"></div>
+<div class="f"><label for="paperTe">Telugu paper</label><input id="paperTe"></div>
+<div class="f"><label for="dateTe">Published on</label><input id="dateTe" type="date"></div>
+</div>
+<div class="only-ap">
+<h2>Demand draft (AP)</h2>
+<div class="f"><label for="ddPayee">DD in favour of</label><input id="ddPayee"><small>Confirm the payee and amount with the Commissioner's office before you take the DD.</small></div>
+<div class="row2">
+<div class="f"><label for="ddNo">DD number</label><input id="ddNo"></div>
+<div class="f"><label for="ddAmt">Amount (₹)</label><input id="ddAmt" inputmode="numeric"></div>
+<div class="f"><label for="ddDate">DD date</label><input id="ddDate" type="date"></div>
+<div class="f"><label for="ddBank">Bank &amp; branch</label><input id="ddBank"></div>
+</div>
+</div>
+<div class="only-c">
+<h2>Fee (Central)</h2>
+<label class="tick"><input type="checkbox" id="feeDW"> Notice will show both D/o and W/o</label>
+<label class="tick"><input type="checkbox" id="feeAddr"> Notice will show present and permanent address</label>
+<div class="f"><label for="feeAlias">Number of aliases in the notice</label><input id="feeAlias" inputmode="numeric"></div>
+<div class="fee" id="fee"></div>
+<div class="f"><label for="btx">Bharatkosh transaction no.</label><input id="btx"></div>
+<h2>Witnesses (Central)</h2>
+<div class="f"><label for="w1">Witness 1: full name</label><input id="w1"></div>
+<div class="f"><label for="w1a">Witness 1: address and mobile</label><input id="w1a"></div>
+<div class="f"><label for="w2">Witness 2: full name</label><input id="w2"></div>
+<div class="f"><label for="w2a">Witness 2: address and mobile</label><input id="w2a"></div>
+</div>
+<button type="button" class="reset" id="clear">Clear all fields</button>
+</form>
+
+<style>
+.view{display:grid;gap:12px;position:sticky;top:12px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x mandatory}
+.chip{flex:none;scroll-snap-align:start;border:1px solid var(--line);background:var(--pan);border-radius:999px;padding:9px 14px;cursor:pointer;font-size:14px;font-weight:600;min-height:44px}
+.chip[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip i{font-style:normal;color:var(--mut);font-weight:400}
+.chip[aria-selected=true] i{color:inherit;opacity:.7}
+.sheetwrap{background:light-dark(#d6d1c8,#0f0e0c);border-radius:14px;padding:clamp(10px,2.4vw,26px);max-height:78vh;overflow:auto}
+.sheet{background:var(--paper);color:#1b1a17;max-width:720px;margin:auto;min-height:560px;padding:clamp(22px,5vw,60px) clamp(18px,5vw,56px);box-shadow:0 1px 0 #0002,0 8px 24px -14px #0006;font:15px/1.7 "Noto Serif","Noto Serif Telugu",Georgia,serif}
+.sheet.stamp{border-top:46px solid #b9d8c4;position:relative}
+.sheet.stamp::before{content:"Print on non-judicial stamp paper";position:absolute;top:-34px;left:0;right:0;text-align:center;font:600 13px "Schibsted Grotesk",sans-serif;color:#1f5a44}
+.sheet h3{text-align:center;font-size:17px;letter-spacing:.04em;margin:0 0 16px}
+.sheet p{margin:0 0 10px}.sheet ol{padding-left:22px;margin:0 0 12px}.sheet li{margin-bottom:6px}
+.sheet .r{text-align:right}.sheet .sig{margin-top:34px}
+.sheet .note{font:13px/1.5 "Schibsted Grotesk",sans-serif;background:#f3efe6;border-left:3px solid #1f6b52;padding:8px 10px;margin-bottom:16px;color:#3b3a36}
+.gap{background:#fbe0d8;color:#9a2b16;border-radius:3px;padding:0 4px;font-family:"Schibsted Grotesk",sans-serif;font-size:.85em}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;min-height:44px;background:var(--grn);color:#fff}
+.btn.ghost{background:var(--pan);color:var(--ink);border:1px solid var(--line)}
+.msg{font-size:14px;color:var(--mut)}
+.chk{border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 12px}
+.chk.ok{background:var(--grnf)}.chk.bad{background:var(--brkf)}
+.chk ul{margin:4px 0 0;padding-left:18px}.chk b{display:block}
+@media(max-width:860px){.desk{grid-template-columns:minmax(0,1fr)}.view{position:static;order:-1}.sheetwrap{max-height:none}}
+</style>
+<section class="view" aria-label="Your papers">
+<div class="chips" id="chips" role="tablist"></div>
+<div class="sheetwrap"><article class="sheet" id="sheet"></article></div>
+<div class="acts">
+<button class="btn" type="button" id="copy">Copy this paper</button>
+<button class="btn ghost" type="button" id="pr">Print all papers</button>
+<button class="btn ghost" type="button" id="dl">Download all papers</button>
+<span class="msg" id="msg" role="status"></span>
+</div>
+</section>
+</main>
+
+<style>
+.steps{background:var(--grn);color:#fff;padding:clamp(24px,4vw,48px) max(4vw,16px)}
+.steps h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 6px;letter-spacing:-.02em}
+.steps>p{margin:0 0 18px;max-width:70ch;opacity:.9}
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px}
+.st{background:light-dark(#fff,#1d2b25);color:var(--ink);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start;cursor:pointer}
+.st input{width:22px;height:22px;margin-top:3px;accent-color:var(--grn)}
+.st b{font-size:16px}.st span{grid-column:2;font-size:14px;color:var(--mut)}
+.st.done{opacity:.6}.st.done b{text-decoration:line-through}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;padding:24px max(4vw,16px) 34px;font-size:15px}
+.facts div{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.facts h3{margin:0 0 6px;font-size:16px}.facts p{margin:0 0 6px}
+.facts a{color:var(--grn)}
+</style>
+<section class="steps">
+<h2 id="stepsTitle">Steps for the AP State Gazette</h2>
+<p>Tick each step as you finish it. Your ticks and details stay in this browser only.</p>
+<div class="list" id="steps"></div>
+</section>
+<section class="facts">
+<div><h3>AP State Gazette office</h3><p>Commissioner of Printing, Stationery &amp; Stores Purchase, Muthyalampadu, Vijayawada – 520011. Submit in person or by registered post.</p><p>Phone 7675040553 · commissionerofprintingstationery@yahoo.com (as listed on the AP e-Gazette site).</p><p>Fee: not published online. The last figures found (₹50 weekly / ₹375 Extraordinary, by DD) come from an old Government Order and are almost certainly out of date. Call before taking the DD.</p><p>Download: <a href="https://apegazette.cgg.gov.in">apegazette.cgg.gov.in</a></p></div>
+<div><h3>Gazette of India office</h3><p>Controller of Publications, Department of Publication, Civil Lines, Delhi – 110054. In person or by post/courier; no agents.</p><p>Fee: ₹1,100 basic; ₹250 extra each for a religion statement, each alias, both D/o and W/o, or both present and permanent address (Department of Publication). Pay only at <a href="https://bharatkosh.gov.in">bharatkosh.gov.in</a>. Formats: <a href="https://deptpub.gov.in">deptpub.gov.in</a>.</p><p>Download: <a href="https://egazette.gov.in">egazette.gov.in</a> → Weekly → Part IV</p></div>
+<div><h3>Then update Aadhaar</h3><p>At an Aadhaar Seva Kendra, give the gazette copy as your proof of identity, plus a photo ID in your old name. Ask the operator to type the new name exactly as printed in the gazette and check the screen before biometrics. That avoids the RESIDENT_QC_POI_NAME_MISMATCH rejection.</p><p>Fee at the centre: ₹75 (UIDAI). Help: 1947, help@uidai.gov.in</p></div>
+</section>
+<p style="padding:0 max(4vw,16px) 18px;margin:0;font-size:13px;color:var(--mut)">Free helper tool. Not a government website and not affiliated with UIDAI, the Department of Publication or the Government of Andhra Pradesh. Fees and rules can change: confirm with the official offices before paying. Your details stay in your own browser and are not sent anywhere.</p>
+<footer class="copy">© 2026 RLL. All rights reserved.<br><a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="../refund.html">Refund &amp; Cancellation</a> · <a href="../shipping.html">Shipping &amp; Delivery</a> · <a href="../contact.html">Contact Us</a></footer>
+
+<script>
+{
+const IDS=["old","new","rel","age","father","occ","addr","mandal","district","mobile","email","oldTe","newTe","fatherTe","reason","relig","place","adate","paperEn","dateEn","paperTe","dateTe","ddPayee","ddNo","ddAmt","ddDate","ddBank","btx","feeDW","feeAddr","feeAlias","w1","w1a","w2","w2a"];
+const SAMPLE={old:"KONDA RAMESH",new:"KONDA RAVI TEJA",rel:"S/o",age:"29",father:"KONDA SATYANARAYANA",occ:"Private employee",addr:"D.No. 12-4-56, Gandhi Nagar, Kakinada, Andhra Pradesh – 533001",mandal:"Kakinada Urban",district:"Kakinada",mobile:"98480 00000",email:"",oldTe:"కొండ రమేష్",newTe:"కొండ రవి తేజ",fatherTe:"కొండ సత్యనారాయణ",reason:"personal preference",relig:"same",place:"Kakinada",adate:"",paperEn:"The Hindu",dateEn:"",paperTe:"Eenadu",dateTe:"",ddPayee:"Commissioner of Printing, Stationery & Stores Purchase, A.P.",ddNo:"",ddAmt:"",ddDate:"",ddBank:"",btx:"",feeDW:false,feeAddr:false,feeAlias:"",w1:"",w1a:"",w2:"",w2a:""};
+const KEY="apnc-v2";
+let st={route:"ap",doc:0,done:{},f:{...SAMPLE},sample:true};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.f)st={...st,...s}}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const val=k=>{const v=st.f[k];return typeof v==="string"?v.trim():v};
+const g=(k,label)=>val(k)?esc(val(k)):`<span class="gap">${esc(label)}</span>`;
+const fd=k=>{const v=val(k);if(!v)return "";const[y,m,d]=v.split("-");return `${d}-${m}-${y}`};
+const gd=(k,label)=>fd(k)?fd(k):`<span class="gap">${esc(label)}</span>`;
+const today=()=>{const t=new Date();return `${String(t.getDate()).padStart(2,"0")}-${String(t.getMonth()+1).padStart(2,"0")}-${t.getFullYear()}`};
+const relW={"S/o":"son of","D/o":"daughter of","W/o":"wife of"};
+const relTe={"S/o":"కుమారుడు","D/o":"కుమార్తె","W/o":"భార్య"};
+const O=()=>g("old","OLD NAME"),N=()=>g("new","NEW NAME"),FA=()=>g("father","FATHER'S / HUSBAND'S NAME"),AD=()=>g("addr","ADDRESS");
+const who=()=>`${O()}, ${esc(val("rel"))} ${FA()}`;
+const relig=()=>val("relig")==="change"?"That I have also changed my religion, from <span class=\"gap\">OLD RELIGION</span> to <span class=\"gap\">NEW RELIGION</span>.":"That I am not changing my religion by this change of name.";
+const fee=()=>{if(val("relig")==="change")return null;const a=Math.max(0,parseInt(val("feeAlias"))||0);return 1100+(val("relig")==="other"?250:0)+(val("feeDW")?250:0)+(val("feeAddr")?250:0)+a*250};
+const feeTxt=()=>{const f=fee();return f===null?'<span class="gap">AMOUNT (see Change of Religion guideline)</span>':f.toLocaleString("en-IN")};
+
+const DOCS=[
+{k:"Affidavit",tag:"stamp paper",r:"both",stamp:true,h:()=>`<h3>AFFIDAVIT</h3>
+<p>I, ${O()}, ${relW[val("rel")]} ${FA()}, aged ${g("age","AGE")} years, occupation ${g("occ","OCCUPATION")}, residing at ${AD()}, do hereby solemnly affirm and state on oath as follows:</p>
+<ol><li>That I am a citizen of India and the deponent of this affidavit.</li>
+<li>That my name was hitherto ${O()}.</li>
+<li>That I have changed my name from ${O()} to ${N()}.</li>
+<li>That I shall hereafter be known as ${N()} for all purposes.</li>
+<li>That the reason for the change of name is ${g("reason","REASON")}.</li>
+<li>${relig()}</li>
+<li>That ${O()} and ${N()} are one and the same person, namely myself.</li>
+<li>That this change of name is not made to evade any law, liability or proceeding.</li></ol>
+<p class="r sig">DEPONENT<br>(${O()})</p>
+<p><b>VERIFICATION</b></p>
+<p>Verified at ${g("place","PLACE")} on ${gd("adate","DATE")} that the contents of the above affidavit are true and correct to the best of my knowledge and belief, and nothing material has been concealed therefrom.</p>
+<p class="r sig">DEPONENT</p>`},
+{k:"English ad",tag:"newspaper",r:"both",h:()=>`<div class="note">Give this ad to ${g("paperEn","the English newspaper")}. Keep the original full page.</div><h3>CHANGE OF NAME</h3>
+<p>I, ${who()}, R/o ${AD()}, have changed my name to ${N()} vide affidavit dated ${gd("adate","DATE")} sworn before Notary, ${g("place","PLACE")}. Hereafter I shall be known as ${N()} for all purposes. All concerned please note.</p>`},
+{k:"Telugu ad",tag:"newspaper",r:"both",h:()=>`<div class="note">Give this ad to ${g("paperTe","the Telugu newspaper")}. They can write the address in Telugu if you prefer. Keep the original full page.</div><h3 lang="te">పేరు మార్పు</h3>
+<p lang="te">${g("fatherTe","తండ్రి / భర్త పేరు")} గారి ${relTe[val("rel")]} అయిన నేను, ${g("oldTe","పాత పేరు")}, నివాసం: ${AD()}, నా పేరును ${g("newTe","కొత్త పేరు")} గా మార్చుకున్నాను. ఈ మేరకు ${gd("adate","తేదీ")} న ${g("place","ప్రదేశం")} లో నోటరీ ముందు అఫిడవిట్ చేశాను. ఇకపై అన్ని అవసరాలకు నన్ను ${g("newTe","కొత్త పేరు")} గా పరిగణించగలరు. అందరూ గమనించగలరు.</p>`},
+{k:"Letter to Commissioner",tag:"AP",r:"ap",h:()=>`<p>From<br>${O()}<br>${AD()}<br>Mobile: ${g("mobile","MOBILE")}</p>
+<p>To<br>The Commissioner of Printing, Stationery &amp; Stores Purchase,<br>Government of Andhra Pradesh,<br>Muthyalampadu, Vijayawada – 520011.</p>
+<p>Date: ${today()}</p>
+<p><b>Sub:</b> Request for publication of change of name in the Andhra Pradesh Gazette – reg.</p>
+<p>Sir/Madam,</p>
+<p>I, ${who()}, residing at ${AD()}, have changed my name from ${O()} to ${N()}. I request you to publish my change of name as a private advertisement in the Andhra Pradesh Gazette.</p>
+<p>The publication charges of ₹${g("ddAmt","AMOUNT")} are remitted by Demand Draft No. ${g("ddNo","DD NUMBER")} dated ${gd("ddDate","DD DATE")}, drawn on ${g("ddBank","BANK & BRANCH")}, in favour of ${g("ddPayee","PAYEE")}.</p>
+<p>I enclose:</p>
+<ol><li>Notarised affidavit dated ${gd("adate","DATE")}</li><li>Original full page of ${g("paperEn","ENGLISH PAPER")} dated ${gd("dateEn","DATE")}</li><li>Original full page of ${g("paperTe","TELUGU PAPER")} dated ${gd("dateTe","DATE")}</li><li>Publication matter (2 copies), and the same typed on CD / pen drive</li><li>Two passport-size photographs</li><li>Copy of photo identity card in my old name</li><li>Copy of address proof</li><li>Demand Draft (original)</li></ol>
+<p>Kindly publish the same at the earliest.</p>
+<p class="r sig">Yours faithfully,<br>(${O()})<br>Signature in old name</p>`},
+{k:"Publication matter",tag:"AP",r:"ap",h:()=>`<div class="note">Type this on plain paper (2 copies) and also save it on the CD / pen drive.</div><h3>CHANGE OF NAME</h3>
+<p>I, ${O()}, ${esc(val("rel"))} ${FA()}, ${g("occ","OCCUPATION")}, residing at ${AD()}, shall henceforth be known as ${N()}, ${esc(val("rel"))} ${FA()}, for ${g("reason","REASON")}.</p>
+<p>${g("place","PLACE")}<br>Date: ${today()}</p>
+<p class="r sig">${O()}<br>(Signature)</p>`},
+{k:"Citizenship request",tag:"AP, if asked",r:"ap",h:()=>`<div class="note">Older AP Government Orders ask for a certificate from the District Magistrate or an Executive Magistrate (e.g., Tahsildar) that you are a citizen of India. Use this only if the Commissioner's office asks for it.</div>
+<p>To<br>The Tahsildar &amp; Executive Magistrate,<br>${g("mandal","MANDAL")} Mandal, ${g("district","DISTRICT")} District.</p>
+<p>Date: ${today()}</p>
+<p><b>Sub:</b> Request for certificate of citizenship for publication of change of name in the Andhra Pradesh Gazette – reg.</p>
+<p>Sir/Madam,</p>
+<p>I, ${who()}, aged ${g("age","AGE")} years, residing at ${AD()}, am a citizen of India. I have changed my name from ${O()} to ${N()} for ${g("reason","REASON")}, as declared in my affidavit dated ${gd("adate","DATE")}. To publish this change in the Andhra Pradesh Gazette, I request you to issue a certificate that I am a citizen of India.</p>
+<p>Enclosed: affidavit copy, photo ID in old name, address proof, two photographs, educational / date-of-birth certificate copy.</p>
+<p class="r sig">Yours faithfully,<br>(${O()})</p>`},
+{k:"Gazette proforma",tag:"Central",r:"c",h:()=>`<div class="note">Type in duplicate. Sign in your OLD name. Two witnesses sign below. Put the same text, without witnesses, on the CD.</div><h3>CHANGE OF NAME</h3>
+<p>I hitherto known as ${O()} ${esc(val("rel"))} ${FA()}, employed as ${g("occ","OCCUPATION")}, residing at ${AD()}, have changed my name and shall hereafter be known as ${N()}.</p>
+<p>It is certified that I have complied with other legal requirements in this connection.</p>
+<p class="r sig">${O()}<br>[Signature (in existing old name)]</p>
+<p><b>Witnesses</b> (not to be printed)</p>
+<p>1. Full name: ${g("w1","WITNESS 1 NAME")}<br>Address &amp; mobile: ${g("w1a","ADDRESS, MOBILE")}<br>Signature: ____________</p>
+<p>2. Full name: ${g("w2","WITNESS 2 NAME")}<br>Address &amp; mobile: ${g("w2a","ADDRESS, MOBILE")}<br>Signature: ____________</p>`},
+{k:"Undertaking",tag:"Central",r:"c",h:()=>`<h3>UNDERTAKING</h3>
+<p>I, ${who()}, residing at ${AD()}, hereby undertake that I have changed my name from ${O()} to ${N()}.${val("relig")==="other"?" I confirm that I am not changing my religion.":""}${val("relig")==="change"?' I have also changed my religion from <span class="gap">OLD RELIGION</span> to <span class="gap">NEW RELIGION</span>.':""} The facts stated above are true and correct to the best of my knowledge and belief.</p>
+<p class="sig">Signature (old name): ____________ &nbsp; Signature (new name): ____________<br>Place: ${g("place","PLACE")} &nbsp; Date: ${today()}</p>`},
+{k:"CD certificate",tag:"Central",r:"c",h:()=>`<div class="note">Type on A4, sign in your OLD name, and send with the CD.</div><h3>CERTIFICATE</h3>
+<p>I, ${O()}, ${esc(val("rel"))} ${FA()}, residing at ${AD()}, do hereby certify that:</p>
+<ol><li>The contents of the CD are the same as the hard copy submitted for publication in the Gazette of India, Part IV, and I am responsible for any mismatch.</li><li>I am responsible for the quality of the CD.</li><li>The matter on the CD is in MS Word format.</li><li>The above statement is true and correct.</li></ol>
+<p class="r sig">(${O()})<br>Signature in old name</p>`},
+{k:"Request letter",tag:"Central",r:"c",h:()=>`<p>To<br>The Controller of Publication,<br>Department of Publication,<br>Civil Lines (Near Old Vidhan Sabha / Vidhan Sabha Metro Station),<br>Delhi – 110054.</p>
+<p>Date: ${today()}</p>
+<p><b>Subject:</b> Request for change of name (adult).</p>
+<p>Sir/Madam,</p>
+<p>I request that my name be changed from ${O()} to ${N()}, and that this change be published in the weekly Gazette of India, Part IV. I have completed all the required formalities.</p>
+<p>The printing charges of ₹${feeTxt()} have been paid through Bharatkosh, transaction no. ${g("btx","TRANSACTION NO.")}. Enclosed: undertaking; original newspaper; proforma in duplicate with two witnesses; CD (MS Word) with CD certificate; two self-attested photographs; self-attested photo ID; Bharatkosh receipt.</p>
+<p>Thank you.</p>
+<p class="sig">Yours faithfully,<br><br>Signature: ____________<br>Name: ${O()}<br>Address: ${AD()}<br>Mobile: ${g("mobile","MOBILE")}<br>Email: ${g("email","EMAIL")}</p>`}
+];
+const STEPS={ap:[
+["Affidavit","Print the affidavit on non-judicial stamp paper of the value the vendor or notary advises (₹10–₹20 is common) and sign it before a Notary."],
+["Newspaper ads","Publish the English and Telugu ads in two widely read dailies. Keep both original full pages."],
+["Citizenship certificate (if asked)","Under older AP orders, the Tahsildar / Executive Magistrate may need to certify you are a citizen. Ask the Commissioner's office."],
+["Call the office first","No current fee is published online. Call 7675040553 or email commissionerofprintingstationery@yahoo.com to confirm the fee, DD payee and document list."],
+["Demand draft","Take the DD for the confirmed amount, in favour of the confirmed payee."],
+["Submit in Vijayawada","Covering letter, publication matter (2 copies + CD/pen drive), affidavit, both newspapers, 2 photos, old-name photo ID, address proof, DD. In person or registered post."],
+["Download your gazette","apegazette.cgg.gov.in → search the gazette → Private advertisements, Change of names. Print it."],
+["Update Aadhaar","Gazette copy + old-name photo ID at an Aadhaar Seva Kendra. Name typed exactly as in the gazette."]],
+c:[
+["Affidavit","Print the affidavit on stamp paper and sign it before a Notary."],
+["Newspaper ads","Publish in at least one daily (English + Telugu recommended). Keep the original full pages."],
+["Pay on Bharatkosh","Pay the fee shown in the form (₹1,100 basic) at bharatkosh.gov.in and print the receipt."],
+["Prepare the set","Undertaking, original newspaper, proforma in duplicate signed by you (old name) and 2 witnesses with address and mobile, CD in MS Word + CD certificate, 2 self-attested photos, self-attested photo ID, request letter."],
+["Proof of old name and address","Old-name ID: passport, Aadhaar, ration card, voter ID, DL, PAN, govt ID, birth or 10th/12th certificate. Address: passport, Aadhaar, ration, voter ID, DL, govt ID, utility bill under 3 months old, or rent agreement with landlord's PAN copy."],
+["Send to Delhi","Controller of Publication, Civil Lines, Delhi – 110054. In person or by post/courier yourself (no agents). Documents must be under one year old and are not returned."],
+["Download your gazette","egazette.gov.in → Weekly → Part IV → search your name. Print the cover and your page."],
+["Update Aadhaar","Gazette copy + old-name photo ID at an Aadhaar Seva Kendra. Name typed exactly as in the gazette."]]};
+
+const docs=()=>DOCS.filter(d=>d.r==="both"||d.r===st.route);
+function checks(){
+ const o=String(val("old")||"").toUpperCase(),n=String(val("new")||"");const bad=[];
+ if(!n)bad.push("Enter the new name.");
+ else{
+  if(n!==n.toUpperCase())bad.push("Write the new name in BLOCK CAPITALS.");
+  if(/[.,'"\-_/\\]/.test(n))bad.push("Remove dots or other special characters from the new name.");
+  if(/\b(MR|MRS|MS|SHRI|SRI|SMT|KUM|KUMARI|DR|PROF|ER|ADV)\b/i.test(n))bad.push("Remove titles like Mr, Shri, Smt or Dr.");
+  if(/\b(ALIAS|URF)\b/i.test(n))bad.push("Do not include 'alias' or 'urf' in the new name.");
+  if(/\s{2,}/.test(n)||n!==n.trim())bad.push("Remove extra spaces.");
+  if(n.toUpperCase()===o)bad.push("The new name is the same as the old name.");
+ }
+ if(!val("addr"))bad.push("Add your address exactly as in Aadhaar.");
+ $("checks").innerHTML=bad.length?`<div class="chk bad"><b>Fix before printing</b><ul>${bad.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></div>`:`<div class="chk ok"><b>Name looks right</b>It will be typed identically on every paper.</div>`;
+}
+function render(){
+ document.body.className=st.route;
+ $("r-ap").setAttribute("aria-pressed",st.route==="ap");$("r-c").setAttribute("aria-pressed",st.route==="c");
+ const ds=docs();if(st.doc>=ds.length)st.doc=0;
+ $("chips").innerHTML=ds.map((d,i)=>`<button type="button" role="tab" class="chip" data-i="${i}" aria-selected="${i===st.doc}">${i+1}. ${esc(d.k)} <i>${esc(d.tag)}</i></button>`).join("");
+ const d=ds[st.doc];$("sheet").className="sheet"+(d.stamp?" stamp":"");$("sheet").innerHTML=d.h();
+ $("stepsTitle").textContent=st.route==="ap"?"Steps for the AP State Gazette":"Steps for the Gazette of India";
+ $("steps").innerHTML=STEPS[st.route].map((s,i)=>{const id=st.route+i,on=!!st.done[id];return `<label class="st${on?" done":""}"><input type="checkbox" data-s="${id}"${on?" checked":""}><b>${i+1}. ${esc(s[0])}</b><span>${esc(s[1])}</span></label>`}).join("");
+ $("sampleNote").hidden=!st.sample;
+ const f=fee();$("fee").innerHTML=f===null?"<b>See guideline</b>Changing religion follows the Department of Publication's separate Change of Religion guideline; check its fee on deptpub.gov.in.":`<b>₹${f.toLocaleString("en-IN")}</b>Pay this on Bharatkosh. ₹1,100 basic${f>1100?" + ₹250 extras":""}.`;
+ checks();save();
+}
+function fill(){for(const k of IDS){const el=$(k);if(!el)continue;if(el.type==="checkbox")el.checked=!!st.f[k];else el.value=st.f[k]??""}}
+fill();render();
+$("form").addEventListener("input",e=>{const el=e.target;if(!el.id||!IDS.includes(el.id))return;st.f[el.id]=el.type==="checkbox"?el.checked:el.value;st.sample=false;render()});
+$("form").addEventListener("submit",e=>e.preventDefault());
+$("r-ap").onclick=()=>{st.route="ap";st.doc=0;render()};
+$("r-c").onclick=()=>{st.route="c";st.doc=0;render()};
+$("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;st.doc=+b.dataset.i;render();$("chips").querySelector('[aria-selected="true"]')?.focus()});
+$("chips").addEventListener("keydown",e=>{const n=docs().length;if(e.key==="ArrowRight"||e.key==="ArrowLeft"){st.doc=(st.doc+(e.key==="ArrowRight"?1:n-1))%n;render();$("chips").querySelector('[aria-selected="true"]')?.focus();$("chips").querySelector('[aria-selected="true"]')?.scrollIntoView({block:"nearest",inline:"nearest"})}});
+$("steps").addEventListener("change",e=>{const id=e.target.dataset.s;if(!id)return;st.done[id]=e.target.checked;render()});
+$("clear").onclick=()=>{const keep={rel:"S/o",reason:"personal preference",relig:"same",ddPayee:SAMPLE.ddPayee,feeDW:false,feeAddr:false};st.f={};for(const k of IDS)st.f[k]=keep[k]??"";st.sample=false;fill();render();$("old").focus()};
+const msg=t=>{$("msg").textContent=t;clearTimeout(msg.t);msg.t=setTimeout(()=>$("msg").textContent="",4000)};
+$("copy").onclick=async()=>{const t=$("sheet").innerText.replace(/\n{3,}/g,"\n\n");try{await navigator.clipboard.writeText(t);msg("Copied. Paste it into Word or a message.")}catch(e){const r=document.createRange();r.selectNodeContents($("sheet"));const s=getSelection();s.removeAllRanges();s.addRange(r);msg("Text selected. Press Ctrl+C (or long-press → Copy).")}};
+function printable(){
+ const parts=docs().map(d=>`<section class="pg${d.stamp?" stamp":""}">${d.stamp?'<div class="hint">Print this page on the non-judicial stamp paper.</div>':""}${d.h()}</section>`).join("");
+ return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Name change papers</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;700&family=Noto+Serif+Telugu:wght@400;700&display=swap"><style>@page{size:A4;margin:20mm 18mm}body{font:12pt/1.65 "Noto Serif","Noto Serif Telugu",Georgia,serif;color:#000;margin:0}.pg{page-break-after:always;padding:0}.pg:last-child{page-break-after:auto}.pg.stamp{padding-top:70mm}h3{text-align:center;font-size:13pt;letter-spacing:.04em}ol{padding-left:22px}.r{text-align:right}.sig{margin-top:30px}.note,.hint{font:10pt sans-serif;border:1px dashed #888;padding:6px 8px;margin-bottom:12px}.gap{border-bottom:1px solid #000;color:#000;background:none;padding:0 18px}@media print{.note,.hint{display:none}}@media screen{body{max-width:760px;margin:24px auto;padding:0 16px}.pg{border-bottom:2px dashed #bbb;padding-bottom:30px;margin-bottom:30px}}</style></head><body>${parts}<script>window.onload=()=>setTimeout(()=>window.print(),600)<\/script></body></html>`;
+}
+const fname=()=>{const nm=String(val("old")||"name").replace(/[^A-Za-z0-9 ]/g,"").trim().replace(/\s+/g," ")||"name";return `Name change papers ${nm} ${st.route==="ap"?"AP":"Central"}.html`};
+const dlFile=()=>{const u=URL.createObjectURL(new Blob([printable()],{type:"text/html"}));const a=document.createElement("a");a.href=u;a.download=fname();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);msg("Downloaded. Open the file and it will ask to print (A4).")};
+$("dl").onclick=dlFile;
+$("pr").onclick=()=>{const w=window.open("","_blank");if(!w){dlFile();return}w.document.open();w.document.write(printable());w.document.close();msg("Opened the papers in a new tab for printing.")};
+}
+</script>
+</body>
+</html>

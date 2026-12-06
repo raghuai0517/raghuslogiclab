@@ -13,7 +13,7 @@ A simple static website (no server, no database) that you can host on any domain
 | `assets/track.js` | Visit and download log used by Site Admin; loaded by every page except the two admin pages |
 | `data/site-data.js` | All your content: settings, projects and updates |
 | `assets/style.css`, `assets/app.js` | Design and shared code |
-| `tools/` | Tools, one HTML page each (Aadhaar DoB Annexure Maker, Aadhaar Name Update Affidavit Maker, Aadhaar Services Report for AP Seva, e-Aadhaar A4 Print Maker, DSC Exam Hall); `tools/ap-dsc-2026/` (paid, encrypted), `tools/ap-dsc-2026-trial/` and `tools/pahani-report/` are folders, as is `tools/appsc-group2/` (APPSC Group 2 Prep Hall) |
+| `tools/` | Tools, one HTML page each (Aadhaar DoB Annexure Maker, Aadhaar Name Update Affidavit Maker, Aadhaar Services Report for AP Seva, e-Aadhaar A4 Print Maker, AP Name Change Gazette Papers, DSC Exam Hall); `tools/ap-dsc-2026/` (paid, encrypted), `tools/ap-dsc-2026-trial/` and `tools/pahani-report/` are folders, as is `tools/appsc-group2/` (APPSC Group 2 Prep Hall) |
 | `apps/` | Apps, one folder each (Sunshine Homes community app) |
 
 ## Try it now

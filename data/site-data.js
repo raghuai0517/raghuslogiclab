@@ -539,6 +539,19 @@ window.RLL_DATA = {
       "color": "#f472b6",
       "visibility": "public",
       "added": "2026-10-27"
+    },
+    {
+      "id": "t-ap-name-change-gazette",
+      "slug": "ap-name-change-gazette",
+      "name": "AP Name Change Gazette Papers",
+      "tagline": "Affidavit, English + తెలుగు paper ads and gazette letters for a name change — AP State Gazette or Gazette of India.",
+      "description": "For a full or first-name change (Aadhaar asks for the gazette). Type your details once and get the affidavit, newspaper ads in English and Telugu, covering letters and gazette matter, a Central fee calculator, a name-mismatch check and a step checklist. Print or download free; your details stay in your browser.",
+      "category": "Aadhaar",
+      "badge": "Free tool",
+      "url": "tools/ap-name-change-gazette.html",
+      "color": "#2dd4bf",
+      "visibility": "public",
+      "added": "2026-12-06"
     }
   ],
   "apps": [
