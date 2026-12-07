@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Census 2027 PE Training</title>
+<meta name="claude:search" content="An interactive training hub for Census 2027 Phase II Population Enumeration, organised as chapters from the training slide decks in English and Telugu. Users search every slide and trainer note by typing or by voice, open a chapter, and page through slides with their full text and trainer script. Earthy sand, slate gray and sky blue design, like a field enumeration register.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Noto+Sans+Telugu:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, practical field-manual; clear for enumerators on phones.
+   IDEA: an enumeration block layout map + field register — chapters are blocks on the map.
+   PICTURE: an SVG EB layout map (sand ground, slate houses, sky-blue roads) with live counts.
+   COLOUR and TYPE: sand #e9dcc3 ground, slate #3d4a57 ink & bands, sky #4aa3df accent; Figtree + Noto Sans Telugu.
+   LAYOUT: slate hero with search + map; chapter register grid; chapter reader with slide rail, slide, text & notes. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4ece0,#1b2128);--card:light-dark(#fffaf2,#242c35);--sand:light-dark(#e9dcc3,#3a3a32);
+--ink:light-dark(#26313c,#ece4d6);--mute:light-dark(#5f6b77,#a9b2bb);--slate:#3d4a57;--slate2:#2d3843;
+--sky:#4aa3df;--skyd:light-dark(#1f6fa8,#7cc2f0);--line:light-dark(#dccdb2,#38434e);--hl:light-dark(#cfe8f8,#1d4866)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,"Noto Sans Telugu",system-ui,sans-serif;overflow-x:clip}
+.te{font-family:"Noto Sans Telugu",Figtree,sans-serif}
+a{color:var(--skyd)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.hero{background:var(--slate);color:#f4ece0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px;font-size:14px}
+.brand{font-weight:800;letter-spacing:.2px}.brand span{color:var(--sky)}
+.top a{color:#cfe3f2}
+.heroGrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;margin:0 0 12px;font-weight:800;text-wrap:balance}
+.lead{color:#d7cfc1;max-width:60ch;margin:0 0 22px}
+.sbox{display:flex;gap:8px;background:#f4ece0;border-radius:14px;padding:6px;box-shadow:0 8px 24px #0004}
+.sbox input{flex:1;border:0;background:transparent;font-size:17px;padding:10px 12px;color:#26313c;outline:none}
+.sbox button{min-width:48px;height:48px;border:0;border-radius:10px;background:var(--slate2);color:#fff;display:grid;place-items:center}
+.sbox button.mic{background:var(--sky)}
+.sbox button.mic.on{background:#c8553d;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px #c8553d44}}
+@media(prefers-reduced-motion:reduce){.sbox button.mic.on{animation:none}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.chip{border:1px solid #ffffff40;background:transparent;color:#f4ece0;border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:#10212f;font-weight:600}
+.vmsg{font-size:14px;color:#cfe3f2;min-height:1.4em;margin-top:8px}
+.map{width:100%;aspect-ratio:5/4;border-radius:18px;background:#e9dcc3;overflow:hidden;box-shadow:0 12px 30px #0005}
+.map svg{width:100%;height:100%;display:block}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.stat{background:var(--slate2);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:clamp(20px,2.6vw,28px);line-height:1.1;color:#fff}
+.stat small{font-size:13px;color:#c9c1b3}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 6px}
+.sub{color:var(--mute);margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+.ch{position:relative;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:8px;transition:transform .15s,box-shadow .15s}
+.ch:hover{transform:translateY(-2px);box-shadow:0 10px 24px #3d4a5722}
+.ch .no{width:40px;height:40px;border-radius:10px;background:var(--sand);display:grid;place-items:center;font-weight:800;color:var(--ink)}
+.ch h3{margin:0;font-size:18px;line-height:1.25}
+.ch .tt{color:var(--mute);font-size:14px}
+.ch .meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;font-size:13px}
+.tag{background:var(--sand);border-radius:6px;padding:2px 8px}
+.tag.sky{background:var(--hl)}
+.bar{height:5px;border-radius:4px;background:var(--sand);overflow:hidden}.bar i{display:block;height:100%;background:var(--sky)}
+.res{display:grid;gap:10px}
+.hit{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-align:left;display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start;width:100%}
+.hit img{width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:var(--sand)}
+.hit .w{font-size:13px;color:var(--mute)}.hit p{margin:4px 0 0;font-size:15px}
+mark{background:var(--hl);color:inherit;border-radius:3px;padding:0 2px}
+.empty{padding:28px;text-align:center;color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:12px}
+/* reader */
+.rhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.back{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 14px;min-height:44px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--card);padding:10px 14px;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--slate);color:#fff}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+.reader{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px}
+.rail{max-height:78vh;overflow:auto;display:grid;gap:8px;align-content:start;padding-right:4px}
+.th{border:2px solid transparent;border-radius:8px;padding:0;background:var(--sand);position:relative}
+.th img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;display:block}
+.th span{position:absolute;left:4px;top:4px;background:var(--slate);color:#fff;font-size:12px;border-radius:4px;padding:0 6px}
+.th[aria-current=true]{border-color:var(--sky)}
+.stage{background:var(--slate2);border-radius:14px;padding:clamp(6px,1.2vw,12px);position:relative}
+.stage img{width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:8px;background:#e9dcc3;display:block}
+.stage.ld::after{content:"Loading full-size slides…";position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:#2d3843e6;color:#fff;font-size:14px;padding:6px 12px;border-radius:8px;white-space:nowrap}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}
+.nav button{border:0;border-radius:10px;background:var(--sky);color:#10212f;font-weight:600;padding:10px 18px;min-height:44px}
+.nav button:disabled{opacity:.4}
+.nav input[type=range]{flex:1;accent-color:var(--sky)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.panel h4{margin:0 0 8px;font-size:16px}
+.panel ul{margin:0;padding-left:18px}.panel li{margin:4px 0}
+.copy{float:right;border:1px solid var(--line);background:transparent;border-radius:8px;padding:6px 10px;font-size:13px}
+footer{background:var(--slate);color:#cfc6b6;font-size:14px}
+footer a{color:#cfe3f2}
+[hidden]{display:none!important}
+@media(max-width:900px){.heroGrid{grid-template-columns:1fr}.map{max-height:300px;aspect-ratio:auto;height:280px}.reader{grid-template-columns:1fr}.rail{grid-auto-flow:column;grid-auto-columns:120px;max-height:none;overflow-x:auto;padding-bottom:6px}.cols{grid-template-columns:1fr}}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hit{grid-template-columns:1fr}.hit img{width:100%}}
+</style>
+</head>
+<body>
+<header class="hero band">
+ <div class="wrap">
+  <div class="top"><div class="brand">Raghu's <span>Logic Lab</span> · Census 2027</div><a href="../../index.html#census">← raghuslogiclab.com</a></div>
+  <div class="heroGrid">
+   <div>
+    <h1>Census 2027 Phase II training, chapter by chapter</h1>
+    <p class="lead">Every training deck for Enumerators and Supervisors in one place. Search any word across all slides and trainer notes — type it or say it — then open the chapter to read the full slide.</p>
+    <form class="sbox" id="sform" role="search">
+     <input id="q" type="search" placeholder="Search e.g. household, disability, ఎన్యుమరేటర్…" aria-label="Search all slides" autocomplete="off">
+     <button type="button" class="mic" id="mic" aria-label="Voice search" title="Voice search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></button>
+     <button type="submit" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+    </form>
+    <div class="chips" id="langChips" aria-label="Language">
+     <button class="chip" data-l="all" aria-pressed="true">English + తెలుగు</button>
+     <button class="chip" data-l="en" aria-pressed="false">English</button>
+     <button class="chip te" data-l="te" aria-pressed="false">తెలుగు</button>
+     <button class="chip" id="vlang" title="Voice language">Voice: English</button>
+    </div>
+    <div class="vmsg" id="vmsg" aria-live="polite"></div>
+   </div>
+   <div>
+    <div class="map" id="map" aria-label="Chapter map"></div>
+    <div class="stats" id="stats"></div>
+   </div>
+  </div>
+ </div>
+</header>
+
+<main>
+ <section class="band" id="home">
+  <div class="wrap">
+   <div id="results" hidden></div>
+   <div id="chapters">
+    <h2>Training chapters</h2>
+    <p class="sub">Each chapter is one training deck. Open it to page through every slide with its text and trainer script. Progress is remembered on this device.</p>
+    <div class="grid" id="grid"><div class="empty">Loading the training register…</div></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="band" id="readerSec" hidden>
+  <div class="wrap">
+   <div class="rhead">
+    <button class="back" id="back">← All chapters</button>
+    <div class="seg" id="rlang"><button data-l="en">English</button><button data-l="te" class="te">తెలుగు</button></div>
+    <div style="flex:1 1 260px"><h2 id="rtitle"></h2><div class="sub" id="rsub" style="margin:0"></div></div>
+   </div>
+   <div class="reader">
+    <div class="rail" id="rail" aria-label="Slides"></div>
+    <div>
+     <div class="stage" id="stage"><img id="simg" alt=""></div>
+     <div class="nav"><button id="prev">← Prev</button><input type="range" id="slider" min="1" value="1" aria-label="Slide"><span id="pos" style="white-space:nowrap"></span><button id="next">Next →</button></div>
+     <div class="cols">
+      <div class="panel"><button class="copy" id="copyT">Copy</button><h4>Slide content</h4><ul id="stext"></ul></div>
+      <div class="panel"><h4>Trainer script &amp; notes</h4><div id="snotes"></div></div>
+     </div>
+    </div>
+   </div>
+  </div>
+ </section>
+</main>
+
+<footer class="band"><div class="wrap">Training decks: Directorate of Census Operations, Andhra Pradesh — Enumerators &amp; Supervisors Training, December 2026. This hub is a study aid compiled by Raghu's Logic Lab. Shortcuts: <b>/</b> search · <b>←</b> <b>→</b> slides · <b>Esc</b> back.</div></footer>
+
+<script>
+{
+const CH=[
+ {k:'intro',t:'Introduction to Census 2027 Phase II',q:'Overview',en:2,te:1},
+ {k:'concepts',t:'Census Concepts & Definitions',q:'Persons to be enumerated',en:3,te:4},
+ {k:'ahl',t:'Updation of AHL & EB Layout Map',q:'Field preparation',en:5,te:6},
+ {k:'q1-6',t:'Basic Demographic Particulars',q:'Q1 – Q6',en:7,te:8},
+ {k:'q7-10',t:'Spouse, Nationality, Religion, Caste',q:'Q7 – Q10',en:9,te:10},
+ {k:'q11-12',t:"Father's & Mother's Particulars",q:'Q11 – Q12',en:11,te:12},
+ {k:'q13',t:'Disability',q:'Q13',en:14,te:13},
+ {k:'q14',t:'Mother Tongue & Other Languages',q:'Q14',en:15,te:16},
+ {k:'q15-17',t:'Literacy, Attendance & Education',q:'Q15 – Q17',en:17,te:18},
+ {k:'q18-25',t:'Economic Activity',q:'Q18 – Q25',en:19,te:20},
+ {k:'cases',t:'Occupation & Industry Case Studies',q:'Q18 – Q25 exercises',en:21},
+ {k:'q26-30',t:'Migration & Permanent Address',q:'Q26 – Q30',te:22},
+ {k:'q31-33',t:'Fertility Particulars',q:'Q31 – Q33',te:23},
+ {k:'q34-40',t:'Other Particulars, Houseless & Revisional Round',q:'Q34 – Q40',en:24,te:25},
+ {k:'se',t:'Self Enumeration',q:'SE portal',en:26,te:27},
+ {k:'app',t:'PE Mobile App',q:'App walkthrough',en:28,te:29},
+ {k:'approach',t:'Method of Approaching Households',q:'PRAMAN framework',en:30}
+];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const arr=x=>x==null?[]:Array.isArray(x)?x:[x];
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('c27_'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('c27_'+k,JSON.stringify(v))}catch(e){}}};
+let D=[],lang=store.get('lang','all'),seen=store.get('seen',{}),cur=null,curL='en',idx=0,vLang=store.get('vlang','en-IN');
+const P={},PV={};let TH=null;const pad=d=>String(d).padStart(2,'0');
+const pack=d=>P[d]||(P[d]=fetch(`packs/d${pad(d)}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>(PV[d]=a)).catch(e=>{delete P[d];throw e}));
+const TP={};const thumb=d=>TP[d]||(TP[d]=fetch(`packs/t${pad(d)}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{delete TP[d];throw e}));
+const clean=t=>arr(t).map(String).filter(s=>s.trim()&&!/^[\d\s.)(]+$/.test(s));
+
+function stats(){
+ const decks=CH.reduce((a,c)=>a+(c.en?1:0)+(c.te?1:0),0);
+ const slides=D.reduce((a,d)=>a+arr(d.slides).length,0);
+ const done=CH.filter(c=>(seen[c.k]||[]).length).length;
+ $('#stats').innerHTML=[[CH.length,'chapters'],[decks,'decks'],[slides,'slides'],[done,'started by you']].map(([b,s])=>`<div class="stat"><b>${b}</b><small>${s}</small></div>`).join('');
+}
+function drawMap(){
+ // EB layout map: each chapter is a house plot along sky-blue roads
+ const W=500,H=400,cols=6;let g='';
+ g+=`<rect width="${W}" height="${H}" fill="#e9dcc3"/>`;
+ for(let i=0;i<40;i++){const x=(i*97)%W,y=(i*53)%H;g+=`<circle cx="${x}" cy="${y}" r="${2+i%3}" fill="#d8c7a6"/>`}
+ [70,190,310].forEach(y=>g+=`<rect x="0" y="${y}" width="${W}" height="22" fill="#4aa3df" opacity=".85"/><line x1="0" x2="${W}" y1="${y+11}" y2="${y+11}" stroke="#fff" stroke-dasharray="10 8" stroke-width="2"/>`);
+ g+=`<rect x="236" y="0" width="22" height="${H}" fill="#4aa3df" opacity=".85"/>`;
+ CH.forEach((c,i)=>{const r=Math.floor(i/cols),k=i%cols,x=18+k*80+(k>2?14:0);
+  const by=r===0?2:r===1?108:228;const s=(seen[c.k]||[]).length,tot=Math.max(1,arr((D[(c.en||c.te)-1]||{}).slides).length),p=Math.min(1,s/tot);
+  g+=`<g class="plot" data-k="${c.k}" tabindex="0" role="link" aria-label="${esc(c.t)}" style="cursor:pointer"><rect x="${x+4}" y="${by+50}" width="58" height="6" rx="3" fill="#00000022"/><rect x="${x}" y="${by+18}" width="58" height="38" rx="4" fill="${p>=1?'#4aa3df':'#3d4a57'}"/><path d="M${x-4} ${by+20} L${x+29} ${by} L${x+62} ${by+20}Z" fill="#2d3843"/><rect x="${x}" y="${by+18}" width="58" height="3" fill="#ffffff33"/><text x="${x+29}" y="${by+44}" text-anchor="middle" font-size="15" font-weight="800" fill="#fff" font-family="Figtree">${i+1}</text><rect x="${x}" y="${by+60}" width="58" height="4" fill="#00000018"/><rect x="${x}" y="${by+60}" width="${58*p}" height="4" fill="#1f6fa8"/></g>`});
+ g+=`<g transform="translate(${W-112},${H-40})"><rect width="100" height="28" rx="6" fill="#3d4a57"/><text x="50" y="19" text-anchor="middle" font-size="12" fill="#f4ece0" font-family="Figtree">EB · chapters</text></g>`;
+ $('#map').innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">${g}</svg>`;
+ $('#map').querySelectorAll('.plot').forEach(p=>{const go=()=>location.hash='ch-'+p.dataset.k;p.onclick=go;p.onkeydown=e=>{if(e.key==='Enter')go()}});
+}
+function grid(){
+ $('#grid').innerHTML=CH.map((c,i)=>{
+  const dk=D[(c.en||c.te)-1],n=arr(dk&&dk.slides).length,s=(seen[c.k]||[]).length,te=c.te&&D[c.te-1];
+  const tl=te?clean(arr(te.slides)[0]?.text)[2]||'':'';
+  return `<a class="ch" href="#ch-${c.k}" style="text-decoration:none;color:inherit"><div style="display:flex;gap:12px;align-items:center"><div class="no">${i+1}</div><span class="tt">${esc(c.q)}</span></div><h3>${esc(c.t)}</h3>${tl?`<div class="tt te">${esc(tl)}</div>`:''}<div class="meta">${c.en?'<span class="tag">English</span>':''}${c.te?'<span class="tag te">తెలుగు</span>':''}<span class="tag sky">${n} slides</span></div><div class="bar" title="${s} of ${n} viewed"><i style="width:${Math.min(100,s/n*100)}%"></i></div></a>`}).join('');
+}
+// search
+let IDX=[];
+function buildIndex(){IDX=[];CH.forEach((c,ci)=>['en','te'].forEach(l=>{if(!c[l])return;arr(D[c[l]-1].slides).forEach((s,si)=>{const t=clean(s.text).join(' • '),n=clean(s.notes).join(' ');IDX.push({ci,l,d:c[l],si,t,n,low:(t+' '+n).toLowerCase()})})}))}
+function snip(s,terms){const low=s.toLowerCase();let p=-1;for(const t of terms){p=low.indexOf(t);if(p>=0)break}
+ let a=Math.max(0,p-70),out=(a?'…':'')+s.slice(a,a+220)+(s.length>a+220?'…':'');let h=esc(out);
+ terms.forEach(t=>{if(t.length<2)return;h=h.replace(new RegExp(esc(t).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),m=>`<mark>${m}</mark>`)});return h}
+function search(q){
+ q=q.trim();const box=$('#results');
+ if(!q){box.hidden=true;$('#chapters').hidden=false;return}
+ const terms=q.toLowerCase().split(/\s+/).filter(Boolean);
+ const hits=IDX.filter(r=>(lang==='all'||r.l===lang)&&terms.every(t=>r.low.includes(t)));
+ hits.sort((a,b)=>(terms.every(t=>b.t.toLowerCase().includes(t))-terms.every(t=>a.t.toLowerCase().includes(t))));
+ const top=hits.slice(0,80);
+ box.hidden=false;$('#chapters').hidden=true;
+ box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h2>${hits.length} slide${hits.length===1?'':'s'} match “${esc(q)}”</h2><button class="back" id="clr">Clear search</button></div><p class="sub">${hits.length>80?'Showing the first 80. Add a word to narrow it. ':''}Click a result to open that exact slide.</p><div class="res">${top.length?top.map(r=>{const c=CH[r.ci],src=r.t.toLowerCase().includes(terms[0])?r.t:r.n;return `<button class="hit" data-k="${c.k}" data-l="${r.l}" data-s="${r.si}"><img data-d="${r.d}" data-n="${r.si}" alt=""><div><div class="w">Chapter ${r.ci+1} · ${esc(c.t)} · ${r.l==='en'?'English':'తెలుగు'} · Slide ${r.si+1}${r.t.toLowerCase().includes(terms[0])?'':' · in trainer notes'}</div><p class="${r.l==='te'?'te':''}">${snip(src,terms)}</p></div></button>`}).join(''):'<div class="empty">No slide mentions that. Try a shorter word, the other language, or check the spelling.</div>'}</div>`;
+ box.querySelectorAll('img[data-d]').forEach(i=>thumb(+i.dataset.d).then(T=>i.src=T[i.dataset.n]).catch(()=>{}));
+ $('#clr').onclick=()=>{$('#q').value='';search('')};
+ box.querySelectorAll('.hit').forEach(b=>b.onclick=()=>{store.set('pend',{l:b.dataset.l,s:+b.dataset.s});location.hash='ch-'+b.dataset.k});
+}
+let tmr;$('#q').addEventListener('input',e=>{clearTimeout(tmr);tmr=setTimeout(()=>{if(location.hash.startsWith('#ch-'))history.pushState(null,'',location.pathname+location.search);show();search(e.target.value)},180)});
+$('#sform').addEventListener('submit',e=>{e.preventDefault();if(location.hash)history.pushState(null,'',location.pathname+location.search);show();search($('#q').value)});
+document.querySelectorAll('#langChips [data-l]').forEach(b=>b.onclick=()=>{lang=b.dataset.l;store.set('lang',lang);document.querySelectorAll('#langChips [data-l]').forEach(x=>x.setAttribute('aria-pressed',x===b));search($('#q').value)});
+document.querySelectorAll('#langChips [data-l]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.l===lang));
+// voice
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,on=false;
+const setV=()=>{$('#vlang').textContent='Voice: '+(vLang==='te-IN'?'తెలుగు':'English')};setV();
+$('#vlang').onclick=()=>{vLang=vLang==='te-IN'?'en-IN':'te-IN';store.set('vlang',vLang);setV()};
+$('#mic').onclick=()=>{
+ const m=$('#vmsg');
+ if(!SR){m.textContent='Voice search needs Chrome, Edge or Safari, opened from raghuslogiclab.com.';return}
+ if(on){rec.stop();return}
+ try{rec=new SR();rec.lang=vLang;rec.interimResults=true;rec.maxAlternatives=1;
+  rec.onstart=()=>{on=true;$('#mic').classList.add('on');m.textContent='Listening… say a word or topic.'};
+  rec.onresult=e=>{const t=Array.from(e.results).map(r=>r[0].transcript).join('');$('#q').value=t;if(e.results[e.results.length-1].isFinal){m.textContent='Heard: “'+t+'”';if(location.hash)history.pushState(null,'',location.pathname+location.search);show();search(t)}};
+  rec.onerror=e=>{m.textContent=e.error==='not-allowed'||e.error==='service-not-allowed'?'Microphone is blocked here. Allow it in the browser, or open this page on raghuslogiclab.com.':'Voice search stopped ('+e.error+'). Try again.'};
+  rec.onend=()=>{on=false;$('#mic').classList.remove('on')};
+  rec.start()}catch(err){m.textContent='Voice search is not available in this view.'}
+};
+// reader
+function open(k){
+ const c=CH.find(x=>x.k===k);if(!c){location.hash='';return}
+ cur=c;const p=store.get('pend',null);store.set('pend',null);
+ curL=p?p.l:(c[lang]?lang:(c.en?'en':'te'));if(!c[curL])curL=c.en?'en':'te';
+ idx=p?p.s:(store.get('pos_'+k+curL,0));
+ document.querySelectorAll('#rlang button').forEach(b=>{b.disabled=!c[b.dataset.l];b.setAttribute('aria-pressed',b.dataset.l===curL)});
+ $('#rtitle').textContent=`${CH.indexOf(c)+1}. ${c.t}`;rail();go(idx);
+ window.scrollTo({top:$('#readerSec').offsetTop-8});
+}
+function deck(){return arr(D[cur[curL]-1].slides)}
+function rail(){const d=cur[curL];$('#rail').innerHTML=deck().map((s,i)=>`<button class="th" data-i="${i}" aria-label="Slide ${i+1}"><img alt=""><span>${i+1}</span></button>`).join('');
+ $('#rail').querySelectorAll('.th').forEach(b=>b.onclick=()=>go(+b.dataset.i));
+ thumb(d).then(T=>{if(cur[curL]!==d)return;$('#rail').querySelectorAll('.th img').forEach((m,i)=>m.src=T[i])}).catch(()=>{});pack(d).catch(()=>{});$('#slider').max=deck().length}
+function go(i){
+ const s=deck();idx=Math.max(0,Math.min(s.length-1,i));const sl=s[idx],te=curL==='te';
+ const want=cur[curL],wi=idx,st=$('#stage'),im=$('#simg');im.alt=`Slide ${idx+1}`;
+ if(PV[want]){im.src=PV[want][wi];st.classList.remove('ld')}else{st.classList.add('ld');im.removeAttribute('src');
+  thumb(want).then(T=>{if(st.classList.contains('ld')&&cur[curL]===want&&idx===wi)im.src=T[wi]}).catch(()=>{});
+  pack(want).then(a=>{if(cur[curL]===want&&idx===wi){im.src=a[wi];st.classList.remove('ld')}}).catch(()=>{st.classList.remove('ld');im.alt='Slide image could not load. Refresh to try again.'})}
+ $('#pos').textContent=`${idx+1} / ${s.length}`;$('#slider').value=idx+1;$('#prev').disabled=idx===0;$('#next').disabled=idx===s.length-1;
+ $('#rsub').textContent=`${cur.q} · ${te?'తెలుగు':'English'} · ${s.length} slides`;
+ const t=clean(sl.text),n=clean(sl.notes);
+ $('#stext').className=te?'te':'';$('#snotes').className=te?'te':'';
+ $('#stext').innerHTML=t.length?t.map(x=>`<li>${esc(x)}</li>`).join(''):'<li>This slide is a picture or diagram — see the image above.</li>';
+ $('#snotes').innerHTML=n.length?n.map(x=>/^(Trainer Script|Emphasis Points|Suggested Interaction|Key Message)/i.test(x)?`<h4 style="margin:12px 0 4px;color:var(--skyd)">${esc(x)}</h4>`:`<p style="margin:4px 0">${esc(x)}</p>`).join(''):'<p class="sub" style="margin:0">No trainer notes on this slide.</p>';
+ $('#rail').querySelectorAll('.th').forEach(b=>b.setAttribute('aria-current',+b.dataset.i===idx));
+ const a=$('#rail').querySelector(`[data-i="${idx}"]`);if(a)a.scrollIntoView({block:'nearest',inline:'nearest'});
+ const v=new Set(seen[cur.k]||[]);v.add(curL+idx);seen[cur.k]=[...v];store.set('seen',seen);store.set('pos_'+cur.k+curL,idx);
+}
+$('#prev').onclick=()=>go(idx-1);$('#next').onclick=()=>go(idx+1);$('#slider').oninput=e=>go(e.target.value-1);
+$('#back').onclick=()=>{location.hash=''};
+document.querySelectorAll('#rlang button').forEach(b=>b.onclick=()=>{if(b.disabled)return;curL=b.dataset.l;document.querySelectorAll('#rlang button').forEach(x=>x.setAttribute('aria-pressed',x===b));rail();go(Math.min(idx,deck().length-1))});
+$('#copyT').onclick=async()=>{try{await navigator.clipboard.writeText([...$('#stext').children].map(l=>l.textContent).join('\n'));$('#copyT').textContent='Copied'}catch(e){$('#copyT').textContent='Select text to copy'}setTimeout(()=>$('#copyT').textContent='Copy',1600)};
+let sx=0;$('#simg').addEventListener('touchstart',e=>sx=e.touches[0].clientX,{passive:true});$('#simg').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>50)go(idx+(dx<0?1:-1))});
+document.addEventListener('keydown',e=>{const inp=e.target.matches('input,textarea');
+ if(e.key==='/'&&!inp){e.preventDefault();$('#q').focus();return}
+ if($('#readerSec').hidden||inp)return;
+ if(e.key==='ArrowRight')go(idx+1);else if(e.key==='ArrowLeft')go(idx-1);else if(e.key==='Escape')location.hash=''});
+function show(){
+ const h=location.hash.slice(1);const rd=h.startsWith('ch-')&&D.length;
+ $('#readerSec').hidden=!rd;$('#home').hidden=!!rd;
+ if(rd)open(h.slice(3));else{grid();drawMap();stats()}
+}
+window.addEventListener('hashchange',show);
+fetch('data.json').then(r=>r.json()).then(j=>{D=arr(j);buildIndex();show()}).catch(()=>{$('#grid').innerHTML='<div class="empty">Could not load the slide data. Refresh the page to try again.</div>'});
+}
+</script>
+</body>
+</html>

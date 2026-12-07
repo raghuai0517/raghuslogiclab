@@ -34,6 +34,14 @@ window.RLL_DATA = {
   ],
   "updates": [
     {
+      "id": "u-census-training",
+      "date": "2026-12-07",
+      "type": "launch",
+      "title": "Census 2027: PE training slides, chapter by chapter",
+      "body": "All Census 2027 Phase II Population Enumeration training decks for Enumerators and Supervisors are now in one page: 17 chapters, 1,259 slides in English and తెలుగు, with the trainer script for each slide. Search every slide by typing or by voice and jump straight to the slide.",
+      "project": "raghuslogiclab-main"
+    },
+    {
       "id": "u-aas-pay-calculator",
       "date": "2026-12-04",
       "type": "launch",
@@ -332,6 +340,20 @@ window.RLL_DATA = {
       "color": "#b91c1c",
       "visibility": "public",
       "added": "2026-11-14"
+    },
+    {
+      "id": "t-census-training",
+      "slug": "census-training",
+      "name": "Census 2027 PE Training — All Slides",
+      "tagline": "Every Phase II Population Enumeration training deck in one place, chapter by chapter, in English and తెలుగు.",
+      "description": "17 chapters from the Enumerators and Supervisors training: Introduction, Concepts & Definitions, AHL & EB layout map, Q1 to Q40, Self Enumeration, PE App and Method of Approaching Households. Open a chapter to page through all 1,259 slides with the slide text and the trainer script. Search every slide and trainer note by typing or by voice (English or Telugu) and jump to the exact slide. Free; works on phone.",
+      "category": "CENSUS",
+      "badge": "New · Training slides",
+      "url": "tools/census-training/index.html",
+      "color": "#3d4a57",
+      "icon": "TR",
+      "visibility": "public",
+      "added": "2026-12-07"
     },
     {
       "id": "t-census-household-schedule",
