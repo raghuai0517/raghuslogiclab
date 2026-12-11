@@ -26,7 +26,17 @@
       BANK.push(it); BYID[it.id] = it;
     });
   });
+  /* practice papers: kept in the paper's own order, options never shuffled, counted under Polity topics */
+  var PAPERS = D.papers || [], PAPER = {};
+  PAPERS.forEach(function (p) {
+    PAPER[p.id] = p; p.items = [];
+    p.q.forEach(function (q, i) {
+      var it = { id: "paper:" + p.id + ":" + i, subj: "polity", topic: q[0], q: [q[1], q[1]], o: q[2].map(function (o) { return [o, o]; }), ans: q[3], ex: [q[4], q[4]], fixed: true, paper: p.id };
+      BANK.push(it); BYID[it.id] = it; p.items.push(it);
+    });
+  });
   var take = function (subj, n, topic) { return shuffle(BANK.filter(function (q) { return q.subj === subj && (!topic || q.topic === topic); })).slice(0, n); };
+  var bankCount = function (subj) { return BANK.filter(function (q) { return q.subj === subj; }).length; };
   var gens = function (n, key) { var out = [], types = shuffle(GEN.types); for (var i = 0; i < n; i++) out.push(GEN.make(key || types[i % types.length])); return out; };
 
   /* ---------- dates, stats, XP ---------- */
@@ -65,10 +75,10 @@
 
   /* ---------- test engine ---------- */
   var X = null, RES = null, timerId = null, CUR = "home";
-  function inst(src) { var order = shuffle([0, 1, 2, 3]); return { src: src, order: order, ans: order.indexOf(0), pick: -1, flag: false, rec: false }; }
+  function inst(src) { var order = src.fixed ? [0, 1, 2, 3] : shuffle([0, 1, 2, 3]); return { src: src, order: order, ans: src.fixed ? src.ans : order.indexOf(0), pick: -1, flag: false, rec: false }; }
   function startTest(cfg) {
     if (!cfg.items.length) { toast(x("No questions here yet.", "ఇక్కడ ఇంకా ప్రశ్నలు లేవు.")); return; }
-    X = { name: cfg.name, items: cfg.items.map(inst), i: 0, timed: !!cfg.mins, left: (cfg.mins || 0) * 60, instant: !!cfg.instant, neg: !!cfg.neg, start: Date.now(), pal: false, xp0: S.xp };
+    X = { name: cfg.name, paper: cfg.paper || "", items: cfg.items.map(inst), i: 0, timed: !!cfg.mins, left: (cfg.mins || 0) * 60, instant: !!cfg.instant, neg: !!cfg.neg, start: Date.now(), pal: false, xp0: S.xp };
     clearInterval(timerId);
     timerId = setInterval(function () {
       if (!X) { clearInterval(timerId); return; }
@@ -90,7 +100,7 @@
     var n = X.items.length, done = c + w, score = X.neg ? c - w / 3 : c;
     if (done >= 10) S.xp += 20;
     RES = { name: X.name, items: X.items, n: n, c: c, w: w, sk: n - done, score: Math.round(score * 100) / 100, neg: X.neg, lost: Math.round(w / 3 * 100) / 100, secs: Math.round((Date.now() - X.start) / 1000), by: by, order: order, xp: S.xp - X.xp0, filter: w ? "wrong" : "all" };
-    if (done) { S.tests.unshift({ d: Date.now(), name: X.name, n: n, c: c, w: w, s: RES.score, neg: X.neg }); S.tests = S.tests.slice(0, 30); }
+    if (done) { S.tests.unshift({ d: Date.now(), name: X.name, n: n, c: c, w: w, s: RES.score, neg: X.neg, paper: X.neg ? X.paper : "" }); S.tests = S.tests.slice(0, 30); }
     save(); X = null;
     if (location.hash === "#/result") route(); else location.hash = "#/result";
   }
@@ -100,7 +110,7 @@
     h += '<div class="row" style="margin-bottom:6px"><span class="tag wrap">' + esc(tr(s.name)) + " · " + esc(tr(TOPIC[src.topic].t.t)) + '</span><span class="grow"></span>' +
       (review ? (it.pick < 0 ? '<span class="tag warn">' + x("Skipped", "వదిలేశారు") + "</span>" : it.pick === it.ans ? '<span class="tag good">' + x("Correct", "సరైనది") + "</span>" : '<span class="tag bad">' + x("Wrong", "తప్పు") + "</span>") : "") +
       (src.id ? '<button class="chip' + (S.marks[src.id] ? " on" : "") + '" data-act="mark" data-id="' + src.id + '" aria-label="' + x("Bookmark", "బుక్‌మార్క్") + '">' + (S.marks[src.id] ? "★" : "☆") + "</button>" : "") + "</div>";
-    h += '<p class="q">' + (num ? num + ". " : "") + esc(tr(src.q)) + "</p>";
+    h += '<p class="q' + (src.fixed ? " pre" : "") + '">' + (num ? num + ". " : "") + esc(tr(src.q)) + "</p>";
     if (src.viz && src.viz.pre) h += GEN.viz(src.viz, L);
     for (var k = 0; k < 4; k++) {
       var cls = locked ? (k === it.ans ? " ok" : k === it.pick ? " no" : "") : (k === it.pick ? " sel" : "");
@@ -193,7 +203,7 @@
     var h = '<span class="eyebrow">' + x("Syllabus first", "ముందు సిలబస్") + "</span><h1>" + x("Learn", "నేర్చుకోండి") + '</h1><p class="muted" style="margin:4px 0 14px">' + x("Read the key points of a topic, then test yourself on it.", "ఒక అంశం ముఖ్యాంశాలు చదివి, వెంటనే దానిపై పరీక్ష రాయండి.") + "</p>";
     SUBJECTS.forEach(function (s) {
       var st = subjStat(s.id), rd = s.topics.filter(function (t) { return S.read[t.id]; }).length;
-      h += '<a class="card tap" href="#/subject/' + s.id + '"><div class="row"><div class="ico">' + s.icon + '</div><div class="grow"><h3>' + esc(tr(s.name)) + '</h3><div class="small muted">' + esc(tr(s.sub)) + '</div></div><span class="tag' + (st[0] ? (pct(st[1], st[0]) >= 70 ? " good" : " warn") : "") + '">' + (st[0] ? pct(st[1], st[0]) + "%" : x("New", "కొత్త")) + '</span></div><div style="margin-top:12px">' + bar(pct(rd, s.topics.length)) + '<div class="small muted" style="margin-top:4px">' + x(rd + " of " + s.topics.length + " topics read", s.topics.length + " అంశాలలో " + rd + " చదివారు") + (s.q.length ? " · " + x(s.q.length + " questions", s.q.length + " ప్రశ్నలు") : " · " + x("unlimited questions", "అపరిమిత ప్రశ్నలు")) + "</div></div></a>";
+      h += '<a class="card tap" href="#/subject/' + s.id + '"><div class="row"><div class="ico">' + s.icon + '</div><div class="grow"><h3>' + esc(tr(s.name)) + '</h3><div class="small muted">' + esc(tr(s.sub)) + '</div></div><span class="tag' + (st[0] ? (pct(st[1], st[0]) >= 70 ? " good" : " warn") : "") + '">' + (st[0] ? pct(st[1], st[0]) + "%" : x("New", "కొత్త")) + '</span></div><div style="margin-top:12px">' + bar(pct(rd, s.topics.length)) + '<div class="small muted" style="margin-top:4px">' + x(rd + " of " + s.topics.length + " topics read", s.topics.length + " అంశాలలో " + rd + " చదివారు") + (s.q.length ? " · " + x(bankCount(s.id) + " questions", bankCount(s.id) + " ప్రశ్నలు") : " · " + x("unlimited questions", "అపరిమిత ప్రశ్నలు")) + "</div></div></a>";
     });
     return h;
   }
@@ -218,6 +228,10 @@
     if (X) h += '<a class="card tap gold row" href="#/test" style="margin-top:12px"><div class="grow"><b>' + x("Test in progress", "పరీక్ష కొనసాగుతోంది") + '</b><div class="small muted">' + esc(X.name) + '</div></div><span class="btn pri">' + x("Resume", "కొనసాగించు") + "</span></a>";
     h += sec(x("Mock tests", "మాక్ టెస్టులు"), '<span class="tag">' + x("⅓ negative marking", "⅓ నెగటివ్ మార్కింగ్") + "</span>");
     mockList().forEach(function (m) { h += '<div class="card' + (m.gold ? " gold" : "") + '"><span class="eyebrow">' + m.meta + "</span><h3>" + m.name + '</h3><p class="small muted" style="margin:4px 0 12px">' + m.desc + '</p><button class="btn pri" data-act="mock" data-id="' + m.id + '">' + x("Start test", "పరీక్ష మొదలుపెట్టు") + "</button></div>"; });
+    if (PAPERS.length) {
+      h += sec(x("Practice papers", "ప్రాక్టీస్ పేపర్లు"), '<span class="tag">' + x("answers explained", "జవాబులకు వివరణ") + "</span>");
+      PAPERS.forEach(function (p) { var best = S.tests.filter(function (t) { return t.paper === p.id; }).reduce(function (b, t) { return b == null || t.s > b ? t.s : b; }, null); h += '<div class="card"><span class="eyebrow">' + tr(p.meta) + "</span><h3>" + esc(tr(p.name)) + '</h3><p class="small muted" style="margin:4px 0 12px">' + esc(tr(p.desc)) + (best != null ? " " + x("Your best: " + best + " / " + p.items.length + ".", "మీ ఉత్తమ స్కోరు: " + best + " / " + p.items.length + ".") : "") + '</p><div class="btns" style="margin:0"><button class="btn pri" data-act="paper" data-id="' + p.id + '">' + x("Write as exam", "పరీక్షగా రాయండి") + '</button><button class="btn" data-act="paperp" data-id="' + p.id + '">' + x("Practice with answers", "జవాబులతో అభ్యాసం") + "</button></div></div>"; });
+    }
     h += sec(x("Quick practice", "క్విక్ అభ్యాసం"), '<span class="tag">' + x("answer shown at once", "వెంటనే జవాబు") + "</span>") + '<div class="card"><p class="small muted" style="margin-bottom:10px">' + x("10 questions, no timer. The explanation appears as soon as you answer.", "10 ప్రశ్నలు, టైమర్ లేదు. జవాబు ఇచ్చిన వెంటనే వివరణ కనిపిస్తుంది.") + '</p><div class="chips" style="margin:0"><button class="chip on" data-act="quick" data-id="mix">' + x("Mixed", "మిశ్రమం") + "</button>" + SUBJECTS.map(function (s) { return '<button class="chip" data-act="quick" data-id="' + s.id + '">' + s.icon + " " + esc(tr(s.name)) + "</button>"; }).join("") + "</div></div>";
     h += sec(x("Mental ability lab", "మానసిక సామర్థ్య ల్యాబ్"), '<span class="tag">' + x("new questions every time", "ప్రతిసారీ కొత్త ప్రశ్నలు") + "</span>") + '<div class="grid">' + GEN.topics.map(function (t) { return '<button class="card tap" data-act="lab" data-id="' + t.key + '" style="text-align:left"><div class="row"><div class="ico">' + t.icon + '</div><div class="grow"><b>' + esc(tr(t.t)) + '</b><div class="small muted">' + x("10 questions", "10 ప్రశ్నలు") + "</div></div></div></button>"; }).join("") + "</div>";
     h += sec(x("Your notebook", "మీ నోట్‌బుక్")) + '<div class="grid"><button class="card tap" data-act="mistakes" style="text-align:left"><h3>' + x("Mistake notebook", "తప్పుల నోట్‌బుక్") + '</h3><p class="small muted">' + x(mis + " questions you last got wrong", "మీరు చివరిసారి తప్పు చేసిన " + mis + " ప్రశ్నలు") + '</p></button><button class="card tap" data-act="marked" style="text-align:left"><h3>★ ' + x("Bookmarks", "బుక్‌మార్కులు") + '</h3><p class="small muted">' + x(mk + " saved questions", mk + " సేవ్ చేసిన ప్రశ్నలు") + "</p></button></div>";
@@ -297,6 +311,8 @@
     mark: function (d) { if (S.marks[d.id]) delete S.marks[d.id]; else S.marks[d.id] = 1; save(); route(true); },
     rfilter: function (d) { RES.filter = d.f; route(true); },
     retry: function () { startTest({ name: x("Missed questions", "తప్పిన ప్రశ్నలు"), items: RES.items.filter(function (q) { return q.pick !== q.ans; }).map(function (q) { return q.src; }), instant: true }); },
+    paper: function (d) { var p = PAPER[d.id]; if (!p) return; modal(tr(p.name), "<p>" + tr(p.meta) + "</p><p class=\"small\" style=\"margin-top:10px\">" + x("Questions come in the paper's order with its A–D options. Each correct answer: +1. Each wrong answer: −⅓. Unanswered: 0. The test submits itself when the time ends.", "ప్రశ్నలు పేపర్ క్రమంలోనే, అదే A–D ఆప్షన్లతో వస్తాయి. ప్రతి సరైన జవాబుకు +1. ప్రతి తప్పు జవాబుకు −⅓. జవాబివ్వని వాటికి 0. సమయం ముగియగానే పరీక్ష దానంతట అదే సమర్పించబడుతుంది.") + "</p>", x("Start now", "ఇప్పుడే మొదలుపెట్టు"), function () { startTest({ name: tr(p.name), items: p.items, mins: p.mins, neg: true, paper: p.id }); }); },
+    paperp: function (d) { var p = PAPER[d.id]; if (p) startTest({ name: tr(p.name), items: p.items, instant: true, paper: p.id }); },
     mock: function (d) { var m = mockList().filter(function (z) { return z.id === d.id; })[0]; modal(m.name, "<p>" + m.meta + "</p><p class=\"small muted\" style=\"margin-top:6px\">" + m.desc + "</p><p class=\"small\" style=\"margin-top:10px\">" + x("Each correct answer: +1. Each wrong answer: −⅓. Unanswered: 0. The test submits itself when the time ends.", "ప్రతి సరైన జవాబుకు +1. ప్రతి తప్పు జవాబుకు −⅓. జవాబివ్వని వాటికి 0. సమయం ముగియగానే పరీక్ష దానంతట అదే సమర్పించబడుతుంది.") + "</p>", x("Start now", "ఇప్పుడే మొదలుపెట్టు"), function () { startTest({ name: m.name, items: m.build(), mins: m.mins, neg: true }); }); },
     quick: function (d) { var id = d.id || "mix", items = id === "mental" ? gens(10) : id === "mix" ? shuffle(shuffle(BANK).slice(0, 8).concat(gens(2))) : take(id, 10); startTest({ name: id === "mix" ? x("Mixed quick test", "మిశ్రమ క్విక్ టెస్ట్") : x("Quick test: ", "క్విక్ టెస్ట్: ") + tr(SUBJ[id].name), items: items, instant: true }); },
     ttest: function (d) { startTest({ name: tr(TOPIC[d.id].t.t), items: take(TOPIC[d.id].subj, 99, d.id), instant: true }); },
@@ -304,7 +320,7 @@
     mistakes: function () { startTest({ name: x("Mistake notebook", "తప్పుల నోట్‌బుక్"), items: shuffle(mistakes()).slice(0, 20), instant: true }); },
     marked: function () { startTest({ name: x("Bookmarks", "బుక్‌మార్కులు"), items: shuffle(marked()).slice(0, 30), instant: true }); },
     read: function (d) { if (!S.read[d.id]) { S.read[d.id] = 1; S.xp += 15; save(); toast("+15 XP"); } route(true); },
-    cards: function (d) { var id = d.id || "mix", pool = id === "mix" ? BANK : BANK.filter(function (q) { return q.subj === id; }); F = { id: id, cards: shuffle(pool).slice(0, 10), i: 0, known: 0, flip: false }; if (location.hash === "#/cards") route(); else location.hash = "#/cards"; },
+    cards: function (d) { var id = d.id || "mix", pool = BANK.filter(function (q) { return !q.fixed && (id === "mix" || q.subj === id); }); F = { id: id, cards: shuffle(pool).slice(0, 10), i: 0, known: 0, flip: false }; if (location.hash === "#/cards") route(); else location.hash = "#/cards"; },
     flip: function () { if (F) { F.flip = !F.flip; route(true); } },
     fknow: function () { F.known++; F.i++; F.flip = false; S.xp += 3; save(); route(true); },
     fagain: function () { F.i++; F.flip = false; S.xp += 1; save(); route(true); },
