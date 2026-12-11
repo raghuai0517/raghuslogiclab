@@ -152,6 +152,15 @@
     .opt[disabled] { cursor: default; opacity: 1; }
     .expl { border-left: 3px solid var(--gold); background: var(--panel2); border-radius: 0 12px 12px 0; padding: 12px 14px; margin: 6px 0 14px; }
     .expl b.h { display: block; font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--acc2); margin-bottom: 4px; }
+    /* sample-test question parts: numbered statements, match table, memory tip */
+    .stm { list-style: none; margin: -4px 0 12px; padding: 0; }
+    .stm li { display: flex; gap: 10px; padding: 6px 0; line-height: 1.5; }
+    .stm li > b { flex: none; min-width: 22px; color: var(--acc2); font-family: var(--display); }
+    table.mtab { margin: -2px 0 12px; font-size: .92rem; }
+    table.mtab th, table.mtab td { text-align: left; vertical-align: top; padding: 7px 8px; font-variant-numeric: normal; }
+    table.mtab td b { color: var(--acc2); margin-right: 6px; }
+    .qt { font-weight: 600; margin: 0 0 12px; }
+    .rem { margin-top: 8px; font-size: .9rem; } .rem b { color: var(--acc2); }
     .pal { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; }
     .pal button { height: 40px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--panel2); font-weight: 700; font-size: .85rem; }
     .pal .a { background: color-mix(in srgb, var(--good) 28%, var(--panel2)); border-color: var(--good); }
@@ -239,7 +248,8 @@
   <script src="data/science.js?v=1"></script>
   <script src="data/extras.js?v=1"></script>
   <script src="data/papers.js?v=1"></script>
+  <script src="data/samples.js?v=1"></script>
   <script src="reasoning.js?v=1"></script>
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

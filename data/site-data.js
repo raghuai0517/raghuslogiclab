@@ -34,6 +34,14 @@ window.RLL_DATA = {
   ],
   "updates": [
     {
+      "id": "u-appsc-g2-sample-polity",
+      "date": "2026-12-11",
+      "type": "feature",
+      "title": "APPSC Group 2: Sample test 1 — Indian Polity (120 questions)",
+      "body": "The APPSC Group 2 Prep Hall now has a full-length Polity sample test: 120 original questions in 120 minutes with ⅓ negative marking, in the APPSC style — statements, match the following, assertion–reason and chronology. Every answer has an explanation and a memory tip, and the result shows marks for six sections from the Preamble to the judiciary. Find it on the Prep Hall home screen or under Tests → Sample tests.",
+      "project": "raghuslogiclab-main"
+    },
+    {
       "id": "u-appsc-veda-g1-t02",
       "date": "2026-12-11",
       "type": "update",
@@ -327,7 +335,7 @@ window.RLL_DATA = {
       "slug": "appsc-group2",
       "name": "APPSC Group 2 Prep Hall",
       "tagline": "Prelims and Mains practice in English and తెలుగు: notes, mock tests with ⅓ negative marking, and mental ability with visual solutions.",
-      "description": "30 syllabus topics with key points in History, Geography, Indian Society, Polity, Economy and Science & Technology; 165 explained questions; a 120-question prelims pattern mock and Mains paper practice with timer, question palette and section-wise marks; unlimited mental ability questions (clocks, calendars, directions, series, coding, arithmetic, blood relations, data interpretation) with step-by-step visuals; practice papers (VEDA IAS Group-1 Test-02, Indian Polity – I, 120 questions with explained answers); flashcards, economy story cards, a history timeline, daily goal, streak and study heatmap. Free, no login; progress stays in your browser and it works offline once opened.",
+      "description": "30 syllabus topics with key points in History, Geography, Indian Society, Polity, Economy and Science & Technology; 165 explained questions; a full-length Indian Polity sample test (120 original questions in the APPSC style); a 120-question prelims pattern mock and Mains paper practice with timer, question palette and section-wise marks; unlimited mental ability questions (clocks, calendars, directions, series, coding, arithmetic, blood relations, data interpretation) with step-by-step visuals; practice papers (VEDA IAS Group-1 Test-02, Indian Polity – I, 120 questions with explained answers); flashcards, economy story cards, a history timeline, daily goal, streak and study heatmap. Free, no login; progress stays in your browser and it works offline once opened.",
       "category": "APPSC",
       "badge": "Free · English + తెలుగు",
       "icon": "G2",
