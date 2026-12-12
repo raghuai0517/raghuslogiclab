@@ -34,6 +34,14 @@ window.RLL_DATA = {
   ],
   "updates": [
     {
+      "id": "u-plot-studio",
+      "date": "2026-12-12",
+      "type": "feature",
+      "title": "New: Plot Studio for real-estate project pages",
+      "body": "Upload a plot layout (PDF or image), mark the plots, add the film, brochure, photos, documents and sales contacts, and update booked plots every day. Each project is published at its own link under raghuslogiclab.com/sites/ with a tappable colour-coded layout and WhatsApp enquiries.",
+      "project": "raghuslogiclab-main"
+    },
+    {
       "id": "u-app-balaji-township",
       "date": "2026-12-12",
       "type": "feature",
@@ -601,6 +609,20 @@ window.RLL_DATA = {
     }
   ],
   "apps": [
+    {
+      "id": "a-plot-studio",
+      "slug": "plot-studio",
+      "name": "Plot Studio — Real-Estate Project Pages",
+      "image": "tools/plot-studio/thumbnail.jpg",
+      "tagline": "Upload a plot layout, mark the plots, add film, brochure, photos and contacts, update bookings daily — and share one link per project.",
+      "description": "For developers and plot sellers. Upload the layout as a PDF or image and mark every plot on it (one box per plot, or a whole row at once). Add the project film, brochure, photos, approval documents and sales contacts. Mark plots Booked or Sold every day from the phone, or import the plot list from Excel. Each project gets its own professional page at raghuslogiclab.com/sites/<project>/ with a tappable colour-coded layout, plot details, WhatsApp enquiry and call buttons, gallery, documents and map. Owner sign-in needed to publish.",
+      "category": "Real Estate",
+      "icon": "PS",
+      "url": "tools/plot-studio/",
+      "color": "#0f3b2e",
+      "visibility": "public",
+      "added": "2026-12-12"
+    },
     {
       "id": "a-balaji-township",
       "slug": "balaji-township",
