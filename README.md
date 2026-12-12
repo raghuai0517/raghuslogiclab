@@ -14,10 +14,13 @@ A simple static website (no server, no database) that you can host on any domain
 | `data/site-data.js` | All your content: settings, projects and updates |
 | `assets/style.css`, `assets/app.js` | Design and shared code |
 | `tools/` | Tools, one HTML page each (Aadhaar DoB Annexure Maker, Aadhaar Name Update Affidavit Maker, Aadhaar Services Report for AP Seva, e-Aadhaar A4 Print Maker, AP Name Change Gazette Papers, DSC Exam Hall); `tools/ap-dsc-2026/` (paid, encrypted), `tools/ap-dsc-2026-trial/` and `tools/pahani-report/` are folders, as is `tools/appsc-group2/` (APPSC Group 2 Prep Hall) |
-| `apps/` | Apps, one folder each (Sunshine Homes community app) |
+| `apps/` | Apps, one folder each (Sunshine Homes community app, Pushkala's Balaji Township plot viewer) |
 
 ## Try it now
 Double-click `index.html` — it opens in your browser and works offline.
+
+## Pushkala's Balaji Township app
+`apps/balaji-township/` — real-estate web app for Pushkala's Balaji Township, Tada (beside Tada Junction, NH16, next to Sri City). The project film (`pbt-film.mp4`, 720p, about 22 MB; `poster.jpg` is its cover) plays at the top, then an interactive SVG layout of 128 plots drawn by the page's script: pan, pinch/scroll zoom, tap a plot for size, sq yd, facing, rate per sq yd and status, search, filters (status, facing, size, corner, park side, main avenue) and an enquiry form. `#118` in the URL opens that plot. Gallery images `still1–6.jpg` and `location.jpg` are frames from the film. **The layout, rates and statuses are sample figures** — replace the `blocks` / `segs` layout and the `rate` and `status` lines in the script with the approved layout and price list. Enquiries and the Sales team mode (shown only in a browser where `admin.html` has been opened, `rll.owner`) save in that browser only (`pbt.v1`); a shared register would need a backend such as the Apps Script used by GP Nomination Entry.
 
 ## Create a project (any time)
 1. Open the **Projects ▾** menu → **+ Create Project** (or open `admin.html`).

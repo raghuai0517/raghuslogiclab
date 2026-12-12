@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pushkala's Balaji Township — Plot Viewer & Film · RaghusLogicLab</title>
+<meta name="description" content="Pushkala's Balaji Township, Tada: watch the project film, see the plot layout, check plot size, facing, price and availability, and send an enquiry. Near Tada Junction on NH16, next to Sri City.">
+<meta name="theme-color" content="#0f3b2e">
+<!-- share preview, canonical & icons -->
+<link rel="canonical" href="https://raghuslogiclab.com/apps/balaji-township/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RaghusLogicLab">
+<meta property="og:title" content="Pushkala's Balaji Township — Plot Viewer & Film">
+<meta property="og:description" content="Plots beside Tada Junction, NH16, next to Sri City. Watch the film and pick your plot on the live layout.">
+<meta property="og:url" content="https://raghuslogiclab.com/apps/balaji-township/">
+<meta property="og:image" content="https://raghuslogiclab.com/apps/balaji-township/thumbnail.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pushkala's Balaji Township">
+<meta property="og:locale" content="en_IN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://raghuslogiclab.com/apps/balaji-township/thumbnail.jpg">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<script defer src="../../assets/track.js?v=1"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* IDEA: the township's own brand (lotus gold on deep green) wrapped around a working plot-sales tool, with the film up top. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1612);--ink:light-dark(#14211c,#e9efe9);--mute:light-dark(#56645d,#9fb0a6);
+--line:light-dark(#dde4df,#24352d);--panel:light-dark(#f3f6f3,#11211b);
+--brand:#0f3b2e;--brandD:#082a20;--gold:#d2a94f;--goldInk:light-dark(#8a6418,#e2bd68);
+--act:light-dark(#0f5c44,#4fbf8f);--actInk:light-dark(#fff,#04140e);
+--av:#22a05a;--bk:#e9a21c;--sd:#c8423a;
+--soil:light-dark(#e7dfc8,#25291f);--field:light-dark(#d6ceb0,#1c2019);--road:light-dark(#4a4f52,#0d0f10);
+--lawn:light-dark(#9fcb8b,#2d4a2a);--tree:light-dark(#4b9a44,#3c7a35);--treeD:light-dark(#367531,#28572a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.wm{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.05;margin:0}
+.btn:focus-visible,input:focus-visible,select:focus-visible,.chip:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<style>
+.lab{background:var(--brandD);padding:6px max(3vw,16px);font-size:13px;font-weight:600}.lab a{color:#cfd9d2;text-decoration:none}.lab a:hover{text-decoration:underline}
+.top{background:var(--brand);color:#f4efe2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding:12px max(3vw,16px)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:46px;height:34px;flex:none}
+.wm{font-size:clamp(20px,2.6vw,28px);color:var(--gold);letter-spacing:.02em}
+.wm small{display:block;font:600 13px Figtree,sans-serif;color:#cfd9d2;letter-spacing:0;margin-top:3px}
+.nav{display:flex;gap:6px;flex-wrap:wrap}
+.nav button{min-height:44px;padding:0 14px;border-radius:99px;border:1px solid #ffffff33;background:transparent;color:#f4efe2;font:600 15px Figtree,sans-serif;cursor:pointer}
+.nav button.g{background:var(--gold);border-color:var(--gold);color:#1d1606}
+</style>
+<div class="lab"><a href="../../">← RaghusLogicLab</a></div>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 46 34" aria-hidden="true" fill="none" stroke="#d2a94f" stroke-width="1.6" stroke-linejoin="round"><path d="M23 4c5 6 5 14 0 22-5-8-5-16 0-22Z"/><path d="M23 26c-2-9-8-14-14-15 0 8 5 14 14 15Z"/><path d="M23 26c2-9 8-14 14-15 0 8-5 14-14 15Z"/><path d="M23 26C17 22 9 21 3 23c5 4 12 5 20 3Z"/><path d="M23 26c6-4 14-5 20-3-5 4-12 5-20 3Z"/><path d="M6 30h34" stroke-linecap="round"/></svg>
+    <div class="wm">Pushkala's Balaji Township<small>Plotted township · Tada, near Sri City</small></div>
+  </div>
+  <nav class="nav" aria-label="Sections">
+    <button data-go="film" class="g">▶ Watch film</button>
+    <button data-go="plots">Plots</button>
+    <button data-go="gallery">Gallery</button>
+    <button data-go="location">Location</button>
+  </nav>
+</header>
+
+<style>
+.film{background:var(--brandD);color:#f4efe2;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);padding:clamp(16px,3vw,32px) max(3vw,16px);align-items:center}
+.film video{width:100%;aspect-ratio:16/9;display:block;border-radius:14px;background:#000;box-shadow:0 14px 40px #0007}
+.film h1{font-size:clamp(30px,4vw,48px);color:#fff}
+.film h1 span{color:var(--gold)}
+.film p{color:#cfd9d2;margin:12px 0 0;max-width:46ch}
+.film ul{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:8px}
+.film li{display:flex;gap:10px;align-items:baseline;font-weight:600}
+.film li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--gold);transform:translateY(-2px)}
+.film .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.film .btn{border-color:#ffffff40;background:transparent;color:#f4efe2}
+.film .btn.p{background:var(--gold);border-color:var(--gold);color:#1d1606}
+@media(max-width:860px){.film{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="film" id="film" aria-label="Project film">
+  <video id="vid" src="pbt-film.mp4" poster="poster.jpg" controls playsinline preload="metadata" aria-label="Pushkala's Balaji Township project film, English, 3 minutes 18 seconds"></video>
+  <div>
+    <h1>Plots beside <span>Tada Junction</span>, NH16</h1>
+    <p>Watch the 3-minute project film, then pick your plot on the live layout below.</p>
+    <ul>
+      <li>On a 40 ft road off the Tada–Sri Kalahasti highway</li>
+      <li>Next to Sri City, with Mambattu and Naidupeta industrial parks nearby</li>
+      <li>Palm-lined avenues, park and basketball court</li>
+      <li>Pushkala's Hotel &amp; Café inside the township</li>
+      <li>Home-loan guidance for buyers</li>
+    </ul>
+    <div class="row"><button class="btn p" data-go="plots">Choose a plot</button><button class="btn" id="mute">Play with sound</button></div>
+  </div>
+</section>
+
+<style>
+.sec{padding:clamp(22px,3vw,36px) max(3vw,16px) 0}
+.sec h2{font-size:clamp(24px,3vw,34px);color:var(--ink)}
+.sec .lead{color:var(--mute);margin:6px 0 14px}
+.legend{display:flex;gap:14px;font-size:14px;flex-wrap:wrap;margin-bottom:10px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.viewer{display:grid;grid-template-columns:minmax(0,1fr) 350px;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.stage{position:relative}
+.mapwrap{position:relative;height:min(76vh,720px);min-height:460px;background:var(--field);overflow:hidden}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none}
+#map.drag{cursor:grabbing}
+.plot{cursor:pointer}
+.plot rect{fill:var(--av);stroke:#fff;stroke-width:1.2;transition:opacity .2s}
+.plot.booked rect{fill:var(--bk)}.plot.sold rect{fill:var(--sd)}
+svg text{font-family:Figtree,system-ui,sans-serif}
+.plot text{pointer-events:none;text-anchor:middle;dominant-baseline:central}
+.pn{font-weight:800;font-size:13px;fill:#fff}.booked .pn,.booked .dim{fill:#3a2600}
+.dim{font-size:7px;fill:#fff;display:none}#map.z .dim{display:block}
+.plot.off{opacity:.16}
+.plot.sel rect{stroke:var(--ink);stroke-width:3.5}
+.plot:hover rect{filter:brightness(1.08)}
+.tools{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+.tools button,.north{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:800 20px Figtree,sans-serif;cursor:pointer;box-shadow:0 2px 8px #0002}
+.north{position:absolute;left:12px;top:12px;display:grid;place-items:center;font-size:13px;line-height:1;cursor:default}
+.north b{font-size:18px;display:block}
+.hint{position:absolute;left:12px;bottom:12px;font-size:13px;background:color-mix(in srgb,var(--bg) 85%,transparent);padding:6px 10px;border-radius:8px}
+#sheet{position:absolute;right:12px;bottom:12px;width:min(400px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 32px #0004;padding:16px 16px 14px}
+#sheet[hidden]{display:none}
+.sh-top{display:flex;align-items:center;gap:10px}
+.sh-top h3{margin:0;font-size:24px;font-weight:800;flex:1}
+.pill{font-size:13px;font-weight:800;padding:3px 10px;border-radius:99px;color:#fff;background:var(--c)}
+.x{width:40px;height:40px;border:0;border-radius:10px;background:var(--panel);color:var(--ink);font-size:20px;cursor:pointer}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:12px 0;font-size:15px}
+dt{color:var(--mute)}dd{margin:0;font-weight:600}
+.price{font-size:28px;font-weight:800;margin:2px 0 0;color:var(--goldInk)}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.tags span{font-size:13px;background:var(--panel);border-radius:6px;padding:2px 8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Figtree,sans-serif;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.btn.p{background:var(--act);color:var(--actInk);border-color:var(--act)}
+form{display:grid;gap:8px;margin-top:12px}
+input,select{font:16px Figtree,sans-serif;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+aside{border-left:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:18px;background:var(--panel)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stats div{font-size:13px;color:var(--mute)}.stats b{display:block;font-size:30px;line-height:1.1;color:var(--c);font-weight:800}
+.inv{font-size:14px;color:var(--mute)}.inv b{color:var(--ink);font-size:18px}
+aside h4{font-size:15px;margin:0 0 8px;font-weight:800}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:40px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px Figtree,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.count{font-size:14px;color:var(--mute);display:flex;justify-content:space-between;align-items:center}
+.linkb{border:0;background:none;color:var(--act);font:600 14px Figtree,sans-serif;cursor:pointer;padding:8px 0}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600}
+.switch input{width:52px;height:30px;min-height:0;accent-color:var(--act)}
+.leads{list-style:none;margin:0;padding:0;font-size:14px;display:grid;gap:6px}
+.leads li{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;gap:8px}
+.leads button{border:0;background:none;color:var(--act);font:800 14px Figtree,sans-serif;cursor:pointer}
+.adm{border-top:1px dashed var(--line);margin-top:12px;padding-top:10px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button{min-height:40px;border-radius:8px;border:2px solid var(--c);background:var(--bg);color:var(--ink);font:600 14px Figtree,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--c);color:#fff}
+.note{font-size:13px;color:var(--mute);line-height:1.45}
+@media(max-width:860px){.viewer{grid-template-columns:minmax(0,1fr)}.mapwrap{height:auto;min-height:0;aspect-ratio:1000/760}aside{border-left:0;border-top:1px solid var(--line)}#sheet{position:static;width:auto;max-height:none;margin:10px;box-shadow:0 4px 16px #0002}.hint{display:none}}
+</style>
+<section class="sec" id="plots" aria-label="Plot layout">
+  <h2>Choose your plot</h2>
+  <p class="lead">Tap any plot for its size, facing and price. 128 plots on 8 rows.</p>
+  <div class="legend"><span style="--c:var(--av)">Available</span><span style="--c:var(--bk)">Booked</span><span style="--c:var(--sd)">Sold</span></div>
+  <div class="viewer">
+    <div class="stage"><div class="mapwrap">
+      <svg id="map" viewBox="0 0 1000 760" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Township plot layout"></svg>
+      <div class="north" aria-hidden="true"><div><b>↑</b>N</div></div>
+      <div class="tools">
+        <button id="zin" aria-label="Zoom in">+</button>
+        <button id="zout" aria-label="Zoom out">−</button>
+        <button id="zreset" aria-label="Reset view" style="font-size:15px">⤢</button>
+      </div>
+      <div class="hint">Drag to move · scroll or pinch to zoom · tap a plot</div>
+      </div>
+      <div id="sheet" hidden role="dialog" aria-label="Plot details"></div>
+    </div>
+    <aside>
+      <div>
+        <div class="stats" id="stats"></div>
+        <div class="inv" id="inv" style="margin-top:8px"></div>
+      </div>
+      <div>
+        <h4>Find a plot</h4>
+        <input id="q" type="search" placeholder="Plot number, e.g. 118" inputmode="numeric" autocomplete="off">
+      </div>
+      <div>
+        <h4>Status</h4>
+        <div class="chips" id="fstatus">
+          <button class="chip" data-s="available" aria-pressed="true">Available</button>
+          <button class="chip" data-s="booked" aria-pressed="true">Booked</button>
+          <button class="chip" data-s="sold" aria-pressed="true">Sold</button>
+        </div>
+      </div>
+      <div class="two">
+        <div><h4>Facing</h4><select id="ffacing"><option value="">Any</option><option>North</option><option>South</option></select></div>
+        <div><h4>Size</h4><select id="fsize"><option value="">Any</option><option value="s">Under 180 sq yd</option><option value="m">180–190 sq yd</option><option value="l">190+ sq yd</option></select></div>
+      </div>
+      <div>
+        <h4>Features</h4>
+        <div class="chips"><button class="chip" id="fcorner" aria-pressed="false">Corner</button><button class="chip" id="fpark" aria-pressed="false">Park side</button><button class="chip" id="fave" aria-pressed="false">Main avenue</button></div>
+      </div>
+      <div class="count"><span id="count"></span><button class="linkb" id="clear">Clear filters</button></div>
+      <div id="salesrow" hidden>
+        <label class="switch">Sales team mode <input type="checkbox" id="sales"></label>
+        <div id="salesbox" hidden style="margin-top:10px">
+          <p class="note" style="margin:0 0 8px">Tap any plot to change its status or rate. Changes and enquiries are saved in this browser only.</p>
+          <h4>Enquiries</h4>
+          <ul class="leads" id="leads"></ul>
+          <button class="linkb" id="resetdemo">Reset sample data</button>
+        </div>
+      </div>
+      <p class="note">Layout, rates and plot statuses are sample figures for this demo. Replace them with the approved layout and the current price list before sharing with buyers.</p>
+    </aside>
+  </div>
+</section>
+
+<style>
+.gal{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.gal figure{flex:0 0 min(78%,420px);margin:0;scroll-snap-align:start}
+.gal img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;display:block}
+.gal figcaption{font-size:14px;font-weight:600;margin-top:6px}
+.galbar{display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap}
+.galbar div{display:flex;gap:6px}
+.galbar button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px;cursor:pointer}
+</style>
+<section class="sec" id="gallery" aria-label="Gallery">
+  <div class="galbar"><div><h2>From the film</h2></div><div><button id="gprev" aria-label="Previous photo">‹</button><button id="gnext" aria-label="Next photo">›</button></div></div>
+  <p class="lead">Scenes from the project film. These are visualisations, not site photographs.</p>
+  <div class="gal" id="gal" tabindex="0" aria-label="Photo gallery"></div>
+</section>
+
+<style>
+.loc{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(16px,3vw,32px);align-items:start}
+.loc img{width:100%;border-radius:14px;display:block}
+.near{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.near li{display:flex;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.near b{display:block}.near span{color:var(--mute);font-size:14px}
+@media(max-width:860px){.loc{grid-template-columns:minmax(0,1fr)}}
+footer{margin-top:36px;background:var(--brand);color:#cfd9d2;padding:22px max(3vw,16px);display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between;align-items:center;font-size:14px}
+footer .wm{font-size:20px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;max-width:calc(100% - 32px);overflow-wrap:anywhere;z-index:9}
+#toast[hidden]{display:none}
+</style>
+<section class="sec" id="location" aria-label="Location">
+  <h2>Where it is</h2>
+  <p class="lead">Beside Tada town, just off the NH16 roundabout at Tada Junction.</p>
+  <div class="loc">
+    <img src="location.jpg" alt="Location map from the film: the township on a 40 ft road near Tada Junction on NH16, with Sri City, industrial parks, Sullurupeta, Sriharikota and Pulicat Lake around it" loading="lazy">
+    <div>
+      <ul class="near" id="near"></ul>
+      <div class="row"><a class="btn p" href="https://www.google.com/maps/search/?api=1&query=Tada+Junction+NH16+Andhra+Pradesh" target="_blank" rel="noopener">Open Tada Junction in Google Maps</a></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wm">Pushkala's Balaji Township</div>
+  <div>Tada, Tirupati district, Andhra Pradesh · Web app by <a href="../../" style="color:var(--gold)">RaghusLogicLab</a></div>
+</footer>
+<div id="toast" hidden></div>
+
+<script>
+{
+// ---- static lists ----
+const NEAR=[['Sri City','Integrated business city, next door'],['Mambattu Industrial Park','North of the township'],['Naidupeta APIIC Industrial Estate','Up NH16 towards Nellore'],['Sullurupeta and Sriharikota','North-east, along the coast'],['Pulicat Lake & AP Tourism resort','East of NH16'],['Gummidipoondi & SIPCOT','South, towards Chennai']];
+document.getElementById('near').innerHTML=NEAR.map(([a,b])=>`<li><div><b>${a}</b><span>${b}</span></div></li>`).join('');
+const GAL=[['still1.jpg','Township entrance'],['still2.jpg','Walkways and park'],['still3.jpg','Tree-lined streets'],['still4.jpg',"Pushkala's Hotel & Café"],['still5.jpg','Water supply to every plot'],['still6.jpg','Home-loan guidance']];
+const gal=document.getElementById('gal');
+gal.innerHTML=GAL.map(([s,c])=>`<figure><img src="${s}" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('');
+const step=d=>{const w=gal.firstElementChild.getBoundingClientRect().width+12;gal.scrollBy({left:d*w,behavior:'smooth'})};
+document.getElementById('gprev').onclick=()=>step(-1);document.getElementById('gnext').onclick=()=>step(1);
+gal.addEventListener('keydown',e=>{if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+
+// ---- nav & film ----
+const vid=document.getElementById('vid');
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;
+  const t=document.getElementById(b.dataset.go);t.scrollIntoView({behavior:'smooth',block:'start'});
+  if(b.dataset.go==='film'){try{const p=vid.play();if(p)p.catch(()=>{})}catch(err){}}});
+document.getElementById('mute').onclick=()=>{vid.muted=false;try{const p=vid.play();if(p)p.catch(()=>{})}catch(err){}};
+
+// ---- plots ----
+const svg=document.getElementById('map'),sheet=document.getElementById('sheet');
+const S=1.36,BASE={x:0,y:0,w:1000,h:760};
+const blocks=[[64,200],[224,368],[392,536],[560,696]];
+const segs=[[64,468,9],[532,836,7]];
+const plots=[];let n=0;
+const hash=s=>{let h=11;for(const c of String(s))h=(h*31+c.charCodeAt(0))%9973;return h};
+blocks.forEach(([y0,y1],bi)=>{const h=(y1-y0)/2;[0,1].forEach(r=>{
+  const y=y0+r*h,face=r?'South':'North',ave=(bi===1&&r===1)||(bi===2&&r===0);
+  for(const [x0,x1,cnt] of segs){const w=(x1-x0)/cnt;for(let i=0;i<cnt;i++){
+    n++;const id=String(n),ftW=Math.round(w/S),ftD=Math.round(h/S),sqft=ftW*ftD,sqyd=Math.round(sqft/9);
+    const corner=i===0||i===cnt-1,park=x1===836&&i===cnt-1;
+    let rate=9500;if(corner)rate*=1.08;if(ave)rate*=1.06;if(park)rate*=1.05;if(face==='North')rate*=1.03;
+    const k=hash(id+'pbt')%100;
+    plots.push({id,x:x0+i*w,y,w,h,ftW,ftD,sqft,sqyd,face,corner,park,ave,rate:Math.round(rate/50)*50,status:k<58?'available':k<78?'booked':'sold'});
+  }}
+})});
+const seed=plots.map(p=>({...p}));
+let st={};try{st=JSON.parse(localStorage.getItem('pbt.v1')||'{}')}catch(e){}
+st.leads=st.leads||[];st.ov=st.ov||{};
+for(const p of plots){const o=st.ov[p.id];if(o){if(o.status)p.status=o.status;if(o.rate)p.rate=o.rate}}
+const save=()=>{try{localStorage.setItem('pbt.v1',JSON.stringify(st))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr=x=>'₹'+Math.round(x).toLocaleString('en-IN');
+const money=x=>x>=1e7?'₹'+(x/1e7).toFixed(2)+' Cr':'₹'+(x/1e5).toFixed(2)+' L';
+const COL={available:'var(--av)',booked:'var(--bk)',sold:'var(--sd)'},LBL={available:'Available',booked:'Booked',sold:'Sold'};
+
+// site drawing
+const palms=[];for(let y=76;y<700;y+=26){if((y>200&&y<224)||(y>368&&y<392)||(y>536&&y<560))continue;palms.push(`<circle cx="501" cy="${y+2}" r="8" fill="var(--treeD)"/><circle cx="500" cy="${y}" r="7" fill="var(--tree)"/>`)}
+const parkTrees=[];for(const [cx,cy] of [[878,412],[940,420],[900,470],[880,520],[942,510],[910,430]])parkTrees.push(`<circle cx="${cx+2}" cy="${cy+3}" r="13" fill="var(--treeD)"/><circle cx="${cx}" cy="${cy}" r="12" fill="var(--tree)"/>`);
+const lights=[];for(let x=80;x<960;x+=40)lights.push(`<circle cx="${x}" cy="370" r="2" fill="#f7d77a"/><circle cx="${x}" cy="390" r="2" fill="#f7d77a"/>`);
+const dash=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#f3e9c6" stroke-width="1.4" stroke-dasharray="10 9" opacity=".8"/>`;
+const lab=(x,y,t,rot,size=10)=>`<text x="${x}" y="${y}"${rot?` transform="rotate(-90 ${x} ${y})"`:''} text-anchor="middle" dominant-baseline="central" font-size="${size}" fill="#f3e9c6" font-weight="600" paint-order="stroke" stroke="var(--road)" stroke-width="6">${t}</text>`;
+const amen=(x,y,t)=>`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="800" fill="var(--ink)" paint-order="stroke" stroke="var(--soil)" stroke-width="4">${t}</text>`;
+svg.innerHTML=`
+<defs><pattern id="rows" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><rect width="14" height="14" fill="var(--field)"/><line x1="0" y1="0" x2="0" y2="14" stroke="var(--soil)" stroke-width="3" opacity=".5"/></pattern></defs>
+<rect x="-2000" y="-2000" width="5000" height="5000" fill="url(#rows)"/>
+<rect x="0" y="-40" width="34" height="840" fill="var(--road)"/>${lab(17,560,'40 ft road',1,11)}
+<rect x="40" y="40" width="920" height="680" fill="var(--soil)" stroke="var(--ink)" stroke-width="2" stroke-dasharray="8 5"/>
+${[40,200,368,536,696].map(y=>`<rect x="40" y="${y}" width="920" height="24" fill="var(--road)"/>`).join('')}
+<rect x="40" y="40" width="24" height="680" fill="var(--road)"/><rect x="836" y="40" width="24" height="680" fill="var(--road)"/>
+<rect x="468" y="40" width="64" height="680" fill="var(--road)"/><rect x="490" y="64" width="20" height="632" rx="10" fill="var(--lawn)"/>${palms.join('')}
+${[52,212,548,708].map(y=>dash(64,y,468,y)+dash(532,y,836,y)).join('')}${dash(64,380,960,380)}
+${lab(250,380,'Main avenue',0,11)}${lab(690,380,'Main avenue',0,11)}${lab(479,300,'Palm boulevard',1,9)}
+${lights.join('')}
+<rect x="860" y="64" width="100" height="136" fill="var(--lawn)"/><rect x="872" y="82" width="76" height="100" rx="3" fill="light-dark(#c46a4a,#7a3d2a)" stroke="#fff" stroke-width="1.5"/><circle cx="910" cy="132" r="14" fill="none" stroke="#fff" stroke-width="1.5"/><line x1="872" y1="132" x2="948" y2="132" stroke="#fff" stroke-width="1.5"/>${amen(910,100,'Basketball')}
+<rect x="860" y="224" width="100" height="144" fill="light-dark(#efe7d3,#2b2a22)"/><rect x="872" y="240" width="76" height="112" rx="4" fill="light-dark(#f8f4ea,#3a3a30)" stroke="var(--goldInk)" stroke-width="2"/>${amen(910,286,'Hotel')}${amen(910,306,'&amp; Café')}
+<rect x="860" y="392" width="100" height="144" fill="var(--lawn)"/>${parkTrees.join('')}${amen(910,464,'Park')}
+<rect x="860" y="560" width="100" height="136" fill="var(--lawn)"/><circle cx="910" cy="628" r="34" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/>${amen(910,628,'Play area')}
+<rect x="34" y="366" width="8" height="28" fill="var(--gold)"/>
+<text x="20" y="740" font-size="11" font-weight="800" fill="var(--ink)">ENTRANCE from 40 ft road at Main avenue</text>
+<g id="plots">${plots.map(p=>`<g class="plot" data-id="${p.id}"><rect x="${(p.x+1).toFixed(1)}" y="${p.y+1}" width="${(p.w-2).toFixed(1)}" height="${p.h-2}" rx="1.5"/><text class="pn" x="${(p.x+p.w/2).toFixed(1)}" y="${p.y+p.h/2-5}">${p.id}</text><text class="dim" x="${(p.x+p.w/2).toFixed(1)}" y="${p.y+p.h/2+9}">${p.ftW}′×${p.ftD}′</text></g>`).join('')}</g>`;
+const els={};svg.querySelectorAll('.plot').forEach(g=>els[g.dataset.id]=g);
+
+// filters
+const f={status:new Set(['available','booked','sold']),facing:'',size:'',corner:false,park:false,ave:false,q:''};
+let sel=null,enq=false;
+const sizeOk=a=>!f.size||(f.size==='s'?a<180:f.size==='m'?a>=180&&a<190:a>=190);
+const match=p=>f.status.has(p.status)&&(!f.facing||p.face===f.facing)&&sizeOk(p.sqyd)&&(!f.corner||p.corner)&&(!f.park||p.park)&&(!f.ave||p.ave)&&(!f.q||p.id.startsWith(f.q));
+function render(){
+  let shown=0;
+  for(const p of plots){const m=match(p);if(m)shown++;els[p.id].setAttribute('class','plot '+p.status+(m?'':' off')+(sel===p.id?' sel':''))}
+  const c={available:0,booked:0,sold:0};let inv=0;for(const p of plots){c[p.status]++;if(p.status==='available')inv+=p.sqyd*p.rate}
+  document.getElementById('stats').innerHTML=['available','booked','sold'].map(s=>`<div style="--c:${COL[s]}"><b>${c[s]}</b>${LBL[s]}</div>`).join('');
+  document.getElementById('inv').innerHTML=`Unsold inventory value <b>${money(inv)}</b>`;
+  document.getElementById('count').textContent=`Showing ${shown} of ${plots.length} plots`;
+  renderSheet();renderLeads();
+}
+function renderSheet(){
+  const p=plots.find(x=>x.id===sel);if(!p){sheet.hidden=true;return}
+  const sales=document.getElementById('sales').checked;
+  const tags=[p.corner&&'Corner plot',p.park&&'Park side',p.ave&&'On main avenue',p.face+' facing'].filter(Boolean);
+  sheet.innerHTML=`<div class="sh-top"><h3>Plot ${esc(p.id)}</h3><span class="pill" style="--c:${COL[p.status]}">${LBL[p.status]}</span><button class="x" id="close" aria-label="Close">×</button></div>
+  <dl><dt>Size</dt><dd>${p.ftW}′ × ${p.ftD}′</dd><dt>Area</dt><dd>${p.sqyd} sq yd · ${p.sqft.toLocaleString('en-IN')} sq ft</dd>
+  <dt>Facing</dt><dd>${p.face}, road on its ${p.face.toLowerCase()} side</dd><dt>Rate</dt><dd>${inr(p.rate)} / sq yd</dd></dl>
+  <div class="note">Total price (sample)</div><p class="price">${money(p.sqyd*p.rate)}</p>
+  <div class="tags">${tags.map(t=>`<span>${t}</span>`).join('')}</div>
+  <div class="row">${p.status==='available'?`<button class="btn p" id="enq">Enquire</button>`:''}<button class="btn" id="share">Copy link</button><button class="btn" data-go="film">Watch film</button></div>
+  ${enq?`<form id="ef"><input id="en" required placeholder="Your name" autocomplete="name"><input id="ep" required placeholder="Phone number" inputmode="tel" autocomplete="tel" pattern="[0-9+ ]{10,15}"><button class="btn p">Send enquiry</button></form>`:''}
+  ${sales?`<div class="adm"><h4>Sales team: update plot</h4><div class="seg">${['available','booked','sold'].map(s=>`<button data-set="${s}" style="--c:${COL[s]}" aria-pressed="${p.status===s}">${LBL[s]}</button>`).join('')}</div>
+  <label class="note" style="display:block;margin-top:8px">Rate per sq yd (₹)<input id="rate" type="number" min="100" step="50" value="${p.rate}"></label></div>`:''}`;
+  sheet.hidden=false;
+}
+function renderLeads(){
+  const ul=document.getElementById('leads');
+  ul.innerHTML=st.leads.length?st.leads.slice().reverse().map(l=>`<li><span><b>${esc(l.name)}</b> · ${esc(l.phone)}<br><span class="note">${esc(new Date(l.t).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}))}</span></span><button data-pl="${esc(l.id)}">Plot ${esc(l.id)}</button></li>`).join(''):'<li class="note">No enquiries yet. Tap an available plot and press Enquire.</li>';
+}
+const toast=msg=>{const t=document.getElementById('toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3200)};
+function select(id,focus){
+  sel=plots.some(p=>p.id===id)?id:null;enq=false;
+  try{if(sel&&location.hash!=='#'+sel)location.replace('#'+sel);if(!sel&&location.hash)location.replace('#')}catch(e){}
+  if(sel&&focus)focusPlot(sel);
+  render();
+  if(sel)requestAnimationFrame(()=>{if(matchMedia('(max-width:860px)').matches){sheet.scrollIntoView({block:'nearest',behavior:'smooth'});return}
+    const a=els[sel].getBoundingClientRect(),b=sheet.getBoundingClientRect();
+    if(a.right>b.left-12&&a.bottom>b.top&&a.top<b.bottom)panBy(-(a.right-b.left+24),0)});
+}
+sheet.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.id==='close')select(null);
+  else if(t.id==='enq'){enq=true;renderSheet();document.getElementById('en')?.focus()}
+  else if(t.id==='share'){const link=location.href.split('#')[0]+'#'+sel;
+    try{navigator.clipboard.writeText(link).then(()=>toast('Link to plot '+sel+' copied'),()=>toast(link))}catch(err){toast(link)}}
+  else if(t.dataset.set){const p=plots.find(x=>x.id===sel);p.status=t.dataset.set;(st.ov[p.id]=st.ov[p.id]||{}).status=p.status;save();render();toast('Plot '+p.id+' marked '+LBL[p.status])}
+});
+sheet.addEventListener('submit',e=>{e.preventDefault();
+  const name=document.getElementById('en').value.trim(),phone=document.getElementById('ep').value.trim();if(!name||!phone)return;
+  st.leads.push({id:sel,name,phone,t:Date.now()});save();enq=false;render();toast('Thanks '+name+', your enquiry for plot '+sel+' is saved')});
+sheet.addEventListener('change',e=>{if(e.target.id!=='rate')return;const v=Math.max(100,Math.round(+e.target.value||0));const p=plots.find(x=>x.id===sel);p.rate=v;(st.ov[p.id]=st.ov[p.id]||{}).rate=v;save();render()});
+document.getElementById('fstatus').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const s=b.dataset.s;f.status.has(s)?f.status.delete(s):f.status.add(s);b.setAttribute('aria-pressed',f.status.has(s));render()});
+document.getElementById('ffacing').onchange=e=>{f.facing=e.target.value;render()};
+document.getElementById('fsize').onchange=e=>{f.size=e.target.value;render()};
+for(const k of ['corner','park','ave']){const b=document.getElementById('f'+k);b.onclick=()=>{f[k]=!f[k];b.setAttribute('aria-pressed',f[k]);render()}}
+const q=document.getElementById('q');
+q.oninput=()=>{f.q=q.value.trim();render()};
+q.onkeydown=e=>{if(e.key==='Enter'){const p=plots.find(x=>x.id===f.q)||plots.find(match);if(p)select(p.id,true)}};
+document.getElementById('clear').onclick=()=>{f.status=new Set(['available','booked','sold']);f.facing=f.size=f.q='';f.corner=f.park=f.ave=false;q.value='';
+  document.querySelectorAll('#fstatus .chip').forEach(b=>b.setAttribute('aria-pressed','true'));['ffacing','fsize'].forEach(i=>document.getElementById(i).value='');
+  ['fcorner','fpark','fave'].forEach(i=>document.getElementById(i).setAttribute('aria-pressed','false'));render()};
+let owner=false;try{owner=localStorage.getItem('rll.owner')==='1'}catch(e){}
+document.getElementById('salesrow').hidden=!owner;
+const salesEl=document.getElementById('sales');
+salesEl.onchange=()=>{document.getElementById('salesbox').hidden=!salesEl.checked;render()};
+document.getElementById('leads').addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(b){document.getElementById('plots').scrollIntoView({behavior:'smooth'});select(b.dataset.pl,true)}});
+document.getElementById('resetdemo').onclick=()=>{st={leads:[],ov:{}};save();plots.forEach((p,i)=>{p.status=seed[i].status;p.rate=seed[i].rate});render();toast('Sample data reset')};
+
+// pan & zoom
+let vb={...BASE};
+const setVB=()=>{svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);svg.classList.toggle('z',vb.w<560)};
+const toSvg=(cx,cy)=>{const m=svg.getScreenCTM();if(!m)return{x:vb.x+vb.w/2,y:vb.y+vb.h/2};const pt=new DOMPoint(cx,cy).matrixTransform(m.inverse());return{x:pt.x,y:pt.y}};
+function zoomAt(px,py,k){const nw=Math.min(BASE.w*1.3,Math.max(170,vb.w*k));k=nw/vb.w;vb={x:px-(px-vb.x)*k,y:py-(py-vb.y)*k,w:vb.w*k,h:vb.h*k};setVB()}
+function panBy(dx,dy){const r=svg.getBoundingClientRect(),u=Math.max(vb.w/r.width,vb.h/r.height);vb.x-=dx*u;vb.y-=dy*u;setVB()}
+function focusPlot(id){const p=plots.find(x=>x.id===id);const w=Math.min(vb.w,480);vb={x:p.x+p.w/2-w/2,y:p.y+p.h/2-w*0.76/2+30,w,h:w*0.76};setVB()}
+document.getElementById('zin').onclick=()=>zoomAt(vb.x+vb.w/2,vb.y+vb.h/2,0.7);
+document.getElementById('zout').onclick=()=>zoomAt(vb.x+vb.w/2,vb.y+vb.h/2,1/0.7);
+document.getElementById('zreset').onclick=()=>{vb={...BASE};setVB()};
+svg.addEventListener('wheel',e=>{e.preventDefault();const p=toSvg(e.clientX,e.clientY);zoomAt(p.x,p.y,Math.exp(e.deltaY*0.0015))},{passive:false});
+const ptrs=new Map();let down=null,moved=0,pinch=null;
+svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===1){down={id:e.target.closest('.plot')?.dataset.id||null};moved=0}else{down=null;pinch=null}svg.classList.add('drag')});
+svg.addEventListener('pointermove',e=>{const prev=ptrs.get(e.pointerId);if(!prev)return;const cur={x:e.clientX,y:e.clientY};ptrs.set(e.pointerId,cur);
+  if(ptrs.size===1){moved+=Math.abs(cur.x-prev.x)+Math.abs(cur.y-prev.y);if(moved>6)panBy(cur.x-prev.x,cur.y-prev.y)}
+  else if(ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y),mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+    if(pinch){panBy(mid.x-pinch.mid.x,mid.y-pinch.mid.y);const p=toSvg(mid.x,mid.y);zoomAt(p.x,p.y,pinch.d/d)}pinch={d,mid}}});
+const up=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
+  if(ptrs.size===0){svg.classList.remove('drag');if(down&&moved<=6)select(down.id);down=null}};
+svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sel)select(null)});
+window.addEventListener('hashchange',()=>{const id=decodeURIComponent(location.hash.slice(1));if(id!==(sel||''))select(id||null,true)});
+
+setVB();
+const start=decodeURIComponent(location.hash.slice(1));
+if(start&&plots.some(p=>p.id===start)){sel=start;focusPlot(start)}
+render();
+}
+</script>
+</body>
+</html>

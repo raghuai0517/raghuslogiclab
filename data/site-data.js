@@ -34,6 +34,14 @@ window.RLL_DATA = {
   ],
   "updates": [
     {
+      "id": "u-app-balaji-township",
+      "date": "2026-12-12",
+      "type": "feature",
+      "title": "New app: Pushkala's Balaji Township plot viewer",
+      "body": "A real-estate web app for Pushkala's Balaji Township at Tada, next to Sri City: the project film up top, then a tappable layout of 128 plots with size, facing, price and availability, filters, enquiry, a gallery and a location map. Find it under Apps.",
+      "project": "raghuslogiclab-main"
+    },
+    {
       "id": "u-appsc-g2-sample-polity",
       "date": "2026-12-11",
       "type": "feature",
@@ -593,6 +601,20 @@ window.RLL_DATA = {
     }
   ],
   "apps": [
+    {
+      "id": "a-balaji-township",
+      "slug": "balaji-township",
+      "name": "Pushkala's Balaji Township — Plot Viewer",
+      "image": "apps/balaji-township/thumbnail.jpg",
+      "tagline": "Watch the project film and pick your plot on a live, tappable township layout — Tada, next to Sri City.",
+      "description": "Real-estate web app for a plotted township beside Tada Junction on NH16. The 3-minute project film plays at the top; below it, 128 plots on an interactive layout: zoom and tap any plot for size, area in sq yd, facing, rate and availability, search by plot number, filter by status, facing, size, corner, park side and main avenue, and send an enquiry. Gallery of scenes from the film and a location map with nearby industrial hubs.",
+      "category": "Real Estate",
+      "icon": "🪷",
+      "url": "apps/balaji-township/",
+      "color": "#d2a94f",
+      "visibility": "public",
+      "added": "2026-12-12"
+    },
     {
       "id": "a-sunshine-homes",
       "slug": "sunshine-homes",
