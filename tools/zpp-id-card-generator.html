@@ -124,74 +124,90 @@ input.warn{border-color:#d08a2a;background:#fff8ec}
 .cm{position:absolute;background:#444;z-index:0}
 
 /* ============ ID CARD ============ */
-.idc{position:relative;overflow:hidden;background:var(--bgo);font-family:'Noto Sans Telugu','Noto Sans',sans-serif;color:#141414;line-height:1.3;-webkit-print-color-adjust:exact;print-color-adjust:exact;text-align:left}
+.idc{position:relative;overflow:hidden;background:var(--bg);font-family:'Noto Sans Telugu','Noto Sans',sans-serif;color:#1a1a1a;line-height:1.3;-webkit-print-color-adjust:exact;print-color-adjust:exact;text-align:left}
 .idc *{box-sizing:border-box}
-.idc .fr{position:absolute;inset:1.5em;border:1em solid var(--gd2);border-radius:4.6em;overflow:hidden;display:flex;flex-direction:column;background:var(--bg)}
-.idc .fr>*{position:relative;z-index:1}
-.idc .fr>.wm{position:absolute;z-index:0;left:50%;width:48.8em;height:48.8em;margin-left:-24.4em;top:77.2em;opacity:.075;border-radius:50%}
-.idc .fr>.emb{position:absolute;z-index:4;left:50%;top:3em;width:20em;height:20em;margin-left:-10em;border-radius:50%;background:#fff;box-shadow:0 .25em .9em rgba(0,0,0,.28)}
-.idc .emb img,.idc .wm img{width:100%;height:100%;display:block;border-radius:50%;object-fit:contain}
-.idc .top{flex:none;height:7.8em}
-.idc .slot{position:absolute;top:1.1em;left:50%;margin-left:-7.3em;width:14.6em;height:2.9em;border:.28em solid #bdbdbd;border-radius:1.6em;background:#fff}
-.idc .hdr{flex:none;height:36.8em;background:linear-gradient(180deg,var(--g1),var(--g2));border-top:1em solid var(--gd);border-bottom:1em solid var(--gd);padding:.7em 0}
-.idc .hdr-in{height:100%;border-top:.45em solid var(--gdl);border-bottom:.45em solid var(--gdl);padding:13.6em 3em 0;text-align:center}
+.idc svg{display:block;overflow:visible}
 .idc .fit{display:block;white-space:nowrap;width:100%}
 .idc .fit>span{white-space:nowrap}
 .idc .fit.wrap{white-space:normal;line-height:1.12}
 .idc .fit.wrap>span{white-space:normal}
-.idc .h1{color:var(--gdt);font-family:'Ramabhadra','Noto Sans Telugu',sans-serif;line-height:1.32}
-.idc .h2{color:var(--gdt);font-weight:700;line-height:1.4;margin-top:calc(var(--u)*.35)}
-.idc .h3{color:#fff;font-weight:800;line-height:1.4;margin-top:calc(var(--u)*.9)}
-.idc .ev{flex:none;height:13.3em;margin:2.6em 2.6em 0 2.8em;background:#fffefa;border:.22em solid var(--gd);border-radius:2em;text-align:center;display:flex;flex-direction:column;justify-content:center;padding:0 2em}
-.idc .e1{color:var(--g1);font-weight:800;line-height:1.4}
-.idc .e2{color:var(--mr);font-family:'Ramabhadra','Noto Sans Telugu',sans-serif;line-height:1.25}
-.idc .e3{color:#333;font-family:'Noto Sans','Noto Sans Telugu',sans-serif;font-weight:700;letter-spacing:.06em;line-height:1.5}
-.idc .tabw{flex:none;height:5.6em;margin-top:3.1em;display:flex;justify-content:center}
-.idc .tab{width:27.5em;height:100%;border-radius:1.5em 1.5em 0 0;background:linear-gradient(180deg,var(--gdl),var(--gd));display:flex;align-items:center;justify-content:center;padding:0 1.5em;text-align:center}
-.idc .tab .fit{color:var(--g2);font-weight:800}
-.idc .ttl{flex:none;width:53em;max-width:90%;height:8.2em;margin:0 auto;background:var(--g2);border:.42em solid var(--gd);box-shadow:0 .3em .5em rgba(0,0,0,.22);display:flex;align-items:center;padding:0 2em;text-align:center}
-.idc .ttl .fit{color:var(--gdt2);font-weight:800;line-height:1.3}
-.idc .flds{flex:none;height:44.4em;margin:0 3.75em 0 4em;position:relative}
-.idc .ftop{display:flex;height:33.3em}
-.idc .rows{flex:1;min-width:0}
-.idc .row{height:5.55em;display:flex;align-items:flex-end}
-.idc .lbl{width:29.6em;flex:none;padding-bottom:.85em}
-.idc .lbl .fit{font-weight:700;color:#121212}
-.idc .col{width:2.4em;flex:none;padding-bottom:.85em;font-weight:700;color:#121212}
-.idc .col span{font-size:3em;line-height:1.3}
-.idc .val{flex:1;min-width:0;padding:0 0 .85em 1.3em;border-bottom:.24em dotted #4d4d4d}
-.idc.nodots .val,.idc .val.nl{border-bottom-color:transparent}
-.idc .val .fit{font-weight:700;color:#0f0f0f}
-.idc .photo{width:22.3em;height:27.8em;flex:none;margin:1.6em 0 0 2em;border:.26em dashed #7b7b7b;border-radius:1.4em;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;background:#fffefb}
-.idc .photo.has{border:.35em solid var(--gd);background:#fff}
-.idc .photo img{width:100%;height:100%;display:block}
-.idc .pt1{font-size:2.45em;font-weight:800;line-height:1.5}
-.idc .pt3{font-size:1.85em;font-weight:600;line-height:1.5;margin-top:.3em;color:#222}
-.idc .fbot.hasqr{margin-right:13.2em}
-.idc .qr{position:absolute;right:0;bottom:.2em;width:11.4em;height:11.4em;background:#fff;padding:.6em;border:.2em solid var(--gd)}
+.idc .fr{position:absolute;left:4.3em;right:4.3em;top:4.4em;bottom:2.8em;border:.55em solid var(--gf);border-radius:4.2em;overflow:hidden;display:flex;flex-direction:column;background:var(--bg)}
+.idc .fr>*{position:relative;z-index:1}
+.idc .fr>.ros,.idc .fr>.wm{position:absolute;z-index:0}
+.idc .ros{width:46em;height:46em;opacity:.3}
+.idc .ros img,.idc .wm img,.idc .emb img{width:100%;height:100%;display:block}
+.idc .fr>.wm{left:50%;top:60.6em;width:46em;height:46em;margin-left:-23em;opacity:.13;border-radius:50%}
+.idc .fr>.emb{position:absolute;z-index:6;left:50%;top:6.7em;width:14.1em;height:14.1em;margin-left:-7.05em;border-radius:50%;background:#fff;box-shadow:0 .2em .8em rgba(0,0,0,.3)}
+.idc .emb img{border-radius:50%}
+.idc .fr>.top{flex:none;height:11.6em}
+.idc .slot{position:absolute;top:2em;left:50%;width:12.9em;height:3em;margin-left:-6.45em;border:.25em solid #c6c6c6;border-radius:1.6em;background:#fff}
+.idc .fr>.hdr{flex:none;height:38.6em;z-index:3;background:linear-gradient(180deg,var(--hl),var(--hb) 50%,var(--hd))}
+.idc .band{position:absolute;left:0;right:0;background-color:var(--bd);background-repeat:repeat-x;background-position:center center;background-size:auto 100%}
+.idc .band.t{top:0;height:5.1em;border-top:.75em solid var(--gd);border-bottom:.45em solid var(--gd)}
+.idc .band.b{bottom:0;height:5.6em;border-top:.45em solid var(--gd);border-bottom:.85em solid var(--gd)}
+.idc .htx{position:absolute;left:2.2em;right:2.2em;text-align:center}
+.idc .hl1,.idc .hl2{color:var(--gt);font-family:'Ramabhadra','Noto Sans Telugu',sans-serif;line-height:1.3}
+.idc .hl3{color:#fff8e6;font-family:'Ramabhadra','Noto Sans Telugu',sans-serif;line-height:1.35}
+.idc .tline{position:absolute;top:30.1em;height:.3em;width:15.6em;left:50%}
+.idc .tline.l{margin-left:-28.5em;background:linear-gradient(90deg,rgba(0,0,0,0),var(--gd))}
+.idc .tline.r{margin-left:12.9em;background:linear-gradient(90deg,var(--gd),rgba(0,0,0,0))}
+.idc .tab{position:absolute;top:28.1em;left:50%;width:25.8em;height:4.95em;margin-left:-12.9em}
+.idc .tab>svg,.idc .ttl>svg,.idc .pill>svg{position:absolute;left:0;top:0;width:100%;height:100%}
+.idc .tab .tx{position:absolute;left:2.6em;right:2.6em;top:0;bottom:0;display:flex;align-items:center}
+.idc .tab .fit{color:#3a2706;font-weight:800;text-align:center}
+.idc .ttl{position:absolute;top:33.4em;left:50%;height:7.7em;z-index:4}
+.idc .ttl.hex{width:36.4em;margin-left:-18.2em}
+.idc .ttl.rib{width:46em;height:10em;margin-left:-23em}
+.idc .ttl .tx{position:absolute;top:0;height:7.7em;display:flex;align-items:center}
+.idc .ttl.hex .tx{left:3.6em;right:3.6em}
+.idc .ttl.rib .tx{left:6.6em;right:6.6em}
+.idc .ttl .fit{color:var(--gt2);font-weight:800;text-align:center;line-height:1.3}
+.idc .fr>.body{flex:1;min-height:0;display:flex;flex-direction:column}
+.idc .pbox{flex:none;align-self:center;margin-top:5.4em;width:23.5em;height:29.3em;border:.22em dashed #8d8d8d;border-radius:1em;background:rgba(255,255,255,.5);position:relative}
+.idc .pbox.has{border:.25em solid var(--gf);background:#fff}
+.idc .pimg{position:absolute;top:.9em;left:50%;width:16.8em;height:20.9em;margin-left:-8.4em}
+.idc .pimg img{width:100%;height:100%;display:block}
+.idc .pph{position:absolute;top:2em;left:0;right:0;text-align:center;color:#1f1f1f}
+.idc .cam{width:7.6em;height:6.2em;margin:0 auto 1.5em}
+.idc .pt1{font-size:2.3em;font-weight:800;line-height:1.45}
+.idc .pt3{font-size:1.75em;font-weight:700;line-height:1.5}
+.idc .psig{position:absolute;left:2.6em;right:2.6em;top:21.95em;height:3.3em;display:flex;justify-content:center;align-items:flex-end}
+.idc .psig img{max-width:100%;max-height:100%;display:block}
+.idc .pline{position:absolute;left:2.8em;right:2.8em;top:25.35em;border-top:.16em solid #7a7a7a}
+.idc .plab{position:absolute;left:1em;right:1em;top:25.6em;text-align:center}
+.idc .plab .fit{font-weight:800;color:#1c1c1c}
+.idc .qr{position:absolute;left:50%;margin-left:15.2em;top:15em;width:13em;height:13em;background:#fff;padding:.6em;border:.2em solid var(--gf)}
 .idc .qr img{width:100%;height:100%;display:block;image-rendering:pixelated}
-.idc .ctrl{flex:none;height:5em;display:flex;align-items:center;padding:0 3em;text-align:center}
-.idc .ctrl .fit{color:var(--g1);font-weight:800}
-.idc .spc{flex:1;min-height:2em}
-.idc .sigs{flex:none;height:0;margin:0 3.75em 1.9em 4em;display:flex;justify-content:space-between}
-.idc .sigs>div{border-top:.22em dotted #333;position:relative}
-.idc .sigs .sl{width:31.7em}
-.idc .sigs .sr{width:39.1em}
-.idc .isig{position:absolute;left:0;right:0;bottom:.4em;height:6.6em;display:flex;justify-content:center;align-items:flex-end}
+.idc .rows{flex:none;margin:2.4em 7.8em 0 7.5em}
+.idc .row{display:flex;align-items:flex-end}
+.idc .lbl{width:26em;flex:none;padding:0 .7em .55em 0}
+.idc .lbl .fit{font-weight:800;color:#141414}
+.idc .col{width:2em;flex:none;padding-bottom:.55em;font-weight:800;color:#141414}
+.idc .col span{font-size:2.85em;line-height:1.3}
+.idc .val{flex:1;min-width:0;padding:0 0 .55em .3em;border-bottom:.2em dotted #555}
+.idc.nodots .val,.idc .val.nl{border-bottom-color:transparent}
+.idc .val .fit{font-weight:800;color:#111}
+.idc .uline{display:inline-block;width:5.3em;border-bottom:.07em solid #222;height:.9em}
+.idc .spc{flex:1;min-height:1.5em}
+.idc .osig{flex:none;align-self:flex-end;width:22em;margin:0 11.4em 1.4em 0;border-top:.2em dotted #555;position:relative;height:0}
+.idc.nosig .osig,.idc.nosig .pline{border-top-color:transparent}
+.idc .isig{position:absolute;left:0;right:0;bottom:.4em;height:6.3em;display:flex;justify-content:center;align-items:flex-end}
 .idc .isig img{max-height:100%;max-width:100%;display:block}
-.idc.nosig .sigs>div{border-top-color:transparent}
-.idc .ftr{flex:none;height:9.7em;background:var(--g2);border-top:.8em solid var(--gd);display:flex;justify-content:space-between;align-items:flex-start}
-.idc .pill{width:25.5em;height:5.4em;flex:none;border-radius:0 2.7em 2.7em 0;background:linear-gradient(90deg,var(--gdl),var(--gd));display:flex;align-items:center;padding:0 2em 0 4em}
-.idc .pill .fit{color:var(--g2);font-weight:800}
-.idc .iss{flex:1;min-width:0;text-align:right;padding:.55em 4em 0 3em}
-.idc .i1{color:var(--gdt);font-weight:800;line-height:1.35}
-.idc .i2{color:#fff;font-weight:700;line-height:1.45}
+.idc .fr>.ftr{flex:none;height:11.6em;background:linear-gradient(180deg,var(--fl),var(--fb));border-top:.85em solid var(--gd);border-bottom:.45em solid var(--gd)}
+.idc .pill{position:absolute;left:0;top:0;width:33.6em;height:4.75em}
+.idc .pill .tx{position:absolute;left:7.5em;right:5em;top:0;bottom:0;display:flex;align-items:center}
+.idc .pill .fit{color:#3a2706;font-weight:800}
+.idc .iss{position:absolute;right:4.5em;top:0;bottom:.2em;width:50em;display:flex;flex-direction:column;justify-content:center;text-align:right}
+.idc .iss .fit{color:#fff}
+.idc .i1{font-weight:700;line-height:1.4}
+.idc .i2{font-weight:800;line-height:1.4}
+.idc .i3{font-weight:700;font-family:'Noto Sans','Noto Sans Telugu',sans-serif;line-height:1.35}
 </style>
 </head>
 <body>
 <header class="topbar">
   <nav class="rll-bar" aria-label="Site"><a href="../index.html"><span class="rll-mark">RL</span>RaghusLogicLab</a><span aria-hidden="true">/</span><a href="../index.html#elections">Local body elections</a></nav>
-  <h1>ID Card Generator <small>· ZPP Tirupati · 4 card types</small></h1>
+  <h1>ID Card Generator <small>· MPTC · Sarpanch · ZPTC · MPP</small></h1>
   <span class="sp"></span>
   <button class="btn" id="bPreviewLayout">🗂 Preview print layout</button>
   <button class="btn gold" id="bPng">⬇ PNG (this card)</button>
@@ -210,14 +226,15 @@ input.warn{border-color:#d08a2a;background:#fff8ec}
     <div class="sec">
       <h2><span id="formTitle">2 · Member details</span><span class="sp"></span><button class="btn sm" id="bNew">＋ New</button></h2>
       <label class="f"><span id="lName">Name / పేరు</span><input type="text" id="fName" autocomplete="off"></label>
+      <label class="f"><span id="lFather">Father / Husband name</span><input type="text" id="fFather" autocomplete="off"></label>
       <label class="f"><span id="lPlace">Constituency</span><input type="text" id="fPlace" autocomplete="off"></label>
       <div class="row2">
-        <label class="f"><span>Mandal / మండలం</span><input type="text" id="fMandal" autocomplete="off"></label>
+        <label class="f"><span id="lMandal">Mandal / మండలం</span><input type="text" id="fMandal" autocomplete="off"></label>
         <label class="f"><span>District / జిల్లా</span><input type="text" id="fDistrict" autocomplete="off"></label>
       </div>
       <div class="row2">
-        <label class="f"><span>Mobile number</span><input type="tel" id="fMobile" inputmode="numeric" maxlength="14" autocomplete="off"></label>
-        <label class="f"><span>Bus number</span><input type="text" id="fBus" autocomplete="off"></label>
+        <label class="f"><span>Mobile number <small>(optional)</small></span><input type="tel" id="fMobile" inputmode="numeric" maxlength="14" autocomplete="off"></label>
+        <label class="f"><span>Bus number <small>(optional)</small></span><input type="text" id="fBus" autocomplete="off"></label>
       </div>
       <div class="row2">
         <label class="f"><span>Serial no. <small id="nextHint"></small></span><input type="number" id="fSerial" min="1" placeholder="auto"></label>
@@ -276,7 +293,7 @@ input.warn{border-color:#d08a2a;background:#fff8ec}
         <button class="btn sm" id="bRestore">Restore backup</button>
       </div>
       <input type="file" id="fileBulkSig" accept="image/*" multiple hidden>
-      <p class="hint">Bulk photos / signatures: name each image file with the member's <b>mobile number</b>, <b>serial no.</b> (for the selected card type) or full ID like <b>ZPP-TPT-MPTC-001.jpg</b>.</p>
+      <p class="hint">Bulk photos / signatures: name each image file with the member's <b>mobile number</b>, <b>serial no.</b> (for the selected card type) or full ID like <b>AP-PR-MPTC-001.jpg</b>.</p>
       <input type="file" id="fileImport" accept=".csv,.xlsx,.xls,.txt" hidden>
       <input type="file" id="fileBulk" accept="image/*" multiple hidden>
       <input type="file" id="fileRestore" accept=".json" hidden>
@@ -339,6 +356,9 @@ input.warn{border-color:#d08a2a;background:#fff8ec}
       <summary>Display options</summary>
       <label class="chk"><input type="checkbox" data-k="dotted"> Dotted lines under fields</label>
       <label class="chk"><input type="checkbox" data-k="watermark"> Emblem watermark in background</label>
+      <label class="chk"><input type="checkbox" data-k="guilloche"> Fine-line security pattern</label>
+      <label class="chk"><input type="checkbox" data-k="showMobile"> Show mobile number row</label>
+      <label class="chk"><input type="checkbox" data-k="showBus"> Show bus number row</label>
       <label class="chk"><input type="checkbox" data-k="slot"> Lanyard slot at top</label>
       <label class="chk"><input type="checkbox" data-k="sigLines"> Signature lines</label>
       <label class="chk"><input type="checkbox" data-k="qr"> QR code with member details</label>
@@ -354,9 +374,11 @@ input.warn{border-color:#d08a2a;background:#fff8ec}
     <details class="sec">
       <summary>Colours &amp; images</summary>
       <div class="row2">
-        <label class="f"><span>Green</span><input type="color" data-k="cG" style="width:100%;height:34px"></label>
+        <label class="f"><span>MPTC card</span><input type="color" data-k="types.mptc.color" style="width:100%;height:34px"></label>
+        <label class="f"><span>Sarpanch card</span><input type="color" data-k="types.sar.color" style="width:100%;height:34px"></label>
+        <label class="f"><span>ZPTC card</span><input type="color" data-k="types.zptc.color" style="width:100%;height:34px"></label>
+        <label class="f"><span>MPP card</span><input type="color" data-k="types.mpp.color" style="width:100%;height:34px"></label>
         <label class="f"><span>Gold</span><input type="color" data-k="cGold" style="width:100%;height:34px"></label>
-        <label class="f"><span>Event title colour</span><input type="color" data-k="cMr" style="width:100%;height:34px"></label>
         <label class="f"><span>Background</span><input type="color" data-k="cBg" style="width:100%;height:34px"></label>
       </div>
       <div class="btns" style="margin-bottom:8px"><button class="btn sm" id="bColReset">Reset colours</button></div>
@@ -368,45 +390,41 @@ input.warn{border-color:#d08a2a;background:#fff8ec}
         <button class="btn sm" id="bSig">Default officer signature / seal</button>
         <button class="btn sm danger" id="bSigX">Remove</button>
       </div>
-      <p class="hint">The default officer signature/seal is printed above the right-hand line on every card (all 4 types) unless a member has their own officer signature. Member signatures go above the left-hand line.</p>
+      <p class="hint">The default officer signature/seal is printed above the right-hand line on every card (all 4 types) unless a member has their own officer signature. Member signatures go inside the photo box, above “సభ్యుని సంతకం”.</p>
       <input type="file" id="fileLogo" accept="image/*" hidden>
       <input type="file" id="fileSig" accept="image/*" hidden>
     </details>
 
     <details class="sec">
-      <summary>Card text (event, header, footer)</summary>
+      <summary>Card text (header, term, footer)</summary>
       <label class="f"><span>Header line 1</span><input type="text" data-k="h1"></label>
       <label class="f"><span>Header line 2</span><input type="text" data-k="h2"></label>
-      <label class="f"><span>Header line 3</span><input type="text" data-k="h3"></label>
-      <label class="f"><span>Event line 1</span><input type="text" data-k="e1"></label>
-      <label class="f"><span>Event line 2 (programme name)</span><input type="text" data-k="e2"></label>
       <div class="row2">
-        <label class="f"><span>Venue</span><input type="text" data-k="venue"></label>
-        <label class="f"><span>Date</span><input type="text" data-k="date"></label>
+        <label class="f"><span>Tab label</span><input type="text" data-k="tag"></label>
+        <label class="f"><span>Term (పదవీ కాలం)</span><input type="text" data-k="term"></label>
+        <label class="f"><span>Photo box signature text</span><input type="text" data-k="sigInBox"></label>
+        <label class="f"><span>Footer left text</span><input type="text" data-k="sigL"></label>
       </div>
-      <label class="f"><span>Tab label</span><input type="text" data-k="tag"></label>
-      <label class="f"><span>Control room line</span><input type="text" data-k="ctrl"></label>
-      <label class="f"><span>Footer left (member signature)</span><input type="text" data-k="sigL"></label>
-      <label class="f"><span>Issuing officer line 1</span><input type="text" data-k="iss1"></label>
-      <label class="f"><span>Issuing officer line 2</span><input type="text" data-k="iss2"></label>
       <label class="f"><span>Default district</span><input type="text" data-k="district"></label>
       <div class="row3">
         <label class="f"><span>Photo text 1</span><input type="text" data-k="photo1"></label>
         <label class="f"><span>Photo text 2</span><input type="text" data-k="photo2"></label>
         <label class="f"><span>Photo text 3</span><input type="text" data-k="photo3"></label>
       </div>
+      <p class="hint">Office line (header line 3) and issuing officer lines are set for each card type under “Field labels &amp; card types”.</p>
     </details>
 
     <details class="sec">
       <summary>Field labels &amp; card types</summary>
       <div class="row2">
-        <label class="f"><span>Name label</span><input type="text" data-k="labels.name"></label>
         <label class="f"><span>Designation label</span><input type="text" data-k="labels.desig"></label>
-        <label class="f"><span>Mandal label</span><input type="text" data-k="labels.mandal"></label>
+        <label class="f"><span>Name label</span><input type="text" data-k="labels.name"></label>
+        <label class="f"><span>Father/Husband label</span><input type="text" data-k="labels.father"></label>
         <label class="f"><span>District label</span><input type="text" data-k="labels.district"></label>
+        <label class="f"><span>Term label</span><input type="text" data-k="labels.term"></label>
+        <label class="f"><span>ID label</span><input type="text" data-k="labels.id"></label>
         <label class="f"><span>Mobile label</span><input type="text" data-k="labels.mobile"></label>
         <label class="f"><span>Bus label</span><input type="text" data-k="labels.bus"></label>
-        <label class="f"><span>ID label</span><input type="text" data-k="labels.id"></label>
       </div>
       <div id="typeEditors"></div>
     </details>
@@ -432,29 +450,25 @@ const EMBLEM='data:image/webp;base64,UklGRvB8AABXRUJQVlA4WAoAAAAQAAAAZwEAZwEAQUx
 const PX_PER_MM=96/25.4;
 const TYPE_KEYS=['mptc','sar','zptc','mpp'];
 const DEFAULTS={
+  v:2,
   h1:'ఆంధ్రప్రదేశ్ ప్రభుత్వము',
   h2:'పంచాయతీ రాజ్ మరియు గ్రామీణాభివృద్ధి శాఖ',
-  h3:'జిల్లా ప్రజా పరిషత్, తిరుపతి',
-  e1:'గౌరవ ముఖ్యమంత్రి మరియు గౌరవ ఉప ముఖ్యమంత్రి గార్లతో',
-  e2:'ప్రజాప్రతినిధుల అవగాహన కార్యక్రమం',
-  venue:'AMARAVATHI', date:'14.12.2026',
   tag:'గుర్తింపు కార్డు',
-  ctrl:'జిల్లా కంట్రోల్ రూమ్ : 96405 05063 / 94917 76796',
-  sigL:'సభ్యుని సంతకం',
-  iss1:'జారీ చేయు అధికారి : MPDO',
-  iss2:'మండల పరిషత్ అభివృద్ధి అధికారి',
+  term:'2026 - 2031',
+  sigInBox:'సభ్యుని సంతకం', sigL:'సభ్యుని సంతకం',
   district:'తిరుపతి',
   photo1:'ఇక్కడ ఫోటో', photo2:'అతికించవలెను', photo3:'పాస్‌పోర్ట్ సైజు ఫోటో',
-  labels:{name:'పేరు',desig:'హోదా',mandal:'మండలం',district:'జిల్లా',mobile:'మొబైల్ నంబర్',bus:'బస్సు నంబర్',id:'గుర్తింపు సంఖ్య'},
+  labels:{desig:'హోదా',name:'పేరు',father:'తండ్రి / భర్త పేరు',district:'జిల్లా',term:'పదవీ కాలం',id:'గుర్తింపు సంఖ్య',mobile:'మొబైల్ నంబర్',bus:'బస్సు నంబర్'},
   types:{
-    mptc:{title:'MPTC సభ్యులు',desig:'MPTC సభ్యులు',place:'MPTC నియోజకవర్గం',code:'MPTC',en:'MPTC Members'},
-    sar:{title:'సర్పంచ్',desig:'సర్పంచ్',place:'గ్రామ పంచాయతీ',code:'SAR',en:'Sarpanch'},
-    zptc:{title:'ZPTC సభ్యులు',desig:'ZPTC సభ్యులు',place:'ZPTC నియోజకవర్గం',code:'ZPTC',en:'ZPTC Members'},
-    mpp:{title:'మండల పరిషత్ అధ్యక్షులు',desig:'MPP అధ్యక్షులు',place:'MPTC నియోజకవర్గం',code:'MPP',en:'MPP Presidents'}
+    mptc:{title:'MPTC సభ్యులు',desig:'MPTC సభ్యులు',place:'MPTC నియోజకవర్గం',unit:'మండలం',office:'మండల ప్రజా పరిషత్ కార్యాలయము',iss1:'జారీ చేయు అధికారి: MPDO',iss2:'మండల పరిషత్ అభివృద్ధి అధికారి',iss3:'',code:'MPTC',color:'#0c4029',shape:'rib',en:'MPTC Members'},
+    sar:{title:'సర్పంచ్',desig:'సర్పంచ్',place:'గ్రామ పంచాయతీ',unit:'మండలం',office:'మండల ప్రజా పరిషత్ కార్యాలయము',iss1:'జారీ చేయు అధికారి: MPDO',iss2:'మండల పరిషత్ అభివృద్ధి అధికారి',iss3:'',code:'SRP',color:'#14375f',shape:'hex',en:'Sarpanch'},
+    zptc:{title:'ZPTC సభ్యులు',desig:'ZPTC సభ్యులు',place:'ZPTC నియోజకవర్గం',unit:'డివిజన్',office:'డివిజనల్ డెవలప్‌మెంట్ అధికారి కార్యాలయము',iss1:'జారీ చేయు అధికారి:',iss2:'డివిజనల్ డెవలప్‌మెంట్ అధికారి',iss3:'(Divisional Development Officer - DDO)',code:'ZPTC',color:'#67151b',shape:'hex',en:'ZPTC Members'},
+    mpp:{title:'మండల పరిషత్ అధ్యక్షులు',desig:'MPP అధ్యక్షులు',place:'MPTC నియోజకవర్గం',unit:'మండలం',office:'మండల ప్రజా పరిషత్ కార్యాలయము',iss1:'జారీ చేయు అధికారి: MPDO',iss2:'మండల పరిషత్ అభివృద్ధి అధికారి',iss3:'',code:'MPP',color:'#4b1f63',shape:'rib',en:'MPP Presidents'}
   },
-  idPrefix:'ZPP-TPT', pad:3, autoId:true,
-  dotted:true, watermark:true, slot:true, sigLines:true, qr:false, valScale:1,
-  cG:'#0a492a', cGold:'#d4ad44', cMr:'#8b1c1c', cBg:'#fbf7eb',
+  idPrefix:'AP/PR', pad:3, autoId:true,
+  showMobile:false, showBus:false,
+  dotted:true, watermark:true, guilloche:true, slot:true, sigLines:true, qr:false, valScale:1,
+  cGold:'#c99f4c', cBg:'#fcf8ec',
   logo:null, issSig:null,
   size:'6x4', cw:100, ch:150, cunit:'mm',
   layout:'tile', paper:'A4', orient:'auto', margin:6, gap:3, cut:true,
@@ -542,46 +556,65 @@ function fontsReady(){return(document.fonts&&document.fonts.ready)?Promise.race(
 
 /* ---------- card rendering ---------- */
 function fit(fs,text,cls=''){return`<div class="fit ${cls}" data-fs="${fs}" style="font-size:${fs}em"><span>${esc(text)}</span></div>`;}
+function fitH(fs,html,cls=''){return`<div class="fit ${cls}" data-fs="${fs}" style="font-size:${fs}em"><span>${html}</span></div>`;}
+const SVGC={};
+function svgCss(svg){return'url(data:image/svg+xml,'+encodeURIComponent(svg).replace(/\(/g,'%28').replace(/\)/g,'%29').replace(/'/g,'%27')+')';}
+function bandBg(g){const k='b'+g;if(SVGC[k])return SVGC[k];
+  return SVGC[k]=svgCss(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20" width="40" height="20"><g fill="none" stroke="${g}" stroke-width="1.35" stroke-linecap="round"><path d="M0 10C5 3 15 3 20 10S35 17 40 10"/><path d="M10 5.4c-2.7-.6-4.1 2.3-2 3.5 1.6.8 2.9-.9 1.7-2"/><path d="M30 14.6c2.7.6 4.1-2.3 2-3.5-1.6-.8-2.9.9-1.7 2"/><path d="M3.8 13.4c1.6 2 4 2.5 6 1.4M36.2 6.6c-1.6-2-4-2.5-6-1.4"/></g><g fill="${g}"><circle cx="20" cy="10" r="1.4"/><circle cx="0" cy="10" r="1"/><circle cx="40" cy="10" r="1"/><circle cx="15.2" cy="15.4" r=".75"/><circle cx="24.8" cy="4.6" r=".75"/></g></svg>`);}
+function rosSrc(g){const k='r'+g;if(SVGC[k])return SVGC[k];
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100"><g fill="none" stroke="${g}" stroke-width=".22">`;
+  for(let i=0;i<36;i++)s+=`<ellipse rx="47" ry="16" transform="rotate(${i*5})"/>`;
+  for(let r=10;r<=46;r+=9)s+=`<circle r="${r}" stroke-dasharray=".7 1.3"/>`;
+  return SVGC[k]='data:image/svg+xml,'+encodeURIComponent(s+'</g></svg>');}
+const CAM='<svg class="cam" viewBox="0 0 64 52"><g fill="none" stroke="#707070" stroke-width="3.4" stroke-linejoin="round"><path d="M7 14h11l5-8h18l5 8h11a4 4 0 0 1 4 4v26a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V18a4 4 0 0 1 4-4z"/><circle cx="32" cy="30" r="10"/></g><circle cx="52" cy="21" r="2.2" fill="#707070"/></svg>';
 function cardHTML(m,dim){
-  const t=S.types[m.type]||S.types.mptc;const u=Math.min(dim.w/100,dim.h/150);
+  const k=S.types[m.type]?m.type:'mptc';const t=S.types[k];const u=Math.min(dim.w/100,dim.h/150);
   const blank=!!m.blank;const v=x=>blank?'':(x||'');
-  const district=blank?S.district:(m.district||S.district);
-  const id=cardId(m);const vs=+S.valScale||1;
-  const rowH=(l,val,line,wr)=>`<div class="row"><div class="lbl">${fit(3,l)}</div><div class="col"><span>:</span></div><div class="val${line?'':' nl'}">${fit((3.1*vs).toFixed(3),val,wr?'wr':'')}</div></div>`;
-  const vars=`--u:${u}mm;--g1:${mix(S.cG,'#2f9a5e',.16)};--g2:${S.cG};--gd:${S.cGold};--gd2:${mix(S.cGold,'#5a4000',.12)};--gdl:${mix(S.cGold,'#ffffff',.38)};--gdt:${mix(S.cGold,'#fff3c4',.28)};--gdt2:${mix(S.cGold,'#ffe27a',.35)};--mr:${S.cMr};--bg:${S.cBg};--bgo:${mix(S.cBg,'#ffffff',.35)}`;
+  const district=blank?'':(m.district||S.district||'');
+  const vs=+S.valScale||1;const G=S.cGold||'#c99f4c';const base=t.color||'#0c4029';
+  const gd=mix(G,'#f6dc96',.35),gt=mix(G,'#ffe9a8',.5),gt2=mix(G,'#fff1c4',.62),gL=mix(G,'#fff4c8',.55),gD=mix(G,'#6d4a0c',.12);
+  const vars=`--u:${u}mm;--bg:${S.cBg};--gf:${G};--gd:${gd};--gt:${gt};--gt2:${gt2};--hb:${base};--hl:${mix(base,'#ffffff',.08)};--hd:${mix(base,'#000000',.14)};--bd:${mix(mix(base,'#000000',.45),'#5c3d08',.3)};--fl:${mix(base,'#ffffff',.17)};--fb:${mix(base,'#ffffff',.08)}`;
+  const idv=cardId(m);const noNum=/\/$/.test(idv);
+  const R=[[S.labels.desig,esc(t.desig),0],[S.labels.name,esc(v(m.name)),1,1],[S.labels.father,esc(v(m.father)),1,1],[t.place,esc(v(m.place)),1,1],[t.unit,esc(v(m.mandal)),1],[S.labels.district,esc(district),1]];
+  if(S.showMobile)R.push([S.labels.mobile,esc(v(m.mobile)),1]);
+  if(S.showBus)R.push([S.labels.bus,esc(v(m.bus)),1]);
+  R.push([S.labels.term,esc(S.term),0]);
+  R.push([S.labels.id,esc(idv)+(noNum?'<span class="uline"></span>':''),0]);
+  const rh=R.length<=8?4.46:Math.max(3.4,39.6/R.length);
+  const row=([l,val,line,wr])=>`<div class="row" style="height:${rh}em"><div class="lbl">${fit(2.85,l)}</div><div class="col"><span>:</span></div><div class="val${line?'':' nl'}">${fitH((2.95*vs).toFixed(3),val,wr?'wr':'')}</div></div>`;
   const logo=S.logo||EMBLEM;
   let qr='';
-  if(S.qr&&!blank){const txt=`ID: ${id}\nName: ${m.name||''}\nDesignation: ${t.desig}\n${t.place}: ${m.place||''}\nMandal: ${m.mandal||''}\nDistrict: ${district}\nMobile: ${m.mobile||''}\nBus: ${m.bus||''}`;const q=qrURL(txt);if(q)qr=`<div class="qr"><img src="${q}" alt=""></div>`;}
-  const photo=(!blank&&m.photoCrop)?`<div class="photo has"><img src="${m.photoCrop}" alt=""></div>`:`<div class="photo"><div class="pt1">${esc(S.photo1)}<br>${esc(S.photo2)}</div><div class="pt3">${esc(S.photo3)}</div></div>`;
-  const e3=[S.venue,S.date].filter(Boolean).join('  |  ');
-  const msig=!blank&&m.mSig;const osig=(!blank&&m.oSig)||S.issSig;
+  if(S.qr&&!blank){const q=qrURL(`ID: ${idv}\nName: ${m.name||''}\nFather/Husband: ${m.father||''}\nDesignation: ${t.desig}\n${t.place}: ${m.place||''}\n${t.unit}: ${m.mandal||''}\nDistrict: ${district}\nTerm: ${S.term}${m.mobile?`\nMobile: ${m.mobile}`:''}`);if(q)qr=`<div class="qr"><img src="${q}" alt=""></div>`;}
+  const msig=!blank&&m.mSig;const osig=(!blank&&m.oSig)||S.issSig;const ph=!blank&&m.photoCrop;
+  const pbox=`<div class="pbox${ph?' has':''}">${ph?`<div class="pimg"><img src="${m.photoCrop}" alt=""></div>`:`<div class="pph">${CAM}<div class="pt1">${esc(S.photo1)}<br>${esc(S.photo2)}</div><div class="pt3">${esc(S.photo3)}</div></div>`}${msig?`<div class="psig"><img src="${msig}" alt=""></div>`:''}<div class="pline"></div><div class="plab">${fit(2.1,S.sigInBox)}</div></div>`;
+  const tl=mix(base,'#ffffff',.12),td=mix(base,'#000000',.18);
+  const grad=(id,a,b,x)=>`<defs><linearGradient id="${id}" x1="0" y1="0" x2="${x?1:0}" y2="${x?0:1}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>`;
+  const gid=`g${k}${base.slice(1)}${G.slice(1)}`;
+  const ttlSvg=t.shape==='rib'
+    ?`<svg viewBox="0 0 46 10">${grad(gid+'t',tl,td)}${grad(gid+'g',gL,gD)}<polygon points="6.2,2.6 .4,2.6 2.5,6.1 .4,9.6 6.2,9.6" fill="url(#${gid}g)"/><polygon points="39.8,2.6 45.6,2.6 43.5,6.1 45.6,9.6 39.8,9.6" fill="url(#${gid}g)"/><polygon points="5,7.7 6.4,7.7 6.4,9.6" fill="${mix(G,'#3a2600',.45)}"/><polygon points="41,7.7 39.6,7.7 39.6,9.6" fill="${mix(G,'#3a2600',.45)}"/><rect x="5.2" y=".55" width="36" height="7.7" fill="rgba(0,0,0,.28)"/><rect x="5" y="0" width="36" height="7.7" fill="url(#${gid}t)" stroke="${G}" stroke-width=".45"/><rect x="5.6" y=".6" width="34.8" height="6.5" fill="none" stroke="${gd}" stroke-width=".12" opacity=".8"/></svg>`
+    :`<svg viewBox="0 0 36.4 7.7">${grad(gid+'t',tl,td)}<polygon points="3.2,.5 33.2,.5 36.4,4.35 33.2,8.2 3.2,8.2 0,4.35" fill="rgba(0,0,0,.28)"/><polygon points="3.2,0 33.2,0 36.4,3.85 33.2,7.7 3.2,7.7 0,3.85" fill="url(#${gid}t)" stroke="${G}" stroke-width=".45"/><polygon points="3.6,.6 32.8,.6 35.6,3.85 32.8,7.1 3.6,7.1 .8,3.85" fill="none" stroke="${gd}" stroke-width=".12" opacity=".8"/></svg>`;
+  const tabSvg=`<svg viewBox="0 0 25.8 4.95">${grad(gid+'b',gL,gD)}<polygon points="2.4,0 23.4,0 25.8,4.95 0,4.95" fill="url(#${gid}b)" stroke="${gD}" stroke-width=".1"/></svg>`;
+  const pillSvg=`<svg viewBox="0 0 33.6 4.75">${grad(gid+'p',gL,gD,1)}<polygon points="0,0 33.6,0 30.4,4.75 0,4.75" fill="url(#${gid}p)"/></svg>`;
+  const iss=[[t.iss1,'i1',2.45],[t.iss2,'i2',2.85],[t.iss3,'i3',2.1]].filter(x=>x[0]).map(([tx,c,fs])=>fit(fs,tx,c)).join('');
+  const band=bandBg(gd);const ros=rosSrc(G);
+  const rosH=S.guilloche?[['left',44],['right',44],['left',108],['right',108]].map(([sd,tp])=>`<div class="ros" style="${sd}:-23em;top:${tp}em"><img src="${ros}" alt=""></div>`).join(''):'';
   return `<div class="idc${S.dotted?'':' nodots'}${S.sigLines?'':' nosig'}" style="width:${dim.w}mm;height:${dim.h}mm;font-size:${u}mm;${vars}">
-  <div class="fr">
+  <div class="fr">${rosH}
     ${S.watermark?`<div class="wm"><img src="${logo}" alt=""></div>`:''}
     <div class="emb"><img src="${logo}" alt=""></div>
     <div class="top">${S.slot?'<div class="slot"></div>':''}</div>
-    <div class="hdr"><div class="hdr-in">${fit(4.1,S.h1,'h1')}${fit(2.6,S.h2,'h2')}${fit(3.15,S.h3,'h3')}</div></div>
-    <div class="ev">${fit(2.7,S.e1,'e1')}${fit(3.75,S.e2,'e2')}${e3?fit(2.2,e3,'e3'):''}</div>
-    <div class="tabw"><div class="tab">${fit(2.95,S.tag)}</div></div>
-    <div class="ttl">${fit(4.7,t.title)}</div>
-    <div class="flds">
-      <div class="ftop"><div class="rows">
-        ${rowH(S.labels.name,v(m.name),1,1)}
-        ${rowH(S.labels.desig,t.desig,0)}
-        ${rowH(t.place,v(m.place),1,1)}
-        ${rowH(S.labels.mandal,v(m.mandal),1)}
-        ${rowH(S.labels.district,district,0)}
-        ${rowH(S.labels.mobile,v(m.mobile),1)}
-      </div>${photo}</div>
-      <div class="fbot${qr?' hasqr':''}">
-        ${rowH(S.labels.bus,v(m.bus),1)}
-        ${rowH(S.labels.id,id,1)}
-      </div>${qr}
+    <div class="hdr">
+      <div class="band t" style="background-image:${band}"></div>
+      <div class="htx" style="top:9.6em">${fit(4.6,S.h1,'hl1')}</div>
+      <div class="htx" style="top:15.7em">${fit(4.25,S.h2,'hl2')}</div>
+      <div class="htx" style="top:21.6em">${fit(3.55,t.office,'hl3')}</div>
+      <div class="tline l"></div><div class="tline r"></div>
+      <div class="tab">${tabSvg}<div class="tx">${fit(2.95,S.tag)}</div></div>
+      <div class="band b" style="background-image:${band}"></div>
+      <div class="ttl ${t.shape==='rib'?'rib':'hex'}">${ttlSvg}<div class="tx">${fit(4.4,t.title)}</div></div>
     </div>
-    <div class="ctrl">${fit(2.4,S.ctrl)}</div>
-    <div class="spc"></div>
-    <div class="sigs"><div class="sl">${msig?`<div class="isig"><img src="${msig}" alt=""></div>`:''}</div><div class="sr">${osig?`<div class="isig"><img src="${osig}" alt=""></div>`:''}</div></div>
-    <div class="ftr"><div class="pill">${fit(2.6,S.sigL)}</div><div class="iss">${fit(2.9,S.iss1,'i1')}${fit(2.45,S.iss2,'i2')}</div></div>
+    <div class="body">${pbox}${qr}<div class="rows">${R.map(row).join('')}</div><div class="spc"></div><div class="osig">${osig?`<div class="isig"><img src="${osig}" alt=""></div>`:''}</div></div>
+    <div class="ftr"><div class="pill">${pillSvg}<div class="tx">${fit(2.8,S.sigL)}</div></div><div class="iss">${iss}</div></div>
   </div></div>`;
 }
 function fitIn(root){
@@ -610,11 +643,14 @@ function _renderPreview(){
 }
 
 /* ---------- form ---------- */
-function newDraft(keep){return{uid:null,type:curType,name:'',place:'',mandal:keep?keep.mandal:'',district:S.district,mobile:'',bus:keep?keep.bus:'',serial:'',idOverride:'',photoSrc:null,photoCrop:null,pz:1,px:0,py:0,mSig:null,oSig:keep?keep.oSig||null:null};}
+function newDraft(keep){return{uid:null,type:curType,name:'',father:'',place:'',mandal:keep?keep.mandal:'',district:S.district,mobile:'',bus:keep?keep.bus:'',serial:'',idOverride:'',photoSrc:null,photoCrop:null,pz:1,px:0,py:0,mSig:null,oSig:keep?keep.oSig||null:null};}
 function fillForm(){
   const t=S.types[curType];
   $('#lName').textContent=`Name / ${S.labels.name}`;
   $('#lPlace').textContent=t.place;
+  $('#lFather').textContent=`Father / Husband name · ${S.labels.father}`;
+  $('#lMandal').textContent=t.unit==='మండలం'?'Mandal / మండలం':t.unit==='డివిజన్'?'Division / డివిజన్':t.unit;
+  $('#fFather').value=draft.father||'';
   $('#fName').value=draft.name||'';$('#fPlace').value=draft.place||'';$('#fMandal').value=draft.mandal||'';
   $('#fDistrict').value=draft.district||'';$('#fMobile').value=draft.mobile||'';$('#fBus').value=draft.bus||'';
   $('#fSerial').value=draft.serial===''||draft.serial==null?'':draft.serial;$('#fIdOv').value=draft.idOverride||'';
@@ -633,7 +669,7 @@ function checkDup(){
   let w='';if(mob.length>=10){const d=members.find(m=>m.uid!==editingId&&(m.mobile||'').replace(/\D/g,'')===mob);if(d)w=`⚠ Mobile already used by ${d.name||'another member'} (${cardId(d)})`;}
   $('#dupWarn').textContent=w;
 }
-const FMAP={fName:'name',fPlace:'place',fMandal:'mandal',fDistrict:'district',fMobile:'mobile',fBus:'bus',fIdOv:'idOverride'};
+const FMAP={fName:'name',fFather:'father',fPlace:'place',fMandal:'mandal',fDistrict:'district',fMobile:'mobile',fBus:'bus',fIdOv:'idOverride'};
 Object.entries(FMAP).forEach(([id,k])=>{$('#'+id).addEventListener('input',e=>{draft[k]=e.target.value;if(k==='mobile')checkDup();renderPreview();});});
 $('#fSerial').addEventListener('input',e=>{const v=e.target.value.trim();draft.serial=v===''?'':Math.max(1,parseInt(v)||1);renderPreview();});
 ['pz','px','py'].forEach(k=>$('#'+k).addEventListener('input',async e=>{draft[k]=+e.target.value;if(draft.photoSrc){draft.photoCrop=await makeCrop(draft.photoSrc,draft.pz,draft.px,draft.py);updateThumb();renderPreview();}}));
@@ -658,7 +694,7 @@ $$('.left input[type=text],.left input[type=tel],.left input[type=number]').forE
 
 /* ---------- types ---------- */
 function renderTypes(){
-  $('#types').innerHTML=TYPE_KEYS.map(k=>{const t=S.types[k];const n=members.filter(m=>m.type===k).length;return`<button class="tbtn${k===curType?' on':''}" data-t="${k}"><b>${esc(t.title)}</b><small>${esc(t.en||t.code)} · ${n} saved</small></button>`;}).join('');
+  $('#types').innerHTML=TYPE_KEYS.map(k=>{const t=S.types[k];const n=members.filter(m=>m.type===k).length;return`<button class="tbtn${k===curType?' on':''}" data-t="${k}" style="${k===curType?`background:${t.color};border-color:${t.color}`:`border-left:6px solid ${t.color}`}"><b>${esc(t.title)}</b><small>${esc(t.en||t.code)} · ${n} saved</small></button>`;}).join('');
   $$('#types .tbtn').forEach(b=>b.onclick=()=>setType(b.dataset.t));
 }
 function setType(k){if(k===curType)return;curType=k;if(editingId){editingId=null;draft=newDraft();}draft.type=k;persistSettings();renderTypes();fillForm();renderPreview();renderList();updateLayoutInfo();}
@@ -667,7 +703,7 @@ function setType(k){if(k===curType)return;curType=k;if(editingId){editingId=null
 function sortedMembers(arr){return arr.slice().sort((a,b)=>TYPE_KEYS.indexOf(a.type)-TYPE_KEYS.indexOf(b.type)||(+a.serial||1e9)-(+b.serial||1e9));}
 function shownMembers(){
   const q=searchQ.trim().toLowerCase();
-  return sortedMembers(members.filter(m=>(listFilter==='all'||m.type===listFilter)&&(!q||[m.name,m.mobile,m.mandal,m.place,cardId(m),m.bus].join(' ').toLowerCase().includes(q))));
+  return sortedMembers(members.filter(m=>(listFilter==='all'||m.type===listFilter)&&(!q||[m.name,m.father,m.mobile,m.mandal,m.place,cardId(m),m.bus].join(' ').toLowerCase().includes(q))));
 }
 function renderList(){
   $('#chips').innerHTML=[['all','All']].concat(TYPE_KEYS.map(k=>[k,S.types[k].code])).map(([k,l])=>`<button class="chip${listFilter===k?' on':''}" data-f="${k}">${esc(l)} (${k==='all'?members.length:members.filter(m=>m.type===k).length})</button>`).join('');
@@ -695,7 +731,7 @@ function download(name,blob){const a=document.createElement('a');a.href=URL.crea
 const csvCell=v=>{v=String(v==null?'':v);return/[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
 function toCSV(rows){return'﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');}
 function parseCSV(text){const rows=[];let row=[],cur='',q=false;for(let i=0;i<text.length;i++){const c=text[i];if(q){if(c==='"'){if(text[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=c;}else if(c==='"')q=true;else if(c===','||c==='\t'){row.push(cur);cur='';}else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cur);rows.push(row);row=[];cur='';}else cur+=c;}if(cur!==''||row.length){row.push(cur);rows.push(row);}return rows.filter(r=>r.some(x=>String(x).trim()!==''));}
-const HMAP=[['type',/^(type|category|card\s*type|రకం|designation|హోదా)/i],['serial',/^(s\.?\s*no|sl\.?\s*no|serial|sno|క్రమ)/i],['id',/^(id\b|id\s*no|identity|గుర్తింపు)/i],['place',/(constituency|panchayat|\bgp\b|village|నియోజక|పంచాయతీ|place|ward)/i],['mandal',/(mandal|మండల)/i],['district',/(district|జిల్లా)/i],['mobile',/(mobile|phone|cell|contact|మొబైల్|ఫోన్)/i],['bus',/(bus|బస్సు|vehicle)/i],['name',/(name|పేరు)/i]];
+const HMAP=[['type',/^(type|category|card\s*type|రకం|designation|హోదా)/i],['serial',/^(s\.?\s*no|sl\.?\s*no|serial|sno|క్రమ)/i],['id',/^(id\b|id\s*no|identity|గుర్తింపు)/i],['father',/(father|husband|guardian|తండ్రి|భర్త)/i],['place',/(constituency|panchayat|\bgp\b|village|నియోజక|పంచాయతీ|place|ward)/i],['mandal',/(mandal|మండల)/i],['district',/(district|జిల్లా)/i],['mobile',/(mobile|phone|cell|contact|మొబైల్|ఫోన్)/i],['bus',/(bus|బస్సు|vehicle)/i],['name',/(name|పేరు)/i]];
 function detectType(v){v=String(v||'').toLowerCase();if(/zptc|జెడ్/.test(v))return'zptc';if(/mpp|అధ్యక్ష|president/.test(v))return'mpp';if(/mptc|ఎంపీటీసీ/.test(v))return'mptc';if(/sar|సర్పంచ్|sarpanch/.test(v))return'sar';return null;}
 async function importRows(rows){
   if(rows.length<2){toast('No data rows found');return;}
@@ -706,7 +742,7 @@ async function importRows(rows){
   for(const r of rows.slice(1)){
     const name=g(r,'name');if(!name)continue;
     const type=detectType(g(r,'type'))||curType;
-    const m={uid:uid(),type,name,place:g(r,'place'),mandal:g(r,'mandal'),district:g(r,'district')||S.district,mobile:g(r,'mobile'),bus:g(r,'bus'),serial:'',idOverride:'',photoSrc:null,photoCrop:null,pz:1,px:0,py:0};
+    const m={uid:uid(),type,name,father:g(r,'father'),place:g(r,'place'),mandal:g(r,'mandal'),district:g(r,'district')||S.district,mobile:g(r,'mobile'),bus:g(r,'bus'),serial:'',idOverride:'',photoSrc:null,photoCrop:null,pz:1,px:0,py:0};
     const s=parseInt(g(r,'serial'));const idv=g(r,'id');
     if(idv&&idv.includes('/')&&!/\/$/.test(idv))m.idOverride=idv;
     else if(s>0)m.serial=s;
@@ -719,8 +755,8 @@ $('#bImport').onclick=()=>$('#fileImport').click();
 $('#fileImport').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{if(/\.xlsx?$/i.test(f.name)){if(typeof XLSX==='undefined')return toast('Excel reader did not load – reload the page, or save as CSV and import that.',4500);const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];await importRows(XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''}));}
   else await importRows(parseCSV(await f.text()));}catch(err){console.error(err);toast('Could not read that file');}};
-$('#bTemplate').onclick=()=>download('id-card-members-template.csv',new Blob([toCSV([['S.No','Type','Name','Constituency / Gram Panchayat','Mandal','District','Mobile','Bus No'],[1,'MPTC','Name here','MPTC constituency','Mandal','తిరుపతి','9876543210','AP 03 Z 1234'],[1,'SARPANCH','Name here','Gram panchayat','Mandal','తిరుపతి','',''],[1,'ZPTC','Name here','ZPTC constituency','Mandal','తిరుపతి','',''],[1,'MPP','Name here','MPTC constituency','Mandal','తిరుపతి','','']])],{type:'text/csv;charset=utf-8'}));
-$('#bExport').onclick=()=>{if(!members.length)return toast('No members to export');download('id-card-members.csv',new Blob([toCSV([['S.No','Type','Name','Constituency / Gram Panchayat','Mandal','District','Mobile','Bus No','ID Number','Photo','Member signature']].concat(sortedMembers(members).map(m=>[m.serial,S.types[m.type].code,m.name,m.place,m.mandal,m.district,m.mobile,m.bus,cardId(m),m.photoCrop?'Yes':'No',m.mSig?'Yes':'No'])))],{type:'text/csv;charset=utf-8'}));};
+$('#bTemplate').onclick=()=>download('id-card-members-template.csv',new Blob([toCSV([['S.No','Type','Name','Father / Husband Name','Constituency / Gram Panchayat','Mandal / Division','District','Mobile','Bus No'],[1,'MPTC','Name here','Father or husband name','MPTC constituency','Mandal','తిరుపతి','9876543210',''],[1,'SARPANCH','Name here','','Gram panchayat','Mandal','తిరుపతి','',''],[1,'ZPTC','Name here','','ZPTC constituency','Division','తిరుపతి','',''],[1,'MPP','Name here','','MPTC constituency','Mandal','తిరుపతి','','']])],{type:'text/csv;charset=utf-8'}));
+$('#bExport').onclick=()=>{if(!members.length)return toast('No members to export');download('id-card-members.csv',new Blob([toCSV([['S.No','Type','Name','Father / Husband Name','Constituency / Gram Panchayat','Mandal / Division','District','Mobile','Bus No','ID Number','Photo','Member signature']].concat(sortedMembers(members).map(m=>[m.serial,S.types[m.type].code,m.name,m.father||'',m.place,m.mandal,m.district,m.mobile,m.bus,cardId(m),m.photoCrop?'Yes':'No',m.mSig?'Yes':'No'])))],{type:'text/csv;charset=utf-8'}));};
 $('#bBulkPhotos').onclick=()=>$('#fileBulk').click();
 $('#fileBulk').onchange=async e=>{
   const files=Array.from(e.target.files);e.target.value='';if(!files.length)return;
@@ -774,14 +810,19 @@ $('#fileBulkSig').onchange=async e=>{
 };
 $('#bBackup').onclick=()=>download(`id-cards-backup-${new Date().toISOString().slice(0,10)}.json`,new Blob([JSON.stringify({app:'idcard-gen',v:1,settings:S,members})],{type:'application/json'}));
 $('#bRestore').onclick=()=>$('#fileRestore').click();
-$('#fileRestore').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.members))throw 0;if(!confirm(`Restore ${d.members.length} member(s)? This replaces the current list and settings.`))return;members=d.members;S=deepMerge(DEFAULTS,d.settings||{});persistMembers();persistSettings();editingId=null;selected.clear();draft=newDraft();bindSettings();renderAll();toast('Backup restored');}catch(err){toast('Not a valid backup file');}};
+$('#fileRestore').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.members))throw 0;if(!confirm(`Restore ${d.members.length} member(s)? This replaces the current list and settings.`))return;members=d.members;S=(d.settings&&d.settings.v===2)?deepMerge(DEFAULTS,d.settings):clone(DEFAULTS);persistMembers();persistSettings();editingId=null;selected.clear();draft=newDraft();bindSettings();renderAll();toast('Backup restored');}catch(err){toast('Not a valid backup file');}};
 
 /* ---------- settings binding ---------- */
 function bindSettings(){
   $('#sSize').innerHTML=Object.entries(SIZES).map(([k,z])=>`<option value="${k}">${z.n}</option>`).join('');
-  $('#typeEditors').innerHTML=TYPE_KEYS.map(k=>`<div style="border-top:1px solid var(--ui-line);padding-top:8px;margin-top:4px"><b style="font-size:12px">${esc(DEFAULTS.types[k].en)}</b>
+  $('#typeEditors').innerHTML=TYPE_KEYS.map(k=>`<div style="border-top:1px solid var(--ui-line);padding-top:8px;margin-top:6px"><b style="font-size:12px">${esc(DEFAULTS.types[k].en)}</b>
     <div class="row2" style="margin-top:6px"><label class="f"><span>Card title</span><input type="text" data-k="types.${k}.title"></label><label class="f"><span>Designation (హోదా)</span><input type="text" data-k="types.${k}.desig"></label>
-    <label class="f"><span>3rd field label</span><input type="text" data-k="types.${k}.place"></label><label class="f"><span>ID code</span><input type="text" data-k="types.${k}.code"></label></div></div>`).join('');
+    <label class="f"><span>Constituency / GP label</span><input type="text" data-k="types.${k}.place"></label><label class="f"><span>Mandal / Division label</span><input type="text" data-k="types.${k}.unit"></label></div>
+    <label class="f"><span>Office line (header line 3)</span><input type="text" data-k="types.${k}.office"></label>
+    <label class="f"><span>Issuing officer line 1</span><input type="text" data-k="types.${k}.iss1"></label>
+    <label class="f"><span>Issuing officer line 2</span><input type="text" data-k="types.${k}.iss2"></label>
+    <label class="f"><span>Issuing officer line 3 (optional)</span><input type="text" data-k="types.${k}.iss3"></label>
+    <div class="row3"><label class="f"><span>ID code</span><input type="text" data-k="types.${k}.code"></label><label class="f"><span>Title shape</span><select data-k="types.${k}.shape"><option value="hex">Hexagon</option><option value="rib">Ribbon</option></select></label><label class="f"><span>Colour</span><input type="color" data-k="types.${k}.color" style="width:100%;height:34px"></label></div></div>`).join('');
   $$('[data-k]').forEach(el=>{
     const k=el.dataset.k;const v=getPath(S,k);
     if(el.type==='checkbox')el.checked=!!v;else el.value=v==null?'':v;
@@ -808,7 +849,7 @@ function onSettingsChanged(k){
   if(k==='district'&&!editingId&&!draft.name){draft.district=S.district;$('#fDistrict').value=S.district;}
   renderPreview();updateLayoutInfo();
 }
-$('#bColReset').onclick=()=>{['cG','cGold','cMr','cBg'].forEach(k=>S[k]=DEFAULTS[k]);persistSettings();bindSettings();renderPreview();};
+$('#bColReset').onclick=()=>{['cGold','cBg'].forEach(k=>S[k]=DEFAULTS[k]);TYPE_KEYS.forEach(k=>S.types[k].color=DEFAULTS.types[k].color);persistSettings();bindSettings();renderPreview();};
 $('#bLogo').onclick=()=>$('#fileLogo').click();
 $('#fileLogo').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;S.logo=await fileToDataURL(f,500,'image/png');persistSettings();renderPreview();};
 $('#bLogoX').onclick=()=>{S.logo=null;persistSettings();renderPreview();};
@@ -909,7 +950,7 @@ function renderAll(){renderTypes();fillForm();renderList();renderPreview();updat
 window.addEventListener('resize',renderPreview);
 (async()=>{
   await DB.open();
-  const s=await DB.get('settings');if(s)S=deepMerge(DEFAULTS,s);
+  const s=await DB.get('settings');if(s){if(s.v===2)S=deepMerge(DEFAULTS,s);else{['size','cw','ch','cunit','layout','paper','orient','margin','gap','cut','scope','blankN','dpi','logo','issSig','dotted','watermark','slot','sigLines','qr','valScale','autoId','pad','district'].forEach(k=>{if(k in s)S[k]=s[k];});}}
   const m=await DB.get('members');if(Array.isArray(m))members=m;
   try{const t=localStorage.getItem('idcg.curType');if(TYPE_KEYS.includes(t))curType=t;}catch(e){}
   draft=newDraft();bindSettings();renderAll();

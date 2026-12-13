@@ -320,7 +320,7 @@ window.RLL_DATA = {
       "slug": "zpp-id-card-generator",
       "name": "ZPP ID Card Generator · MPTC / Sarpanch / ZPTC / MPP",
       "tagline": "ID cards with photos for MPTC members, Sarpanches, ZPTC members and Mandal Parishad Presidents, in A4, 6×4, 5×4, PVC or custom sizes.",
-      "description": "Choose the card type, type each member's name, constituency or Gram Panchayat, mandal, mobile and bus number, add a photo, and the card fills in as you type with an automatic ID number (ZPP-TPT/MPTC/001 …). Import members from Excel/CSV and attach photos in bulk by file name. Print one card per page or many per A4/A3 sheet with cut marks, save as PDF, or download PNGs as a ZIP. Change the event text, date, colours, emblem and officer's signature; add a QR code; print blank cards to fill by hand. Free; data and photos stay in your browser.",
+      "description": "Choose the card type (green MPTC, blue Sarpanch, maroon ZPTC, purple MPP), type each member's name, father/husband name, constituency or Gram Panchayat and mandal/division, add a photo and signatures, and the card fills in as you type with term 2026-2031 and an automatic ID number (AP/PR/MPTC/001 …). Import members from Excel/CSV and attach photos in bulk by file name. Print one card per page or many per A4/A3 sheet with cut marks, save as PDF, or download PNGs as a ZIP. Change the header text, term, colours, emblem and officer's signature; add a QR code; print blank cards to fill by hand. Free; data and photos stay in your browser.",
       "category": "ELECTIONS",
       "badge": "Free tool",
       "url": "tools/zpp-id-card-generator.html",
