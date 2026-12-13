@@ -1,0 +1,407 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Aadhaar Reactivation Email Maker · RaghusLogicLab</title>
+<meta name="description" content="Free tool: write the email to UIDAI (help@uidai.gov.in) to reactivate a suspended or deactivated Aadhaar after a biometric update. Builds the 28-digit EID, picks your UIDAI Regional Office and opens the email in Gmail.">
+  <!-- share preview, canonical & icons -->
+  <link rel="canonical" href="https://raghuslogiclab.com/tools/aadhaar-reactivation-email.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="RaghusLogicLab">
+  <meta property="og:title" content="Aadhaar Reactivation Email Maker · RaghusLogicLab">
+  <meta property="og:description" content="Free tool: write the email to UIDAI to reactivate a suspended or deactivated Aadhaar. Builds the 28-digit EID, picks your UIDAI Regional Office and opens the email in Gmail.">
+  <meta property="og:url" content="https://raghuslogiclab.com/tools/aadhaar-reactivation-email.html">
+  <meta property="og:image" content="https://raghuslogiclab.com/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="en_IN">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#0a0e16">
+
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Same palette and shell as the other Aadhaar tools (stamp-paper green, light + dark). */
+:root {
+  --bg: #eef1ef; --panel: #ffffff; --fg: #16232a; --muted: #5a6b68; --line: #d3dbd8;
+  --accent: #1f6b57; --accent-ink: #ffffff; --accent-soft: #dcebe5;
+  --warn: #b23a2e; --warn-soft: #f7e3e0; --ok: #1f7a3f; --hl: #fff4c2; --hl-line: #e2c35a;
+  --ui: "Public Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111a19; --panel: #18231f; --fg: #e4ece8; --muted: #9aaea7; --line: #2c3b36;
+    --accent: #5fbf9d; --accent-ink: #0c1714; --accent-soft: #1f3a31;
+    --warn: #f08a7c; --warn-soft: #3a1f1b; --ok: #6fd39a; --hl: #3a3416; --hl-line: #7a6a24; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--ui); font-size: 15px; line-height: 1.5;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-inline: 16px; padding-block: 20px 40px; display: grid; gap: 18px; }
+.rll-bar { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.rll-bar a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.rll-bar a:hover { text-decoration: underline; }
+.rll-home { display: inline-flex; align-items: center; gap: 6px; }
+.rll-mark { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); font-size: 0.68rem; font-weight: 800; }
+header.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+header.top h1 { margin: 0; font-size: 1.55rem; letter-spacing: -0.01em; text-wrap: balance; }
+header.top p { margin: 4px 0 0; color: var(--muted); max-width: 70ch; }
+.src { font-size: 0.8rem; color: var(--muted); }
+.step { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 0 0 12px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+.work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.col { display: grid; gap: 18px; min-width: 0; }
+.sticky { position: sticky; top: 12px; }
+@media (max-width: 900px) { .work { grid-template-columns: 1fr; } .sticky { position: static; } }
+
+.art-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+.art-full { grid-column: 1 / -1; }
+label { display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 4px; }
+.art-hint { display: block; font-weight: 400; color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
+input[type=text], input[type=email], input[type=tel], input[type=date], input[type=time], select {
+  font: inherit; font-size: 0.95rem; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 9px 10px; width: 100%; min-width: 0; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.art-invalid { border-color: var(--warn) !important; background: var(--warn-soft) !important; }
+.art-err { color: var(--warn); font-size: 0.78rem; margin-top: 3px; display: none; }
+.art-err.show { display: block; }
+.art-ro { margin-top: 6px; font-size: 0.84rem; background: var(--accent-soft); border-radius: 7px; padding: 6px 10px; display: none; }
+.art-ro.show { display: block; }
+.art-eid { background: var(--hl); border: 1px solid var(--hl-line); border-radius: 8px; padding: 10px 12px; margin-top: 12px; font-size: 0.88rem; }
+.art-eid strong { font-family: var(--mono); font-size: 1rem; letter-spacing: .5px; word-break: break-all; }
+.art-checks label { font-weight: 500; display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; cursor: pointer; }
+.art-checks input { margin-top: 4px; width: 16px; height: 16px; flex: none; accent-color: var(--accent); }
+
+.art-out { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.art-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+.art-tag { font-weight: 700; color: var(--accent); min-width: 62px; font-size: 0.88rem; }
+.art-val { font-family: var(--mono); font-size: 0.86rem; word-break: break-all; flex: 1; min-width: 0; }
+.art-body { white-space: pre-wrap; font-size: 0.88rem; background: var(--panel); border: 1px dashed var(--line); border-radius: 8px; padding: 12px; max-height: 520px; overflow: auto; }
+.art-ph { background: var(--warn-soft); color: var(--warn); border-radius: 3px; padding: 0 2px; }
+.art-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+button, a.art-btn { font: inherit; font-weight: 600; font-size: 0.9rem; border-radius: 8px; padding: 9px 14px; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; line-height: 1.2; }
+.art-ghost { background: transparent !important; color: var(--accent) !important; }
+.art-small { padding: 5px 10px; font-size: 0.78rem; }
+.art-red-btn { background: #c5221f; border-color: #c5221f; color: #fff; }
+
+.how { font-size: 0.86rem; margin: 0; padding-left: 20px; color: var(--muted); }
+.how li { margin-bottom: 4px; } .how b { color: var(--fg); }
+.art-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: #202124; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 0.9rem; opacity: 0; pointer-events: none; transition: all .25s; z-index: 99999; }
+.art-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.copy { text-align: center; font-size: 0.82rem; font-weight: 600; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; }
+.copy a { color: var(--accent); }
+@media (max-width: 600px) {
+  header.top h1 { font-size: 1.3rem; } .panel { padding: 14px; }
+  .art-grid { grid-template-columns: 1fr; }
+  .art-row { justify-content: space-between; }
+  .art-val { flex: 1 1 100%; order: 3; background: var(--panel); border-radius: 6px; padding: 6px 8px; }
+  .art-btns > * { flex: 1 1 calc(50% - 8px); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style><meta name="rll-track-files" content="type-only"><script defer src="../assets/track.js?v=1"></script>
+<style>.rll-disclaimer{margin:12px 0 4px;padding:10px 14px;border:1px solid #f0c36d;border-left:4px solid #d97706;background:#fff8e6;color:#3d2c00;border-radius:10px;font-size:.86rem;line-height:1.5}.rll-disclaimer b{color:#7c2d12}.rll-disclaimer a{color:#9a3412;font-weight:600}@media print{.rll-disclaimer{display:none!important}}</style>
+</head><body>
+
+<div class="wrap" id="are-app">
+  <nav class="rll-bar" aria-label="Site"><a href="../index.html" class="rll-home"><span class="rll-mark">RL</span>RaghusLogicLab</a><span aria-hidden="true">/</span><a href="../index.html#tools">Tools</a></nav>
+  <header class="top">
+    <div>
+      <h1>Aadhaar Reactivation Email Maker</h1>
+      <p>Aadhaar <b>suspended or deactivated</b> after a DoB update? Once you've done the <b>biometric update</b> at an Aadhaar Seva Kendra, fill this in to get a ready-to-send email to UIDAI at <b>help@uidai.gov.in</b>. It builds the <b>28-digit EID</b>, picks your <b>UIDAI Regional Office</b>, and opens the email in Gmail.</p>
+    </div>
+    <div class="src">Free · no login · nothing is uploaded</div>
+  </header>
+  <div class="rll-disclaimer" role="note"><b>Independent tool — not from UIDAI.</b> RaghusLogicLab is not affiliated with, endorsed by or acting for UIDAI or any government office. It only helps you write your own email; your details stay on your device. Reactivation is decided by UIDAI only — check <a href="https://uidai.gov.in" target="_blank" rel="noopener">uidai.gov.in</a> for the latest rules.</div>
+
+  <div class="work">
+    <div class="col">
+      <section class="panel" aria-labelledby="s1">
+        <p class="step" id="s1">Step 1 · Your details</p>
+        <div class="art-grid">
+          <div class="art-full">
+            <label for="art-name">Full name (as per Aadhaar) *</label>
+            <input type="text" id="art-name" autocomplete="name" placeholder="e.g. Rahul Kumar">
+          </div>
+          <div>
+            <label for="art-mobile">Registered mobile number *</label>
+            <input type="tel" id="art-mobile" inputmode="numeric" maxlength="10" placeholder="10-digit mobile">
+            <div class="art-err" id="art-mobile-err">Enter a valid 10-digit mobile number.</div>
+          </div>
+          <div>
+            <label for="art-email">Your email address *</label>
+            <input type="email" id="art-email" autocomplete="email" placeholder="you@gmail.com">
+            <div class="art-err" id="art-email-err">Enter a valid email address.</div>
+          </div>
+          <div class="art-full">
+            <label for="art-state">State / UT *</label>
+            <select id="art-state"><option value="">— Select your State / UT —</option></select>
+            <div class="art-ro" id="art-ro"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="s2">
+        <p class="step" id="s2">Step 2 · From your update slip</p>
+        <div class="art-grid">
+          <div class="art-full">
+            <label for="art-enrol">Enrolment number (EID) *
+              <span class="art-hint">The 14-digit number on the acknowledgement slip (e.g. 1234/56789/01234). If you already have the full 28-digit EID, paste it and the date and time fill in by themselves.</span>
+            </label>
+            <input type="text" id="art-enrol" inputmode="numeric" placeholder="14-digit or 28-digit EID">
+            <div class="art-err" id="art-enrol-err">The EID must be 14 digits (or the full 28 digits).</div>
+          </div>
+          <div>
+            <label for="art-date">Date of update *</label>
+            <input type="date" id="art-date">
+          </div>
+          <div>
+            <label for="art-time">Time of update (HH:MM:SS) *</label>
+            <input type="time" id="art-time" step="1">
+          </div>
+          <div class="art-full">
+            <label for="art-reason">Why was the Aadhaar deactivated?</label>
+            <select id="art-reason">
+              <option value="dob">After a previous Date of Birth (DoB) change</option>
+              <option value="doc">An invalid or insufficient document in a previous update</option>
+              <option value="other">Other / reason not known</option>
+            </select>
+          </div>
+        </div>
+        <div class="art-eid">28-digit EID: <strong id="art-eid-out">—</strong>
+          <span class="art-hint">14-digit EID + date (YYYYMMDD) + time (HHMMSS)</span></div>
+      </section>
+
+      <section class="panel" aria-labelledby="s3">
+        <p class="step" id="s3">Step 3 · Documents in your single PDF</p>
+        <div class="art-checks" id="art-docs">
+          <label><input type="checkbox" value="Latest Enrolment / Biometric Update Acknowledgement Slip." checked> Latest Enrolment / Biometric Update Acknowledgement Slip</label>
+          <label><input type="checkbox" value="Copy of QR-Verified Digital Birth Certificate." checked> Copy of QR-Verified Digital Birth Certificate</label>
+          <label><input type="checkbox" value="Mandatory Affidavit (Annexure-III / IIIA)." checked> Mandatory Affidavit (Annexure-III / IIIA) — <a href="aadhaar-dob-annexure.html" style="color:var(--accent)">make it here</a></label>
+          <label><input type="checkbox" value="Screenshot of the Aadhaar Suspension / Inactive SMS." checked> Screenshot of the Aadhaar Suspension / Inactive SMS</label>
+        </div>
+        <label for="art-otherdoc" style="margin-top:10px">Any other document (optional)</label>
+        <input type="text" id="art-otherdoc" placeholder="e.g. Copy of 10th class marks memo">
+      </section>
+    </div>
+
+    <div class="col sticky">
+      <section class="panel" aria-labelledby="s4">
+        <p class="step" id="s4">Step 4 · Your email</p>
+        <div class="art-out">
+          <div class="art-row"><span class="art-tag">To:</span><span class="art-val" id="art-to">help@uidai.gov.in</span><button type="button" class="art-ghost art-small" data-copy="to">Copy</button></div>
+          <div class="art-row"><span class="art-tag">Subject:</span><span class="art-val" id="art-subject"></span><button type="button" class="art-ghost art-small" data-copy="subject">Copy</button></div>
+          <div class="art-body" id="art-body"></div>
+        </div>
+        <div class="art-btns">
+          <button type="button" data-copy="body">Copy email body</button>
+          <button type="button" class="art-ghost" data-copy="all">Copy all</button>
+          <a class="art-btn art-red-btn" id="art-gmail" href="#" target="_blank" rel="noopener">Open in Gmail</a>
+          <a class="art-btn art-ghost" id="art-mailto" href="#">Open in mail app</a>
+        </div>
+        <div class="art-err" id="art-form-err" style="margin-top:8px">Fill in every field marked * first. Anything missing shows in red in the email.</div>
+      </section>
+
+      <section class="panel" aria-labelledby="s5">
+        <p class="step" id="s5">Before you send</p>
+        <ul class="how">
+          <li>Put all the documents into <b>one PDF</b> and attach it in Gmail. The button opens the email, but you attach the file yourself.</li>
+          <li>Send it from the <b>same email address</b> you typed above, so UIDAI's reply reaches you.</li>
+          <li>Keep the <b>subject line exactly</b> as made here: Regional Office name, then the 28-digit EID.</li>
+          <li>Never share an <b>OTP</b> or your full Aadhaar number with anyone who calls or messages you about this email.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <footer class="copy">© 2026 RLL. All rights reserved. · Not affiliated with UIDAI.<br><a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a> · <a href="../refund.html">Refund &amp; Cancellation</a> · <a href="../shipping.html">Shipping &amp; Delivery</a> · <a href="../contact.html">Contact Us</a></footer>
+  <div class="art-toast" id="art-toast">Copied!</div>
+</div>
+
+<script>
+(function(){
+  var root=document.getElementById('are-app');
+  if(!root) return;
+  var $=function(id){return root.querySelector('#'+id);};
+
+  // UIDAI Regional Office jurisdiction (per uidai.gov.in)
+  var RO={
+    "Bengaluru":["Karnataka","Kerala","Tamil Nadu","Puducherry","Lakshadweep"],
+    "Chandigarh":["Punjab","Haryana","Himachal Pradesh","Chandigarh","Jammu & Kashmir","Ladakh"],
+    "Delhi":["Delhi","Madhya Pradesh","Rajasthan","Uttarakhand"],
+    "Guwahati":["Assam","Arunachal Pradesh","Manipur","Meghalaya","Mizoram","Nagaland","Sikkim","Tripura"],
+    "Hyderabad":["Andhra Pradesh","Telangana","Odisha","Chhattisgarh","Andaman & Nicobar Islands"],
+    "Lucknow":["Uttar Pradesh"],
+    "Mumbai":["Maharashtra","Gujarat","Goa","Dadra & Nagar Haveli and Daman & Diu"],
+    "Ranchi":["Bihar","Jharkhand","West Bengal"]
+  };
+  var stateToRO={},states=[];
+  Object.keys(RO).forEach(function(r){RO[r].forEach(function(s){stateToRO[s]=r;states.push(s);});});
+  states.sort();
+  var sel=$('art-state');
+  states.forEach(function(s){var o=document.createElement('option');o.value=s;o.textContent=s;sel.appendChild(o);});
+
+  var TO='help@uidai.gov.in';
+  var REASONS={
+    dob:{line:"My Aadhaar has been deactivated following a previous DOB modification attempt.",
+         docs:"along with the QR-verified digital birth certificate and mandatory affidavit."},
+    doc:{line:"My Aadhaar has been deactivated due to an issue with a document submitted during a previous update.",
+         docs:"along with fresh valid supporting documents."},
+    other:{line:"My Aadhaar is currently showing as suspended/deactivated.",
+           docs:"along with the required supporting documents."}
+  };
+
+  var digits=function(v){return (v||'').replace(/\D/g,'');};
+  var pad=function(n){return String(n).padStart(2,'0');};
+
+  // If a 28-digit EID is pasted, split it into its parts
+  $('art-enrol').addEventListener('input',function(){
+    var d=digits(this.value);
+    if(d.length===28){
+      var y=d.substr(14,4),m=d.substr(18,2),dd=d.substr(20,2),hh=d.substr(22,2),mi=d.substr(24,2),ss=d.substr(26,2);
+      $('art-date').value=y+'-'+m+'-'+dd;
+      $('art-time').value=hh+':'+mi+':'+ss;
+      this.value=d.substr(0,14);
+    }
+    render();
+  });
+
+  function getData(){
+    var enrol=digits($('art-enrol').value);
+    var date=$('art-date').value;           // YYYY-MM-DD
+    var time=$('art-time').value;           // HH:MM or HH:MM:SS
+    if(time && time.length===5) time+=':00';
+    var eid='',dispDT='';
+    if(enrol.length===14 && date && time){
+      eid=enrol+date.replace(/-/g,'')+time.replace(/:/g,'');
+    }
+    if(date && time){
+      var p=date.split('-');dispDT=p[2]+'/'+p[1]+'/'+p[0]+' '+time;
+    }
+    var docs=[];
+    root.querySelectorAll('#art-docs input:checked').forEach(function(c){docs.push(c.value);});
+    var od=$('art-otherdoc').value.trim();
+    if(od) docs.push(od.replace(/\.?$/,'.'));
+    var state=sel.value;
+    return {
+      name:$('art-name').value.trim(),
+      mobile:digits($('art-mobile').value),
+      email:$('art-email').value.trim(),
+      state:state, ro:state?stateToRO[state]:'',
+      enrol:enrol, eid:eid, dt:dispDT,
+      reason:$('art-reason').value, docs:docs
+    };
+  }
+
+  // Build text; ph() marks a missing value with a [placeholder]
+  function build(d,html){
+    var esc=function(s){return s.replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});};
+    var v=function(val,ph){ if(val) return html?esc(val):val; return html?'<span class="art-ph">['+ph+']</span>':'['+ph+']'; };
+    var R=REASONS[d.reason];
+    var subject='RO '+(d.ro||'[Regional Office]')+', Aadhaar Reactivation '+(d.eid||'[28-Digit EID]');
+    var subjectHtml='RO '+v(d.ro,'Regional Office')+', Aadhaar Reactivation '+v(d.eid,'28-Digit EID');
+    var docLines=d.docs.length?d.docs.map(function(x,i){return (i+1)+'. '+(html?esc(x):x);}).join('\n'):(html?'<span class="art-ph">[Select at least one document]</span>':'[Documents]');
+    var b=
+'Dear UIDAI Team,\n\n'+
+'I am an Aadhaar holder from '+v(d.state,'State')+'. '+R.line+' As instructed on the UIDAI portal, I recently visited the Aadhaar Seva Kendra and completed my biometric update (face, iris, and fingerprints) '+R.docs+'\n\n'+
+'I kindly request you to review my case and verify the submitted documents. I have submitted the required documents as instructed on the UIDAI portal. Please look into this matter and assist in reactivating my Aadhaar at the earliest.\n\n'+
+'Applicant Details:\n'+
+'- Name as per Aadhaar: '+v(d.name,"Applicant's Full Name")+'\n'+
+'- 28-Digit EID: '+v(d.eid,'28-Digit EID')+'\n'+
+'- Date & Time of Update: '+v(d.dt,'DD/MM/YYYY HH:MM:SS')+'\n'+
+'- State: '+v(d.state,'State')+'\n'+
+'- Mobile Number: '+v(d.mobile.length===10?d.mobile:'','Registered Mobile Number')+'\n\n'+
+'Documents attached in single PDF:\n'+docLines+'\n\n'+
+'I request you to kindly examine my application and assist me with the reactivation of my Aadhaar.\n\n'+
+'Thank you for your assistance.\n\n'+
+'Regards,\n'+
+v(d.name,"Applicant's Full Name")+'\n'+
+v(d.mobile.length===10?d.mobile:'','Mobile Number')+'\n'+
+v(d.email,'Email Address');
+    return {subject:html?subjectHtml:subject, body:b};
+  }
+
+  function validate(d,show){
+    var ok=true;
+    var chk=function(el,errEl,good){
+      if(show){ el.classList.toggle('art-invalid',!good); if(errEl) errEl.classList.toggle('show',!good); }
+      if(!good) ok=false;
+    };
+    chk($('art-name'),null,!!d.name);
+    chk($('art-mobile'),$('art-mobile-err'),/^[6-9]\d{9}$/.test(d.mobile));
+    chk($('art-email'),$('art-email-err'),/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email));
+    chk(sel,null,!!d.state);
+    chk($('art-enrol'),$('art-enrol-err'),d.enrol.length===14);
+    chk($('art-date'),null,!!$('art-date').value);
+    chk($('art-time'),null,!!$('art-time').value);
+    if(!d.docs.length) ok=false;
+    return ok;
+  }
+
+  var current={};
+  function render(){
+    var d=getData();
+    var ro=$('art-ro');
+    if(d.ro){ro.innerHTML='Your UIDAI Regional Office: <strong>RO '+d.ro+'</strong>';ro.classList.add('show');}
+    else ro.classList.remove('show');
+    $('art-eid-out').textContent=d.eid||'—';
+    var h=build(d,true), t=build(d,false);
+    $('art-subject').innerHTML=h.subject;
+    $('art-body').innerHTML=h.body;
+    current=t;
+    $('art-mailto').href='mailto:'+TO+'?subject='+encodeURIComponent(t.subject)+'&body='+encodeURIComponent(t.body);
+    $('art-gmail').href='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(TO)+'&su='+encodeURIComponent(t.subject)+'&body='+encodeURIComponent(t.body);
+    if($('art-form-err').classList.contains('show')) validate(d,true) && $('art-form-err').classList.remove('show');
+  }
+
+  function toast(msg){var t=$('art-toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('show');},1800);}
+  function copy(text,msg){
+    var done=function(){toast(msg||'Copied!');try{window.RLLT&&RLLT.ev('download','Reactivation email: copy');}catch(e){}};
+    if(navigator.clipboard && window.isSecureContext){navigator.clipboard.writeText(text).then(done,fallback);}
+    else fallback();
+    function fallback(){
+      var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+      document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){toast('Copy failed — please select and copy manually');}
+      document.body.removeChild(ta);
+    }
+  }
+
+  function guard(e){
+    var d=getData();
+    if(!validate(d,true)){
+      $('art-form-err').classList.add('show');
+      if(e) e.preventDefault();
+      return false;
+    }
+    $('art-form-err').classList.remove('show');
+    return true;
+  }
+
+  root.querySelectorAll('[data-copy]').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var k=btn.getAttribute('data-copy');
+      if(k==='to') return copy(TO,'Email address copied');
+      if(k==='subject'){ if(!guard()) return; return copy(current.subject,'Subject copied'); }
+      if(!guard()) return;
+      if(k==='body') return copy(current.body,'Email body copied');
+      copy('To: '+TO+'\nSubject: '+current.subject+'\n\n'+current.body,'Full email copied');
+    });
+  });
+  $('art-gmail').addEventListener('click',function(e){if(guard(e)){try{window.RLLT&&RLLT.ev('download','Reactivation email: Gmail');}catch(x){}}});
+  $('art-mailto').addEventListener('click',guard);
+
+  // Restrict number fields while typing
+  $('art-mobile').addEventListener('input',function(){this.value=digits(this.value).slice(0,10);});
+
+  root.querySelectorAll('input,select').forEach(function(el){
+    if(el.id==='art-enrol') return;
+    el.addEventListener('input',render);
+    el.addEventListener('change',render);
+  });
+  render();
+})();
+</script>
+</body></html>

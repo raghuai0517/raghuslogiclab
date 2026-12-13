@@ -34,6 +34,14 @@ window.RLL_DATA = {
   ],
   "updates": [
     {
+      "id": "u-aadhaar-reactivation-email",
+      "date": "2026-12-13",
+      "type": "launch",
+      "title": "New tool: Aadhaar Reactivation Email Maker",
+      "body": "Aadhaar suspended after a DoB change? After the biometric update, fill in your details and get the email to UIDAI (help@uidai.gov.in) with the right subject line: your Regional Office and the 28-digit EID, built from the 14-digit EID plus the date and time on the slip. Lists the documents for the single PDF, then copy it or open it in Gmail. Free; nothing leaves your browser.",
+      "project": "raghuslogiclab-main"
+    },
+    {
       "id": "u-zpp-id-card-generator",
       "date": "2026-12-13",
       "type": "launch",
@@ -614,6 +622,19 @@ window.RLL_DATA = {
       "color": "#f472b6",
       "visibility": "public",
       "added": "2026-10-27"
+    },
+    {
+      "id": "t-aadhaar-reactivation-email",
+      "slug": "aadhaar-reactivation-email",
+      "name": "Aadhaar Reactivation Email Maker",
+      "tagline": "Ready-to-send email to UIDAI to reactivate a suspended or deactivated Aadhaar.",
+      "description": "For an Aadhaar deactivated after a DoB change, once the biometric update is done. Builds the 28-digit EID from the slip, picks your UIDAI Regional Office, lists the documents and opens the email to help@uidai.gov.in in Gmail. Free; your details stay in your browser.",
+      "category": "Aadhaar",
+      "badge": "Free tool",
+      "url": "tools/aadhaar-reactivation-email.html",
+      "color": "#f97316",
+      "visibility": "public",
+      "added": "2026-12-13"
     },
     {
       "id": "t-ap-name-change-gazette",
