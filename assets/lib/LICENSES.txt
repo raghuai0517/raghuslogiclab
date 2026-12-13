@@ -7,6 +7,7 @@ jspdf-autotable-3.8.2.min.js  jsPDF-AutoTable 3.8.2 MIT License    https://githu
 pdf-3.11.174.min.js           PDF.js 3.11.174     Apache-2.0 License https://github.com/mozilla/pdf.js
 pdf.worker-3.11.174.min.js    PDF.js 3.11.174     Apache-2.0 License https://github.com/mozilla/pdf.js
 pdf-lib-1.17.1.min.js         pdf-lib 1.17.1      MIT License        https://github.com/Hopding/pdf-lib
+jszip-3.10.1.min.js           JSZip 3.10.1        MIT License        https://github.com/Stuk/jszip
 
 Copied from the npm packages of the same versions. Every getDocument() call must pass
 isEvalSupported:false (CVE-2024-4367) until PDF.js is upgraded to 4.2.67 or later.
