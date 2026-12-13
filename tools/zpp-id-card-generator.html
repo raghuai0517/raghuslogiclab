@@ -78,6 +78,9 @@ input.warn{border-color:#d08a2a;background:#fff8ec}
 .btns{display:flex;flex-wrap:wrap;gap:6px}
 .hint{font-size:12px;color:var(--ui-mut);line-height:1.45;margin:6px 0 0}
 .photo-ed{display:grid;grid-template-columns:84px 1fr;gap:10px;align-items:start;margin-bottom:8px}
+.sig-ed{border:1px solid var(--ui-line);border-radius:8px;padding:8px 10px;margin:4px 0 8px;background:#fafbf8}
+.sigrow{display:grid;grid-template-columns:1fr 92px auto auto;gap:6px;align-items:center;margin-bottom:6px;font-size:12.5px}
+.sthumb{height:34px;border:1px dashed #aab2a6;border-radius:5px;background:#fff center/contain no-repeat;font-size:10.5px;color:var(--ui-mut);display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1}
 .photo-ed .thumb{width:84px;height:105px;border:1px dashed #aab2a6;border-radius:6px;background:#f6f7f4 center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--ui-mut);text-align:center}
 .rng{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ui-mut)}
 .rng input{flex:1;accent-color:var(--ui-g2)}
@@ -174,7 +177,7 @@ input.warn{border-color:#d08a2a;background:#fff8ec}
 .idc .sigs>div{border-top:.22em dotted #333;position:relative}
 .idc .sigs .sl{width:31.7em}
 .idc .sigs .sr{width:39.1em}
-.idc .isig{position:absolute;left:0;right:0;bottom:.5em;height:8em;display:flex;justify-content:center;align-items:flex-end}
+.idc .isig{position:absolute;left:0;right:0;bottom:.4em;height:6.6em;display:flex;justify-content:center;align-items:flex-end}
 .idc .isig img{max-height:100%;max-width:100%;display:block}
 .idc.nosig .sigs>div{border-top-color:transparent}
 .idc .ftr{flex:none;height:9.7em;background:var(--g2);border-top:.8em solid var(--gd);display:flex;justify-content:space-between;align-items:flex-start}
@@ -234,7 +237,14 @@ input.warn{border-color:#d08a2a;background:#fff8ec}
         </div>
       </div>
       <input type="file" id="filePhoto" accept="image/*" hidden>
-      <label class="chk"><input type="checkbox" id="keepCommon" checked> Keep mandal &amp; bus for the next entry</label>
+      <div class="sig-ed">
+        <div class="sigrow"><span>✍ Member signature<br><small style="color:var(--ui-mut)">సభ్యుని సంతకం</small></span><div class="sthumb" id="thumbMS">none</div><button class="btn sm" id="bMSig">Upload</button><button class="btn sm danger" id="bMSigX" title="Remove">✕</button></div>
+        <div class="sigrow"><span>✍ Officer (MPDO) signature<br><small style="color:var(--ui-mut)" id="osHint">uses default</small></span><div class="sthumb" id="thumbOS">none</div><button class="btn sm" id="bOSig">Upload</button><button class="btn sm danger" id="bOSigX" title="Remove">✕</button></div>
+        <label class="chk" style="margin:2px 0 0"><input type="checkbox" id="sigClean" checked> Remove white background from signatures</label>
+      </div>
+      <input type="file" id="fileMSig" accept="image/*" hidden>
+      <input type="file" id="fileOSig" accept="image/*" hidden>
+      <label class="chk"><input type="checkbox" id="keepCommon" checked> Keep mandal, bus &amp; officer signature for the next entry</label>
       <div class="btns" style="margin-top:8px">
         <button class="btn pri" id="bSave">💾 Save to list</button>
         <button class="btn" id="bCancel" style="display:none">Cancel edit</button>
@@ -259,12 +269,14 @@ input.warn{border-color:#d08a2a;background:#fff8ec}
         <button class="btn sm" id="bTemplate">Sample template</button>
         <button class="btn sm" id="bExport">⬇ Export CSV</button>
         <button class="btn sm" id="bBulkPhotos">🖼 Bulk photos</button>
+        <button class="btn sm" id="bBulkSigs">✍ Bulk member signatures</button>
       </div>
       <div class="btns" style="margin-top:6px">
         <button class="btn sm" id="bBackup">Backup (with photos)</button>
         <button class="btn sm" id="bRestore">Restore backup</button>
       </div>
-      <p class="hint">Bulk photos: name each photo file with the member's <b>mobile number</b>, <b>serial no.</b> (for the selected card type) or full ID like <b>ZPP-TPT-MPTC-001.jpg</b>.</p>
+      <input type="file" id="fileBulkSig" accept="image/*" multiple hidden>
+      <p class="hint">Bulk photos / signatures: name each image file with the member's <b>mobile number</b>, <b>serial no.</b> (for the selected card type) or full ID like <b>ZPP-TPT-MPTC-001.jpg</b>.</p>
       <input type="file" id="fileImport" accept=".csv,.xlsx,.xls,.txt" hidden>
       <input type="file" id="fileBulk" accept="image/*" multiple hidden>
       <input type="file" id="fileRestore" accept=".json" hidden>
@@ -353,10 +365,10 @@ input.warn{border-color:#d08a2a;background:#fff8ec}
         <button class="btn sm" id="bLogoX">Default emblem</button>
       </div>
       <div class="btns" style="margin-top:6px">
-        <button class="btn sm" id="bSig">Issuing officer signature / seal</button>
+        <button class="btn sm" id="bSig">Default officer signature / seal</button>
         <button class="btn sm danger" id="bSigX">Remove</button>
       </div>
-      <p class="hint">The signature/seal image (PNG with transparent background works best) is printed above the right-hand signature line on every card.</p>
+      <p class="hint">The default officer signature/seal is printed above the right-hand line on every card (all 4 types) unless a member has their own officer signature. Member signatures go above the left-hand line.</p>
       <input type="file" id="fileLogo" accept="image/*" hidden>
       <input type="file" id="fileSig" accept="image/*" hidden>
     </details>
@@ -542,6 +554,7 @@ function cardHTML(m,dim){
   if(S.qr&&!blank){const txt=`ID: ${id}\nName: ${m.name||''}\nDesignation: ${t.desig}\n${t.place}: ${m.place||''}\nMandal: ${m.mandal||''}\nDistrict: ${district}\nMobile: ${m.mobile||''}\nBus: ${m.bus||''}`;const q=qrURL(txt);if(q)qr=`<div class="qr"><img src="${q}" alt=""></div>`;}
   const photo=(!blank&&m.photoCrop)?`<div class="photo has"><img src="${m.photoCrop}" alt=""></div>`:`<div class="photo"><div class="pt1">${esc(S.photo1)}<br>${esc(S.photo2)}</div><div class="pt3">${esc(S.photo3)}</div></div>`;
   const e3=[S.venue,S.date].filter(Boolean).join('  |  ');
+  const msig=!blank&&m.mSig;const osig=(!blank&&m.oSig)||S.issSig;
   return `<div class="idc${S.dotted?'':' nodots'}${S.sigLines?'':' nosig'}" style="width:${dim.w}mm;height:${dim.h}mm;font-size:${u}mm;${vars}">
   <div class="fr">
     ${S.watermark?`<div class="wm"><img src="${logo}" alt=""></div>`:''}
@@ -567,7 +580,7 @@ function cardHTML(m,dim){
     </div>
     <div class="ctrl">${fit(2.4,S.ctrl)}</div>
     <div class="spc"></div>
-    <div class="sigs"><div class="sl"></div><div class="sr">${S.issSig?`<div class="isig"><img src="${S.issSig}" alt=""></div>`:''}</div></div>
+    <div class="sigs"><div class="sl">${msig?`<div class="isig"><img src="${msig}" alt=""></div>`:''}</div><div class="sr">${osig?`<div class="isig"><img src="${osig}" alt=""></div>`:''}</div></div>
     <div class="ftr"><div class="pill">${fit(2.6,S.sigL)}</div><div class="iss">${fit(2.9,S.iss1,'i1')}${fit(2.45,S.iss2,'i2')}</div></div>
   </div></div>`;
 }
@@ -597,7 +610,7 @@ function _renderPreview(){
 }
 
 /* ---------- form ---------- */
-function newDraft(keep){return{uid:null,type:curType,name:'',place:'',mandal:keep?keep.mandal:'',district:S.district,mobile:'',bus:keep?keep.bus:'',serial:'',idOverride:'',photoSrc:null,photoCrop:null,pz:1,px:0,py:0};}
+function newDraft(keep){return{uid:null,type:curType,name:'',place:'',mandal:keep?keep.mandal:'',district:S.district,mobile:'',bus:keep?keep.bus:'',serial:'',idOverride:'',photoSrc:null,photoCrop:null,pz:1,px:0,py:0,mSig:null,oSig:keep?keep.oSig||null:null};}
 function fillForm(){
   const t=S.types[curType];
   $('#lName').textContent=`Name / ${S.labels.name}`;
@@ -606,7 +619,7 @@ function fillForm(){
   $('#fDistrict').value=draft.district||'';$('#fMobile').value=draft.mobile||'';$('#fBus').value=draft.bus||'';
   $('#fSerial').value=draft.serial===''||draft.serial==null?'':draft.serial;$('#fIdOv').value=draft.idOverride||'';
   $('#pz').value=draft.pz||1;$('#px').value=draft.px||0;$('#py').value=draft.py||0;
-  updateThumb();
+  updateThumb();updateSigThumbs();
   $('#bSave').textContent=editingId?'💾 Update card':'💾 Save to list';
   $('#bCancel').style.display=editingId?'':'none';
   $('#formTitle').textContent=editingId?'2 · Edit member':'2 · Member details';
@@ -637,7 +650,7 @@ function saveDraft(){
   if(editingId){const i=members.findIndex(x=>x.uid===editingId);if(i>=0){m.uid=editingId;members[i]=m;}toast('Card updated');}
   else{m.uid=uid();members.push(m);toast(`Saved · ${cardId(m)}`);}
   persistMembers();
-  const keep=$('#keepCommon').checked?{mandal:m.mandal,bus:m.bus}:null;
+  const keep=$('#keepCommon').checked?{mandal:m.mandal,bus:m.bus,oSig:m.oSig}:null;
   editingId=null;draft=newDraft(keep);fillForm();renderPreview();renderList();renderTypes();$('#fName').focus();
 }
 $('#bSave').onclick=saveDraft;
@@ -662,7 +675,7 @@ function renderList(){
   $('#countAll').textContent=`${members.length} saved · ${selected.size} selected`;
   const rows=shownMembers();
   if(!rows.length){$('#mlist').innerHTML=`<div class="empty">${members.length?'No members match.':'No members yet. Fill the form and click “Save to list”, or import an Excel/CSV file.'}</div>`;return;}
-  $('#mlist').innerHTML=`<table><thead><tr><th></th><th>ID</th><th>Name</th><th>Mandal</th><th>📷</th><th></th></tr></thead><tbody>${rows.map(m=>`<tr data-u="${m.uid}" class="${m.uid===editingId?'ed':''}"><td><input type="checkbox" class="sel" ${selected.has(m.uid)?'checked':''}></td><td><span class="tg">${esc(S.types[m.type].code)}</span> ${esc(m.idOverride?m.idOverride.split('/').pop():(m.serial?padN(m.serial):'–'))}</td><td class="nm" title="Click to edit">${esc(m.name||'(no name)')}</td><td>${esc(m.mandal||'')}</td><td>${m.photoCrop?'✓':'<span style="color:#c77">–</span>'}</td><td style="white-space:nowrap"><button class="ic ed" title="Edit">✎</button><button class="ic dup" title="Duplicate">⧉</button><button class="ic del" title="Delete">🗑</button></td></tr>`).join('')}</tbody></table>`;
+  $('#mlist').innerHTML=`<table><thead><tr><th></th><th>ID</th><th>Name</th><th>Mandal</th><th title="Photo / member signature">📷 ✍</th><th></th></tr></thead><tbody>${rows.map(m=>`<tr data-u="${m.uid}" class="${m.uid===editingId?'ed':''}"><td><input type="checkbox" class="sel" ${selected.has(m.uid)?'checked':''}></td><td><span class="tg">${esc(S.types[m.type].code)}</span> ${esc(m.idOverride?m.idOverride.split('/').pop():(m.serial?padN(m.serial):'–'))}</td><td class="nm" title="Click to edit">${esc(m.name||'(no name)')}</td><td>${esc(m.mandal||'')}</td><td style="white-space:nowrap">${m.photoCrop?'✓':'<span style="color:#c77">–</span>'} ${m.mSig?'✓':'<span style="color:#c77">–</span>'}</td><td style="white-space:nowrap"><button class="ic ed" title="Edit">✎</button><button class="ic dup" title="Duplicate">⧉</button><button class="ic del" title="Delete">🗑</button></td></tr>`).join('')}</tbody></table>`;
   $$('#mlist tr[data-u]').forEach(tr=>{
     const u=tr.dataset.u;
     tr.querySelector('.sel').onchange=e=>{e.target.checked?selected.add(u):selected.delete(u);$('#countAll').textContent=`${members.length} saved · ${selected.size} selected`;updateLayoutInfo();};
@@ -707,7 +720,7 @@ $('#fileImport').onchange=async e=>{const f=e.target.files[0];e.target.value='';
   try{if(/\.xlsx?$/i.test(f.name)){if(typeof XLSX==='undefined')return toast('Excel reader did not load – reload the page, or save as CSV and import that.',4500);const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];await importRows(XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''}));}
   else await importRows(parseCSV(await f.text()));}catch(err){console.error(err);toast('Could not read that file');}};
 $('#bTemplate').onclick=()=>download('id-card-members-template.csv',new Blob([toCSV([['S.No','Type','Name','Constituency / Gram Panchayat','Mandal','District','Mobile','Bus No'],[1,'MPTC','Name here','MPTC constituency','Mandal','తిరుపతి','9876543210','AP 03 Z 1234'],[1,'SARPANCH','Name here','Gram panchayat','Mandal','తిరుపతి','',''],[1,'ZPTC','Name here','ZPTC constituency','Mandal','తిరుపతి','',''],[1,'MPP','Name here','MPTC constituency','Mandal','తిరుపతి','','']])],{type:'text/csv;charset=utf-8'}));
-$('#bExport').onclick=()=>{if(!members.length)return toast('No members to export');download('id-card-members.csv',new Blob([toCSV([['S.No','Type','Name','Constituency / Gram Panchayat','Mandal','District','Mobile','Bus No','ID Number','Photo']].concat(sortedMembers(members).map(m=>[m.serial,S.types[m.type].code,m.name,m.place,m.mandal,m.district,m.mobile,m.bus,cardId(m),m.photoCrop?'Yes':'No'])))],{type:'text/csv;charset=utf-8'}));};
+$('#bExport').onclick=()=>{if(!members.length)return toast('No members to export');download('id-card-members.csv',new Blob([toCSV([['S.No','Type','Name','Constituency / Gram Panchayat','Mandal','District','Mobile','Bus No','ID Number','Photo','Member signature']].concat(sortedMembers(members).map(m=>[m.serial,S.types[m.type].code,m.name,m.place,m.mandal,m.district,m.mobile,m.bus,cardId(m),m.photoCrop?'Yes':'No',m.mSig?'Yes':'No'])))],{type:'text/csv;charset=utf-8'}));};
 $('#bBulkPhotos').onclick=()=>$('#fileBulk').click();
 $('#fileBulk').onchange=async e=>{
   const files=Array.from(e.target.files);e.target.value='';if(!files.length)return;
@@ -721,6 +734,43 @@ $('#fileBulk').onchange=async e=>{
   }
   persistMembers();renderList();if(editingId){const m=members.find(x=>x.uid===editingId);if(m){draft=clone(m);fillForm();}}renderPreview();
   toast(`Photos attached: ${ok}${miss.length?` · not matched: ${miss.length} (${miss.slice(0,3).join(', ')}${miss.length>3?'…':''})`:''}`,6000);
+};
+
+/* ---------- signatures ---------- */
+async function sigFromFile(file){
+  const url=await fileToDataURL(file,800,'image/png');if(!$('#sigClean').checked)return url;
+  const img=await loadImg(url);const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d');x.drawImage(img,0,0);
+  const d=x.getImageData(0,0,c.width,c.height),p=d.data;let x0=c.width,y0=c.height,x1=-1,y1=-1;
+  for(let i=0;i<p.length;i+=4){const l=.299*p[i]+.587*p[i+1]+.114*p[i+2];if(l>205)p[i+3]=0;else if(l>150)p[i+3]=Math.round(p[i+3]*(205-l)/55);
+    if(p[i+3]>24){const k=i/4,xx=k%c.width,yy=(k-xx)/c.width;if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(yy<y0)y0=yy;if(yy>y1)y1=yy;}}
+  x.putImageData(d,0,0);if(x1<0)return c.toDataURL('image/png');
+  const pd=6;x0=Math.max(0,x0-pd);y0=Math.max(0,y0-pd);x1=Math.min(c.width-1,x1+pd);y1=Math.min(c.height-1,y1+pd);
+  const t=document.createElement('canvas');t.width=x1-x0+1;t.height=y1-y0+1;t.getContext('2d').drawImage(c,x0,y0,t.width,t.height,0,0,t.width,t.height);return t.toDataURL('image/png');
+}
+function updateSigThumbs(){
+  const set=(el,src,txt)=>{el.style.backgroundImage=src?`url("${src}")`:'';el.textContent=src?'':txt;};
+  set($('#thumbMS'),draft.mSig,'none');
+  set($('#thumbOS'),draft.oSig||S.issSig,'none');
+  $('#osHint').textContent=draft.oSig?'for this member':(S.issSig?'using default':'none set');
+}
+$('#bMSig').onclick=()=>$('#fileMSig').click();
+$('#bOSig').onclick=()=>$('#fileOSig').click();
+$('#fileMSig').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{draft.mSig=await sigFromFile(f);updateSigThumbs();renderPreview();}catch(err){toast('Could not read that image');}};
+$('#fileOSig').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{draft.oSig=await sigFromFile(f);updateSigThumbs();renderPreview();}catch(err){toast('Could not read that image');}};
+$('#bMSigX').onclick=()=>{draft.mSig=null;updateSigThumbs();renderPreview();};
+$('#bOSigX').onclick=()=>{draft.oSig=null;updateSigThumbs();renderPreview();};
+function matchMember(fname){
+  const key=x=>String(x||'').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu,'');
+  const stem=key(fname.replace(/\.[^.]+$/,'').replace(/[_\s-]*(sign|sig|signature|సంతకం)$/i,''));const stemNum=/^\d+$/.test(stem)?parseInt(stem,10):null;
+  return members.find(x=>key(x.mobile)&&key(x.mobile)===stem)||members.find(x=>key(cardId(x))===stem)||members.find(x=>x.serial&&key(S.types[x.type].code+padN(x.serial))===stem)||(stemNum!=null&&String(stemNum).length<7?members.find(x=>x.type===curType&&+x.serial===stemNum):null)||members.find(x=>key(x.name)===stem);
+}
+$('#bBulkSigs').onclick=()=>$('#fileBulkSig').click();
+$('#fileBulkSig').onchange=async e=>{
+  const files=Array.from(e.target.files);e.target.value='';if(!files.length)return;
+  let ok=0,miss=[];toast(`Matching ${files.length} signature(s)…`,8000);
+  for(const f of files){const m=matchMember(f.name);if(!m){miss.push(f.name);continue;}try{m.mSig=await sigFromFile(f);ok++;}catch(err){miss.push(f.name);}}
+  persistMembers();renderList();if(editingId){const m=members.find(x=>x.uid===editingId);if(m){draft=clone(m);fillForm();}}renderPreview();
+  toast(`Signatures attached: ${ok}${miss.length?` · not matched: ${miss.length} (${miss.slice(0,3).join(', ')}${miss.length>3?'…':''})`:''}`,6000);
 };
 $('#bBackup').onclick=()=>download(`id-cards-backup-${new Date().toISOString().slice(0,10)}.json`,new Blob([JSON.stringify({app:'idcard-gen',v:1,settings:S,members})],{type:'application/json'}));
 $('#bRestore').onclick=()=>$('#fileRestore').click();
@@ -763,8 +813,8 @@ $('#bLogo').onclick=()=>$('#fileLogo').click();
 $('#fileLogo').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;S.logo=await fileToDataURL(f,500,'image/png');persistSettings();renderPreview();};
 $('#bLogoX').onclick=()=>{S.logo=null;persistSettings();renderPreview();};
 $('#bSig').onclick=()=>$('#fileSig').click();
-$('#fileSig').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;S.issSig=await fileToDataURL(f,600,'image/png');persistSettings();renderPreview();toast('Signature/seal added to all cards');};
-$('#bSigX').onclick=()=>{S.issSig=null;persistSettings();renderPreview();};
+$('#fileSig').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;S.issSig=await sigFromFile(f);persistSettings();renderPreview();updateSigThumbs();toast('Signature/seal added to all cards');};
+$('#bSigX').onclick=()=>{S.issSig=null;persistSettings();renderPreview();updateSigThumbs();};
 $('#bResetAll').onclick=()=>{if(!confirm('Reset all card text, sizes and colours to defaults? Members are kept.'))return;S=clone(DEFAULTS);persistSettings();bindSettings();renderAll();};
 
 /* ---------- print layout ---------- */
