@@ -34,6 +34,14 @@ window.RLL_DATA = {
   ],
   "updates": [
     {
+      "id": "u-survey-offer-code",
+      "date": "2026-12-14",
+      "type": "feature",
+      "title": "Offer codes for the survey tools",
+      "body": "The FMB to DWG Converter and the Resurvey Correlation Check & 9(2) Notices now have an Offer code box in the price box. A valid code takes its discount off the price straight away and the payment is for the reduced amount.",
+      "project": "raghuslogiclab-main"
+    },
+    {
       "id": "u-resurvey-survey-tools",
       "date": "2026-12-14",
       "type": "update",

@@ -49,6 +49,12 @@
  *   GET  /rs/admin                                   -> admin: prices + unlock key (admin downloads free)
  *   POST /rs/admin/config {price, mrp}               -> admin: set offer price and regular (struck-out) price
  *   (the unlock key is derived from FMB_KEY, so no extra secret is needed)
+ *
+ * 3d) Survey tools offer code (FMB to DWG + Resurvey): a code typed on the page takes a % off the offer price.
+ *   GET  /coupon/check?code=XXX                      -> {valid, pct}; default code RAGHUSLOGICLAB = 50% off
+ *   GET  /coupon/admin                               -> admin: current code, % and on/off
+ *   POST /coupon/admin {code, pct, on}               -> admin: change the code, the % or switch it off
+ *   /fmb/order and /rs/order take {code}; the worker checks it and halves (etc.) the amount itself.
  *   (admin = the same admin password / admin Gmail session as the DSC admin panel)
  *
  * 4) Site visits and downloads (whole raghuslogiclab.com, needs the D1 binding DB):
@@ -99,6 +105,7 @@ export default {
       if (p.startsWith("/pahani/")) return json(await pahani(p, req, url, env), cors);
       if (p.startsWith("/fmb/")) return json(await fmb(p, req, url, env), cors);
       if (p.startsWith("/rs/")) return json(await rs(p, req, url, env), cors);
+      if (p.startsWith("/coupon/")) return json(await coupon(p, req, url, env), cors);
       if (p === "/t" && req.method === "POST") return json(await siteHit(req, env), cors);
       if (p.startsWith("/site/")) return json(await site(p, req, url, env), cors);
       return json({ ok: false, error: "not_found" }, cors, 404);
@@ -282,14 +289,15 @@ async function fmb(p, req, url, env) {
     if (!count) return { ok: false, error: "no_sheets" };
     const fps = sheets.map((x) => clip(x && x.fp, 24).replace(/[^a-z0-9]/gi, "")).filter(Boolean);
     const surveys = sheets.map((x) => clip(x && x.survey, 16)).filter(Boolean);
-    const amount = c.pricePaise * count, vid = okVid(b.vid);
+    const cp = await couponFor(env, b.code);
+    const amount = discounted(c.pricePaise * count, cp.pct), vid = okVid(b.vid);
     const r = await rzp(env, "/orders", {
       method: "POST",
-      body: JSON.stringify({ amount, currency: "INR", receipt: "fmb_" + Date.now(), notes: { tool: "fmb-dwg", item: count + " DWG", surveys: surveys.slice(0, 20).join(",").slice(0, 200) } }),
+      body: JSON.stringify({ amount, currency: "INR", receipt: "fmb_" + Date.now(), notes: { tool: "fmb-dwg", item: count + " DWG", surveys: surveys.slice(0, 20).join(",").slice(0, 200), code: cp.code || "-" } }),
     });
     if (!r.id) return { ok: false, error: "order_failed" };
-    await save(env, r.id, { kind: "fmb", status: "created", amount, count, surveys, fps, vid, created: now() });
-    return { ok: true, orderId: r.id, amount, count, currency: "INR", keyId: env.RZP_KEY_ID };
+    await save(env, r.id, { kind: "fmb", status: "created", amount, count, surveys, fps, vid, code: cp.code, pct: cp.pct, created: now() });
+    return { ok: true, orderId: r.id, amount, count, currency: "INR", keyId: env.RZP_KEY_ID, code: cp.code, pct: cp.pct };
   }
   if (p === "/fmb/verify" && req.method === "POST") {
     const b = await body(req);
@@ -355,14 +363,15 @@ async function rs(p, req, url, env) {
     const fp = clip(b.fp, 40).replace(/[^a-z0-9]/gi, "");
     if (!fp) return { ok: false, error: "no_file" };
     const village = clip(b.village, 60), rows = Math.max(0, Math.round(Number(b.rows) || 0)), lps = Math.max(0, Math.round(Number(b.lps) || 0));
-    const amount = c.pricePaise, vid = okVid(b.vid);
+    const cp = await couponFor(env, b.code);
+    const amount = discounted(c.pricePaise, cp.pct), vid = okVid(b.vid);
     const r = await rzp(env, "/orders", {
       method: "POST",
-      body: JSON.stringify({ amount, currency: "INR", receipt: "rs_" + Date.now(), notes: { tool: "resurvey-correlation", item: "Village downloads", village: village || "-", rows: String(rows), lps: String(lps) } }),
+      body: JSON.stringify({ amount, currency: "INR", receipt: "rs_" + Date.now(), notes: { tool: "resurvey-correlation", item: "Village downloads", village: village || "-", rows: String(rows), lps: String(lps), code: cp.code || "-" } }),
     });
     if (!r.id) return { ok: false, error: "order_failed" };
-    await save(env, r.id, { kind: "rs", status: "created", amount, fp, village, rows, lps, vid, created: now() });
-    return { ok: true, orderId: r.id, amount, currency: "INR", keyId: env.RZP_KEY_ID };
+    await save(env, r.id, { kind: "rs", status: "created", amount, fp, village, rows, lps, vid, code: cp.code, pct: cp.pct, created: now() });
+    return { ok: true, orderId: r.id, amount, currency: "INR", keyId: env.RZP_KEY_ID, code: cp.code, pct: cp.pct };
   }
   if (p === "/rs/verify" && req.method === "POST") {
     const b = await body(req);
@@ -397,6 +406,41 @@ async function rs(p, req, url, env) {
     if (!(mrp >= price && mrp <= 10000000)) return { ok: false, error: "bad_mrp" };
     await env.ORDERS.put("rs:cfg", JSON.stringify({ pricePaise: price, mrpPaise: mrp, updated: now(), by: email }));
     return { ok: true, price: price / 100, mrp: mrp / 100 };
+  }
+  return { ok: false, error: "not_found" };
+}
+
+/* ================= Survey tools offer code ================= */
+const COUPON_DEFAULT = { code: "RAGHUSLOGICLAB", pct: 50, on: true };
+const normCode = (c) => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 30);
+async function couponCfg(env) {
+  const c = (await env.ORDERS.get("coupon:survey", "json")) || {};
+  return { code: normCode(c.code || COUPON_DEFAULT.code), pct: Number.isFinite(Number(c.pct)) && c.pct !== undefined ? Number(c.pct) : COUPON_DEFAULT.pct,
+    on: c.on === undefined ? COUPON_DEFAULT.on : !!c.on, updated: c.updated || "", by: c.by || "" };
+}
+async function couponFor(env, code) {
+  const k = normCode(code);
+  if (!k) return { code: "", pct: 0 };
+  const c = await couponCfg(env);
+  return c.on && c.code && k === c.code && c.pct > 0 ? { code: c.code, pct: c.pct } : { code: "", pct: 0 };
+}
+function discounted(paise, pct) { return pct > 0 ? Math.max(100, Math.round(paise * (100 - pct) / 100)) : paise; }
+async function coupon(p, req, url, env) {
+  if (p === "/coupon/check") {
+    const cp = await couponFor(env, url.searchParams.get("code"));
+    return { ok: true, valid: cp.pct > 0, code: cp.code, pct: cp.pct };
+  }
+  const email = await sessionEmail(req, env);
+  if (!email) return { ok: false, error: "signed_out" };
+  if (!isAdmin(email, env)) return { ok: false, error: "not_admin" };
+  if (p === "/coupon/admin" && req.method === "GET") { const c = await couponCfg(env); return { ok: true, ...c }; }
+  if (p === "/coupon/admin" && req.method === "POST") {
+    const b = await body(req);
+    const code = normCode(b.code), pct = Math.round(Number(b.pct));
+    if (code.length < 4) return { ok: false, error: "bad_code" };
+    if (!(pct >= 1 && pct <= 90)) return { ok: false, error: "bad_pct" };
+    await env.ORDERS.put("coupon:survey", JSON.stringify({ code, pct, on: !!b.on, updated: now(), by: email }));
+    return { ok: true, ...(await couponCfg(env)) };
   }
   return { ok: false, error: "not_found" };
 }
@@ -755,12 +799,12 @@ async function sitePaid(env, orderId, rec) {
   }
   if (rec.kind === "fmb") {
     return siteRow(env, null, { vid: rec.vid || "", ev: "paid", path: "/tools/fmb-dwg/", title: "FMB to DWG Converter",
-      item: "DWG · " + (rec.count || 1) + " sheet" + (rec.count > 1 ? "s" : "") + (rec.surveys && rec.surveys.length ? " · Sy " + rec.surveys.slice(0, 8).join(", ") : ""),
+      item: "DWG · " + (rec.count || 1) + " sheet" + (rec.count > 1 ? "s" : "") + (rec.surveys && rec.surveys.length ? " · Sy " + rec.surveys.slice(0, 8).join(", ") : "") + (rec.code ? " · code " + rec.code : ""),
       email: rec.payerEmail || "", pay: rec.paymentId || orderId, amount: rec.amount / 100, contact: rec.payerPhone || "" });
   }
   if (rec.kind === "rs") {
     return siteRow(env, null, { vid: rec.vid || "", ev: "paid", path: "/tools/resurvey-correlation/", title: "Resurvey Correlation & 9(2) Notices",
-      item: "Village downloads · " + (rec.village || "village") + (rec.lps ? " · " + rec.lps + " LPs" : ""),
+      item: "Village downloads · " + (rec.village || "village") + (rec.lps ? " · " + rec.lps + " LPs" : "") + (rec.code ? " · code " + rec.code : ""),
       email: rec.payerEmail || "", pay: rec.paymentId || orderId, amount: rec.amount / 100, contact: rec.payerPhone || "" });
   }
   const name = String(rec.tool || "").replace(/\.html$/, "").replace(/-/g, " ");

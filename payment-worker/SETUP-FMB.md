@@ -64,3 +64,18 @@ Save prices (per village). Admin downloads are free. The home-page badge ("Free 
 **Protection:** the download code (Excel report, CSV, register, print without the PREVIEW mark) is in `pro.enc`,
 encrypted with the key above; the build script `build-rs.mjs` and its source `rs-pro.src.js` stay in the private
 FMB-PRIVATE folder, never in this repository.
+
+---
+
+# Offer code for the survey tools (FMB to DWG + Resurvey)
+
+A box **Offer code** sits in the price box of both survey tools. When a visitor types a valid code it is checked
+with the worker as they type (no Apply button), the price drops at once (default code **RAGHUSLOGICLAB = 50% off**
+the offer price: ₹40 → ₹20 per DWG, ₹99 → ₹49.50 per village) and the Razorpay payment is for the reduced amount.
+The worker takes the % off itself when it makes the order, so the discount can't be faked in the browser.
+The code is remembered in that browser for both tools, and a link like
+`https://raghuslogiclab.com/tools/fmb-dwg/?code=RAGHUSLOGICLAB` fills it in automatically.
+
+**Change it:** Admin login on either tool → admin bar → **Offer code**: code, % off (1–90), On/Off → Save code.
+One code is shared by both tools. Payments made with a code show "· code RAGHUSLOGICLAB" in Site Admin and in the
+Razorpay order notes. Nothing to set up in Cloudflare beyond the new `worker.js`.

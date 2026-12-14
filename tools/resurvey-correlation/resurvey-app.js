@@ -398,7 +398,9 @@ const PCFG = window.RLL_PAY_CONFIG || {};
 const TEST = /[?&]paytest=1(&|$)/.test(location.search);
 const API = String((TEST ? PCFG.testApiUrl : PCFG.apiUrl) || PCFG.apiUrl || '').trim().replace(/\/+$/, '');
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const rupees = n => '₹' + Number(n).toLocaleString('en-IN');
+const OFFER = window.RLL_OFFER || {pct:0, code:'', price: r => r};
+const rupees = n => OFFER.rupees ? OFFER.rupees(n) : '₹' + Number(n).toLocaleString('en-IN');
+const effPrice = () => OFFER.price(pay.price);
 function jget(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e){ return null; } }
 function jset(k, v){ try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 function api(path, o = {}){
@@ -483,7 +485,7 @@ const dropFile = () => idb('readwrite', st => st.delete('pending')).catch(() => 
 function payMsg(html, ok){ const m = $('paymsg'); m.innerHTML = html || ''; m.hidden = !html; m.className = 'status' + (ok ? ' ok' : ''); }
 async function payNow(action){
   const R = state.result;
-  const o = await api('/rs/order', {body: {vid: window.RLLT && RLLT.vid ? RLLT.vid() : '', village: $('n-village').value.trim() || state.sourceName, fp: state.fp, rows: R ? R.recs.length : 0, lps: R ? R.lpList.length : 0}});
+  const o = await api('/rs/order', {body: {vid: window.RLLT && RLLT.vid ? RLLT.vid() : '', village: $('n-village').value.trim() || state.sourceName, code: OFFER.code || '', fp: state.fp, rows: R ? R.recs.length : 0, lps: R ? R.lpList.length : 0}});
   if (!o || !o.ok) throw new Error(o && o.error === 'not_set' ? 'Payments are being switched on. Please try again later.' : 'Could not start the payment (' + ((o && o.error) || 'error') + ').');
   jset(PENDING, {orderId: o.orderId, fp: state.fp, action, at: Date.now()});
   await keepFile(); await loadCheckout();
@@ -491,7 +493,7 @@ async function payNow(action){
     let done = false; const finish = x => { if (!done){ done = true; resolve(x || {}); } };
     const rz = new window.Razorpay({
       key: o.keyId, order_id: o.orderId, amount: o.amount, currency: o.currency || 'INR',
-      name: 'RaghusLogicLab', description: ('Resurvey 9(2) · ' + ($('n-village').value.trim() || 'village')).slice(0, 60),
+      name: 'RaghusLogicLab', description: ('Resurvey 9(2) · ' + ($('n-village').value.trim() || 'village') + (o.pct ? ' · code ' + o.code + ' −' + o.pct + '%' : '')).slice(0, 60),
       theme: {color: '#00f0ff'},
       handler: resp => {
         payMsg('Confirming payment… <span class="te">చెల్లింపు నిర్ధారిస్తున్నాం…</span>', true);
@@ -585,16 +587,16 @@ async function loadAdmin(tok){
   if (!tok || !API) return false;
   try {
     const r = await api('/rs/admin', {token: tok});
-    if (r && r.ok && r.admin){ pay.admin = {token: tok, key: r.key, email: r.email}; pay.price = r.price; pay.mrp = r.mrp; pay.ready = true; }
+    if (r && r.ok && r.admin){ pay.admin = {token: tok, key: r.key, email: r.email}; pay.price = r.price; pay.mrp = r.mrp; pay.ready = true; if (OFFER.mountAdmin) OFFER.mountAdmin($('cpadmin'), {api, token: tok}); }
     else { pay.admin = null; if (jget(ADMTOK) === tok) jset(ADMTOK, null); }
   } catch (e){ pay.admin = null; }
   renderPay(); return !!pay.admin;
 }
-function priceTag(){ return pay.price ? `${pay.mrp > pay.price ? `<s>${rupees(pay.mrp)}</s> ` : ''}${rupees(pay.price)}` : ''; }
+function priceTag(){ const p = effPrice(); return pay.price ? `${pay.mrp > p ? `<s>${rupees(pay.mrp)}</s> ` : ''}${rupees(p)}` : ''; }
 function renderPay(){
-  const off = pay.mrp > pay.price ? Math.round((1 - pay.price / pay.mrp) * 100) : 0;
+  const ep = effPrice(), off = pay.mrp > ep ? Math.round((1 - ep / pay.mrp) * 100) : 0;
   $('price').innerHTML = pay.admin ? '<b>Admin</b> <span class="muted">· downloads are free for you</span>'
-    : pay.price ? `${pay.mrp > pay.price ? `<s>${rupees(pay.mrp)}</s>` : ''}<b>${rupees(pay.price)}</b><span class="per">per village</span>${off ? `<span class="off">${off}% OFF</span>` : ''}`
+    : pay.price ? `${pay.mrp > ep ? `<s>${rupees(pay.mrp)}</s>` : ''}${OFFER.pct && ep < pay.price ? `<span class="was">${rupees(pay.price)}</span>` : ''}<b>${rupees(ep)}</b><span class="per">per village${OFFER.pct ? ' with code ' + esc(OFFER.code) : ''}</span>${off ? `<span class="off">${off}% OFF</span>` : ''}`
     : `<span class="muted">${API ? (pay.ready === false && pay.price === null ? 'Loading price…' : 'Payments not available right now') : 'Payments not set up'}</span>`;
   const unlocked = !!pay.admin || (!state.isSample && !!paidEntry());
   const tag = unlocked || state.isSample ? '' : (pay.price ? ` <span class="ptag">${priceTag()}</span>` : '');
@@ -694,5 +696,6 @@ window.addEventListener('resize', fitPreview);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitPreview);
 
 loadSample();
+if (OFFER.mount) OFFER.mount($('offer'), {api, onchange: renderPay});
 loadConfig().then(() => loadAdmin()).then(resume);
 })();

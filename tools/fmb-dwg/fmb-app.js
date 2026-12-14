@@ -12,7 +12,9 @@ import { makeZip } from './zip.js?v=1';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const rupees = (n) => '₹' + Number(n).toLocaleString('en-IN');
+const OFFER = window.RLL_OFFER || { pct: 0, code: '', price: (r) => r };
+const rupees = (n) => OFFER.rupees ? OFFER.rupees(n) : '₹' + Number(n).toLocaleString('en-IN');
+const effPrice = () => OFFER.price(state.price);
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 const raf = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 const jget = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
@@ -173,7 +175,7 @@ const keptFiles = () => idb('readonly', st => st.get('pending')).catch(() => nul
 const dropFiles = () => idb('readwrite', st => st.delete('pending')).catch(() => {});
 
 async function payFor(list) {
-  const o = await api('/fmb/order', { body: { vid: window.RLLT && RLLT.vid ? RLLT.vid() : '', sheets: list.map(it => ({ survey: String(it.survey), fp: it.fp })) } });
+  const o = await api('/fmb/order', { body: { vid: window.RLLT && RLLT.vid ? RLLT.vid() : '', sheets: list.map(it => ({ survey: String(it.survey), fp: it.fp })), code: OFFER.code || '' } });
   if (!o || !o.ok) throw new Error(o && o.error === 'not_set' ? 'Payments are being switched on. Please try again later.' : 'Could not start the payment (' + ((o && o.error) || 'error') + ').');
   const fps = list.map(it => it.fp);
   jset(PENDING, { orderId: o.orderId, fps, at: Date.now() });
@@ -183,7 +185,7 @@ async function payFor(list) {
     let done = false; const finish = (x) => { if (!done) { done = true; resolve(x || {}); } };
     const rz = new window.Razorpay({
       key: o.keyId, order_id: o.orderId, amount: o.amount, currency: o.currency || 'INR',
-      name: 'RaghusLogicLab', description: `FMB to DWG · ${list.length} sheet${list.length > 1 ? 's' : ''}`.slice(0, 60),
+      name: 'RaghusLogicLab', description: `FMB to DWG · ${list.length} sheet${list.length > 1 ? 's' : ''}${o.pct ? ` · code ${o.code} −${o.pct}%` : ''}`.slice(0, 60),
       theme: { color: '#ff2ec4' },
       handler: (resp) => {
         ov(true, 'Confirming payment…', 'చెల్లింపు నిర్ధారిస్తున్నాం', 0.2);
@@ -309,7 +311,7 @@ async function loadAdmin(tok) {
   if (!tok || !API) return false;
   try {
     const r = await api('/fmb/admin', { token: tok });
-    if (r && r.ok && r.admin) { state.admin = { token: tok, key: r.key, email: r.email }; state.price = r.price; state.mrp = r.mrp; state.ready = true; }
+    if (r && r.ok && r.admin) { state.admin = { token: tok, key: r.key, email: r.email }; state.price = r.price; state.mrp = r.mrp; state.ready = true; if (OFFER.mountAdmin) OFFER.mountAdmin($('cpadmin'), { api, token: tok }); }
     else { state.admin = null; if (jget(ADMTOK) === tok) jset(ADMTOK, null); }
   } catch (e) { state.admin = null; }
   render(); return !!state.admin;
@@ -347,8 +349,8 @@ $('adm-out').addEventListener('click', () => { jset(ADMTOK, null); state.admin =
 /* ---------- render ---------- */
 function priceTag(n) {
   if (!state.price) return '';
-  const off = state.mrp > state.price ? Math.round(100 * (1 - state.price / state.mrp)) : 0;
-  return (off ? `<s>${rupees(state.mrp * n)}</s> ` : '') + `<b>${rupees(state.price * n)}</b>`;
+  const p = effPrice(), off = state.mrp > p ? Math.round(100 * (1 - p / state.mrp)) : 0;
+  return (off ? `<s>${rupees(state.mrp * n)}</s> ` : '') + `<b>${rupees(Math.round(p * n * 100) / 100)}</b>`;
 }
 function areaCell(r) {
   if (!r) return '';
@@ -364,10 +366,10 @@ function scaleCell(r) {
 }
 function render() {
   const done = items.filter(i => i.status === 'done'), unpaid = done.filter(i => !isPaid(i));
-  const off = state.mrp > state.price ? Math.round(100 * (1 - state.price / state.mrp)) : 0;
+  const ep = effPrice(), off = state.mrp > ep ? Math.round(100 * (1 - ep / state.mrp)) : 0;
   // price banner
   $('price').innerHTML = state.admin ? '<b>Admin</b> · downloads are free for you'
-    : state.ready && state.price ? `${off ? `<s>${rupees(state.mrp)}</s>` : ''}<b>${rupees(state.price)}</b><span class="per">per DWG</span>${off ? `<span class="off">${off}% OFF</span>` : ''}`
+    : state.ready && state.price ? `${state.mrp > ep ? `<s>${rupees(state.mrp)}</s>` : ''}${OFFER.pct && ep < state.price ? `<span class="was">${rupees(state.price)}</span>` : ''}<b>${rupees(ep)}</b><span class="per">per DWG${OFFER.pct ? ' with code ' + esc(OFFER.code) : ''}</span>${off ? `<span class="off">${off}% OFF</span>` : ''}`
     : '<span class="muted">Online payment opens soon</span>';
   // all button
   const all = $('getAll');
@@ -444,4 +446,5 @@ document.addEventListener('fullscreenchange', () => { $('vfull').textContent = d
 
 /* ---------- start ---------- */
 render();
+if (OFFER.mount) OFFER.mount($('offer'), { api, onchange: () => render() });
 loadConfig().then(() => loadAdmin()).then(resume);

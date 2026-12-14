@@ -62,6 +62,26 @@ h1 .grad { background: linear-gradient(90deg, var(--cyan), var(--pink) 55%, var(
 #price .off { font: 800 13px var(--font-display); color: #05020c; background: var(--yellow); padding: 4px 9px; border-radius: 6px; box-shadow: 0 0 14px #ffe94d99; }
 .pricebox ul { margin: 6px 0 0; padding-left: 18px; color: #d9d2f5; font-size: 14px; }
 .pricebox li { margin: 2px 0; }
+/* offer code (assets/survey-offer.js) */
+.offer { margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 1.5px dashed var(--yellow); background: #ffe94d0d; display: grid; gap: 6px; }
+.offer.on { border-style: solid; border-color: var(--lime); background: #b6ff0012; box-shadow: 0 0 16px #b6ff0044; }
+.offer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.offer-lab { font: 700 13.5px var(--font-display); color: var(--yellow); letter-spacing: .02em; }
+.offer-in { position: relative; flex: 1 1 170px; display: flex; }
+.offer-in input { width: 100%; min-height: 40px; border-radius: 9px; border: 1.5px solid var(--yellow); background: #05020c; color: #fff; padding: 0 34px 0 10px; font: 700 15px/1 var(--font-display); letter-spacing: .08em; text-transform: uppercase; }
+.offer.on .offer-in input { border-color: var(--lime); color: var(--lime); }
+.offer-in input::placeholder { letter-spacing: 0; font-weight: 500; color: #8e86b0; text-transform: none; }
+.offer-x { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); background: none; border: 0; color: var(--muted); font-size: 16px; cursor: pointer; padding: 6px; }
+.offer-msg { font-size: 13px; color: var(--muted); }
+.offer-msg:empty { display: none; }
+.offer-msg.ok { color: var(--lime); }
+.offer-msg.bad { color: #ff8fb0; }
+#price .was { color: #8e86b0; font-size: 18px; text-decoration: line-through; text-decoration-thickness: 2px; }
+.cprow { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-top: 8px; border-top: 1px dashed #ffe94d55; }
+.cprow input[type=text], .cprow input[type=number] { min-height: 38px; border-radius: 8px; border: 1.5px solid var(--yellow); background: var(--bg2); color: var(--ink); padding: 0 8px; font-size: 15px; }
+.cprow label { display: inline-flex; align-items: center; gap: 6px; }
+.cprow input[type=checkbox] { width: 18px; height: 18px; min-height: 0; accent-color: var(--lime); }
+.cprow button { font: 700 14px var(--font-body); border-radius: 9px; border: 0; padding: 8px 12px; cursor: pointer; background: linear-gradient(135deg, var(--pink), var(--violet)); color: #fff; }
 </style>
 <script defer src="../../assets/track.js?v=1"></script>
 </head>
@@ -83,6 +103,7 @@ h1 .grad { background: linear-gradient(90deg, var(--cyan), var(--pink) 55%, var(
         <li>Pay only for the DWG files you download — UPI, card or net banking</li>
         <li>Re-download the same sheets free for 24 hours</li>
       </ul>
+      <div class="offer" id="offer"></div>
     </div>
   </header>
 </div>
@@ -162,6 +183,7 @@ tr.sel td { background: #ff2ec41a; }
       <button class="mini" id="adm-save" type="button">Save prices</button>
       <button class="mini" id="adm-out" type="button" style="background:#2a1f4d;color:#fff;box-shadow:none">Sign out</button>
       <span class="muted" id="adm-pmsg">Per DWG. Customers see the regular price struck out.</span>
+      <div class="cprow" id="cpadmin"></div>
     </div>
     <div id="empty">Checked sheets appear here with their scale, area check and price.</div>
     <div class="scroll"><table class="stack" id="tbl" hidden>
@@ -243,6 +265,7 @@ tr.sel td { background: #ff2ec41a; }
 
 <script>new MutationObserver(function(){document.querySelectorAll('.stack td:not([data-l])').forEach(function(c){var i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;var h=c.closest('table').rows[0].cells[i];c.dataset.l=h?h.textContent:''})}).observe(document.documentElement,{childList:true,subtree:true});</script>
 <script src="../../assets/pay-config.js"></script>
-<script type="module" src="fmb-app.js?v=1"></script>
+<script src="../../assets/survey-offer.js?v=1"></script>
+<script type="module" src="fmb-app.js?v=2"></script>
 </body>
 </html>
