@@ -39,3 +39,28 @@ In admin mode, downloads are free for you. The home-page card's badge text ("Fre
 ## Licences
 The PDF reader is MuPDF (AGPL-3.0) and the DWG writer is LibreDWG (GPL-3.0); the page footer credits both.
 If you sell the tool commercially at scale, read their licence terms (Artifex also sells commercial MuPDF licences).
+
+---
+
+# Resurvey Correlation Check & 9(2) Notices: paid downloads per village
+
+The tool (`tools/resurvey-correlation/`, now in **SURVEY TOOLS**) uses the same worker and Razorpay account.
+Checking the correlation statement, all the problem tables and the 9(2) notice preview (marked PREVIEW) are free.
+**One payment per village** (default **₹99**, shown against a struck-out **₹200**) opens every download for that
+village for 24 hours in that browser: the Excel check report, the problems CSV / copy, 9(2) notice printing / PDF
+and the notice register. A corrected version of the same statement (60% or more of its survey numbers with the
+same old extent) is covered by the same payment; a different village needs a new payment. The example village
+on the page is look-only.
+
+**Switch-on:** only the new `worker.js` is needed. The unlock key is derived from `FMB_KEY`
+(HMAC-SHA256(FMB_KEY, "resurvey-92")), so there is no new secret. Check:
+`https://rll-pay.raghusreenivas-pudeti.workers.dev/rs/config` → `{"ok":true,"price":99,"mrp":200,"ready":true}`.
+
+**Prices:** open the tool → **Admin login** at the bottom → admin bar in the price box → Regular ₹ / Offer ₹ →
+Save prices (per village). Admin downloads are free. The home-page badge ("Free check · ₹99 per village") is in
+`data/site-data.js` → `t-resurvey-correlation` → `badge`. Payments show in **Site Admin** as
+"Resurvey Correlation & 9(2) Notices · Village downloads · <village>".
+
+**Protection:** the download code (Excel report, CSV, register, print without the PREVIEW mark) is in `pro.enc`,
+encrypted with the key above; the build script `build-rs.mjs` and its source `rs-pro.src.js` stay in the private
+FMB-PRIVATE folder, never in this repository.

@@ -34,6 +34,14 @@ window.RLL_DATA = {
   ],
   "updates": [
     {
+      "id": "u-resurvey-survey-tools",
+      "date": "2026-12-14",
+      "type": "update",
+      "title": "Resurvey Correlation Check & 9(2) Notices moves to SURVEY TOOLS",
+      "body": "The Resurvey Correlation Check & 9(2) Notices tool is now in the neon SURVEY TOOLS section with a new neon look. Checking the correlation statement and the notice preview stay free; one payment per village opens the Excel check report, CSV, 9(2) notice printing and the notice register for 24 hours (corrected versions of the same statement included). Launch offer: ₹99 per village (regular ₹200).",
+      "project": "raghuslogiclab-main"
+    },
+    {
       "id": "u-fmb-dwg",
       "date": "2026-12-14",
       "type": "launch",
@@ -389,11 +397,12 @@ window.RLL_DATA = {
       "slug": "resurvey-correlation",
       "name": "Resurvey Correlation Check & 9(2) Notices",
       "tagline": "Check the village correlation statement and print 9(2) notices for AP Resurvey 2.0 — రీసర్వే కోరిలేషన్ తనిఖీ & 9(2) నోటీసులు.",
-      "description": "For mandal surveyors, village surveyors and VROs. Upload the correlation statement (old survey numbers against new LP numbers) as Excel or CSV: it matches the columns, checks old vs new extents for every survey number and LP, finds survey numbers with no LP, duplicate rows, pattadar name changes and classification mismatches, and gives an Excel check report. Then print bilingual Telugu + English notices under Section 9(2) of the AP Survey and Boundaries Act, 1923 — one per LP or per pattadar, with a tear-off acknowledgement — and download the notice register. Free; the file is read only in your browser.",
-      "category": "REVENUE",
-      "badge": "Free tool · English + తెలుగు",
+      "description": "For mandal surveyors, village surveyors and VROs. Upload the correlation statement (old survey numbers against new LP numbers) as Excel or CSV: it matches the columns, checks old vs new extents for every survey number and LP, finds survey numbers with no LP, duplicate rows, pattadar name changes and classification mismatches, and gives an Excel check report. Then print bilingual Telugu + English notices under Section 9(2) of the AP Survey and Boundaries Act, 1923 — one per LP or per pattadar, with a tear-off acknowledgement — and download the notice register. Checking and the notice preview are free; all downloads for a village (Excel report, CSV, notices, register) open with one payment — launch offer ₹99, regular ₹200 — by UPI, card or net banking. The file is read only in your browser.",
+      "category": "SURVEY",
+      "icon": "9(2)",
+      "badge": "Free check · ₹99 per village",
       "url": "tools/resurvey-correlation/index.html",
-      "color": "#b91c1c",
+      "color": "#00f0ff",
       "visibility": "public",
       "added": "2026-11-16"
     },

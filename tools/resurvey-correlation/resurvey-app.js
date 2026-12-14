@@ -1,5 +1,9 @@
 /* Resurvey Correlation Check & 9(2) Notices — page code. © RLL – RaghusLogicLab.
-   Checking logic lives in resurvey-core.js. Everything runs in the browser. */
+   Checking logic lives in resurvey-core.js. Everything runs in the browser.
+   Free: loading, checking, on-screen tables and the notice preview (marked PREVIEW).
+   Paid (one payment per village, Razorpay through the rll-pay worker, /rs/*): Excel check report, CSV / copy,
+   9(2) notice printing and the notice register. The worker returns the key that opens pro.enc only for a paid
+   order; the admin gets it free. Prices: admin bar. Setup: payment-worker/SETUP-FMB.md */
 (function () {
 'use strict';
 
@@ -13,7 +17,8 @@ const NFIELDS = ['n-village','n-mandal','n-district','n-prefix','n-officer','n-d
 const state = {
   sourceName:'', isSample:true, sheets:[], sheet:'', rows:[], headerRow:0, headers:[], map:{},
   result:null, sev:'all', check:'all', q:'', tab:'issues',
-  notices:[], off:new Set(), cur:0, skipped:{err:0, govt:0, noOwner:0}
+  notices:[], off:new Set(), cur:0, skipped:{err:0, govt:0, noOwner:0},
+  fileBuf:null, fp:'', sig:[]
 };
 let currentGet = null;
 
@@ -106,6 +111,7 @@ async function onFile(file){
   try {
     const buf = await file.arrayBuffer();
     const wb = readWorkbook(buf, file.name);
+    state.fileBuf = buf; state.fp = await fileFp(buf);
     currentGet = wb.get; state.sheets = wb.sheets; state.sheet = bestSheet(wb.sheets, wb.get);
     state.sev = 'all'; state.check = 'all'; state.q = ''; $('q').value = '';
     loadRows(wb.get(state.sheet), file.name, false);
@@ -117,7 +123,7 @@ async function onFile(file){
   }
 }
 function loadSample(){
-  currentGet = null; state.sheets = ['Sheet1']; state.sheet = 'Sheet1'; state.sev = 'all'; state.check = 'all';
+  currentGet = null; state.sheets = ['Sheet1']; state.sheet = 'Sheet1'; state.sev = 'all'; state.check = 'all'; state.fileBuf = null; state.fp = 'sample';
   loadRows(SAMPLE, 'Kondapalem (V) correlation statement', true);
 }
 
@@ -127,8 +133,10 @@ function run(){
   state.result = analyse(state.rows, state.headerRow, state.map, opts());
   const req = FIELDS.filter(f => f.req && state.map[f.k] < 0);
   if (req.length) state.result.missingMap = req.map(f => f.en);
+  state.sig = state.result.syList.filter(x => x.old !== null && x.old !== undefined && isFinite(x.old)).map(x => x.key + '|' + x.old.toFixed(2));
   renderResults();
   buildNotices();
+  renderPay();
 }
 const SEV_LABEL = {error:'Error', warning:'Warning', info:'Info'};
 const STATUS = {ok:['ok','Matches'], mismatch:['error','Mismatch'], unresolved:['warning','Needs part extent'], incomplete:['error','Data missing']};
@@ -211,35 +219,7 @@ function download(data, filename, mime){
   setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
 }
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-const RLL_ROW = ['© RLL – RaghusLogicLab · raghuslogiclab.com'];
-function issueRows(){ return [['Level','Check','Old Sy.No','LP No','Details','Excel rows'], ...state.result.issues.map(i => [SEV_LABEL[i.sev], CHECKS[i.check], i.sy, i.lp, i.msg, rowList(i.rows)])]; }
-function toCSV(rows){ return '﻿' + rows.map(r => r.map(v => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; }).join(',')).join('\r\n'); }
 function baseName(){ return (state.isSample ? 'example-village' : state.sourceName.replace(/\.[^.]+$/,'')).replace(/[^\wఀ-౿-]+/g,'_').slice(0,60) || 'statement'; }
-function addSheet(wb, name, aoa, widths){
-  const ws = XLSX.utils.aoa_to_sheet(aoa.concat([[], RLL_ROW]));
-  ws['!cols'] = widths.map(w => ({wch:w}));
-  XLSX.utils.book_append_sheet(wb, ws, name);
-}
-function reportWorkbook(){
-  const R = state.result, o = opts(), unit = DISP === 'ha' ? 'Ha' : 'Ac';
-  const v = ac => (ac === null || ac === undefined || !isFinite(ac)) ? '' : (DISP === 'ha' ? +(ac*HA_PER_AC).toFixed(4) : +ac.toFixed(3));
-  const wb = XLSX.utils.book_new();
-  addSheet(wb, 'Summary', [
-    ['Correlation statement check · కోరిలేషన్ తనిఖీ'], ['File', state.isSample ? 'Example data (Kondapalem, not real)' : state.sourceName], ['Sheet', state.sheet || ''],
-    ['Village', $('n-village').value], ['Mandal', $('n-mandal').value], ['Checked on', new Date().toLocaleString('en-IN')], [],
-    ['Rows checked', R.recs.length], ['Survey numbers', R.syList.length], ['LP numbers', R.lpList.length],
-    ['Errors', R.counts.error], ['Warnings', R.counts.warning], ['For information', R.counts.info], [],
-    [`Village old extent (${unit})`, v(R.totalOld)], [`Village new extent (${unit})`, v(R.totalNew)], [`Difference (${unit})`, v(R.totalNew - R.totalOld)], [],
-    ['Allowed difference', `${o.tolPct}% or ${o.tolAbsCents} cents, whichever is larger`], ['Name match threshold', Math.round(o.nameThr*100) + '%'],
-    ['Old extent unit in file', UNITS[o.uOld].label], ['LP extent unit in file', UNITS[o.uNew].label]
-  ], [34, 50]);
-  addSheet(wb, 'Problems', issueRows(), [10, 30, 12, 12, 90, 14]);
-  addSheet(wb, 'By survey number', [['Old Sy.No', `Old extent (${unit})`, 'LP numbers', `New extent (${unit})`, `Difference (${unit})`, 'Difference %', 'Status', 'Excel rows'],
-    ...R.syList.map(s => [s.key, v(s.old), [...s.lps].join(', '), s.unknown ? '' : v(s.newSum), s.diff !== undefined ? v(s.diff) : '', s.pct !== undefined ? +s.pct.toFixed(2) : '', (STATUS[s.status]||[])[1] || s.status, rowList(s.rows)])], [12, 14, 20, 14, 14, 12, 18, 14]);
-  addSheet(wb, 'By LP number', [['LP No', `LP extent (${unit})`, 'Old Sy.Nos', `Parts total (${unit})`, 'Pattadar after resurvey', 'Classification', 'Status', 'Excel rows'],
-    ...R.lpList.map(l => [l.lp, v(l.ext), [...l.sys].join(', '), l.status === 'unresolved' ? '' : v(l.partSum), l.owners.join('; '), l.types.join(', '), (STATUS[l.status]||[])[1] || l.status, rowList(l.rows)])], [10, 14, 18, 14, 40, 16, 18, 14]);
-  return XLSX.write(wb, {bookType:'xlsx', type:'array'});
-}
 const TEMPLATE = [['Old Sy.No','Sub Div','RSR Extent (Ac)','Webland Pattadar Name','Khata No','LP No','LP Extent (Ac)','Correlated Extent (Ac)','Resurvey Pattadar Name','Land Classification'],
   ['12','1',1.51,'Pattadar name as in 1B','101','45',1.49,1.49,'Pattadar name after resurvey','Patta']];
 
@@ -318,11 +298,10 @@ function renderNoticeList(){
       <div><b>${esc(n.names.join(', '))}</b><div class="meta">LP ${esc(n.lps.map(l => l.lp).join(', '))} · Sy.No ${esc(sys.join(', '))} · ${acStr(ext)} Ac</div></div>
       <span class="no">${esc(n.no)}</span></div>`;
   }).join('') : `<div class="nitem"><span></span><span class="muted">${state.notices.length ? 'No notice matches the search.' : 'No notices yet. Clear the errors in step 3 or untick "Leave out LPs that still have errors".'}</span><span></span></div>`;
-  $('n-print').innerHTML = `Print / Save as PDF (${sel.length}) <span class="te">ప్రింట్</span>`;
-  $('n-print').disabled = !sel.length;
-  $('n-reg').disabled = !state.notices.length;
+  renderPay();
+  $('n-reg').disabled = pay.busy || !state.notices.length;
 }
-function noticeHTML(n, c){
+function noticeHTML(n, c, clean){
   const V = esc(c.village), names = n.names.map(esc).join(', ');
   const vil = c.village ? V : blank('', 90);
   let rows = '', sno = 0, totAc = 0;
@@ -341,7 +320,7 @@ function noticeHTML(n, c){
   const days = c.days ? esc(c.days) : blank('', 30);
   const auth = c.auth ? esc(c.auth) : blank('', 120);
   const lpNos = n.lps.map(l => esc(l.lp)).join(', ');
-  return `<article class="notice lang-${c.lang}">
+  return `<article class="notice lang-${c.lang}">${clean ? '' : '<div class="pvmark" aria-hidden="true"><span>PREVIEW</span><span>ప్రివ్యూ · raghuslogiclab.com</span></div>'}
   <div class="gov">
     <div class="l1">${bi('ఆంధ్రప్రదేశ్ ప్రభుత్వము','GOVERNMENT OF ANDHRA PRADESH')}</div>
     <div class="l2">${bi('సర్వే, సెటిల్‌మెంట్స్ మరియు భూ రికార్డుల శాఖ','Department of Survey, Settlements and Land Records')}</div>
@@ -409,27 +388,264 @@ function fitPreview(){
   sc.style.transform = `scale(${s})`;
   box.style.height = Math.ceil(el.offsetHeight * s + 20) + 'px';
 }
-function printNotices(){
-  const sel = selected();
-  if (!sel.length){ toast('Tick at least one notice'); return; }
-  const c = cfg();
-  $('pages').innerHTML = sel.map(n => noticeHTML(n, c)).join('');
-  setTimeout(() => window.print(), 60);
-}
-function noticeRegister(){
-  if (typeof XLSX === 'undefined'){ toast('The Excel writer did not load. Reload the page.'); return; }
-  const c = cfg(), list = selected().length ? selected() : state.notices;
-  const head = ['Notice No · నోటీసు సంఖ్య','Date · తేదీ','Pattadar(s) · పట్టాదారు','Khata No','LP No(s)','Old Sy.No(s)','Extent (Ac)','Extent (Ha)','Date served · అందజేసిన తేదీ','Mode of service · విధానం','Acknowledged (Y/N)','Appeal received · అప్పీలు','Remarks · వ్యాఖ్యలు'];
-  const rows = list.map(n => {
-    const ext = n.lps.reduce((a,l) => a + (l.ext||0), 0);
-    return [n.no, c.date, n.names.join(', '), n.khatas.join(', '), n.lps.map(l => l.lp).join(', '), [...new Set(n.lps.flatMap(l => l.parts.map(p => p.key)))].join(', '), +acStr(ext), +haStr(ext), '', '', '', '', ''];
-  });
-  const wb = XLSX.utils.book_new();
-  addSheet(wb, '9(2) Notice Register', [[`9(2) Notice Register · 9(2) నోటీసుల రిజిస్టర్ — ${c.village || '……'} village, ${c.mandal || '……'} mandal, ${c.district || '……'} district`], [], head, ...rows], [16, 11, 34, 10, 10, 16, 11, 11, 14, 16, 12, 14, 24]);
-  download(XLSX.write(wb, {bookType:'xlsx', type:'array'}), `${(c.village || baseName()).replace(/[^\wఀ-౿-]+/g,'_')}-9-2-notice-register.xlsx`, XLSX_MIME);
-}
 function saveCfg(){ try { const o = {}; NFIELDS.forEach(id => o[id] = $(id).value); localStorage.setItem(STORE, JSON.stringify(o)); } catch (e) {} }
 function loadCfg(){ try { const o = JSON.parse(localStorage.getItem(STORE) || 'null'); if (o) NFIELDS.forEach(id => { if (o[id] != null && $(id)) $(id).value = o[id]; }); } catch (e) {} }
+
+/* ---------- paid downloads (rll-pay worker, /rs/*) ---------- */
+const DAYMS = 86400000, PENDING = 'rll.rs.pending', PAID = 'rll.rs.paid', ADMTOK = 'rll.rs.admintok', ENC_V = '1';
+const pay = { price: null, mrp: null, ready: false, admin: null, busy: false, pro: null };
+const PCFG = window.RLL_PAY_CONFIG || {};
+const TEST = /[?&]paytest=1(&|$)/.test(location.search);
+const API = String((TEST ? PCFG.testApiUrl : PCFG.apiUrl) || PCFG.apiUrl || '').trim().replace(/\/+$/, '');
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const rupees = n => '₹' + Number(n).toLocaleString('en-IN');
+function jget(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e){ return null; } }
+function jset(k, v){ try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function api(path, o = {}){
+  const h = {'Content-Type':'application/json'};
+  if (o.token) h.Authorization = 'Bearer ' + o.token;
+  return fetch(API + path, {method: o.body ? 'POST' : 'GET', headers: h, body: o.body ? JSON.stringify(o.body) : undefined, cache:'no-store'}).then(r => r.json());
+}
+async function fileFp(buf){
+  try { const d = new Uint8Array(await crypto.subtle.digest('SHA-256', buf)); return [...d.slice(0, 10)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+  catch (e){ let h = 5381; const b = new Uint8Array(buf); for (let i = 0; i < b.length; i += 7) h = ((h << 5) + h + b[i]) | 0; return 'h' + (h >>> 0).toString(36) + b.length.toString(36); }
+}
+const hexBytes = h => { const o = new Uint8Array(h.length / 2); for (let i = 0; i < o.length; i++) o[i] = parseInt(h.substr(i * 2, 2), 16); return o; };
+async function unlockPro(keyHex){
+  if (pay.pro) return pay.pro;
+  if (!/^[0-9a-f]{64}$/.test(String(keyHex || ''))) throw new Error('No unlock key');
+  if (!(window.crypto && crypto.subtle)) throw new Error('This browser cannot open the download. Please use Chrome.');
+  const r = await fetch('pro.enc?v=' + ENC_V, {cache:'no-cache'});
+  if (!r.ok) throw new Error('Could not load the download module.');
+  const buf = await r.arrayBuffer();
+  const key = await crypto.subtle.importKey('raw', hexBytes(keyHex), 'AES-GCM', false, ['decrypt']);
+  const plain = await crypto.subtle.decrypt({name:'AES-GCM', iv:new Uint8Array(buf.slice(0, 12))}, key, buf.slice(12));
+  (new Function(new TextDecoder().decode(plain)))();
+  pay.pro = window.RS_PRO({state, $, opts, rowList, SEV_LABEL, STATUS, baseName, selected, cfg, noticeHTML, acStr, haStr, download, XLSX_MIME});
+  return pay.pro;
+}
+
+/* A payment covers the village file it was made for, and corrected versions of the same village
+   (at least 60% of its survey numbers with the same old extent) for 24 hours in this browser. */
+function paidList(){ const now = Date.now(); return (jget(PAID) || []).filter(p => p && p.orderId && now - p.at < DAYMS); }
+function paidEntry(){
+  if (!state.fp) return null;
+  const mine = new Set(state.sig);
+  return paidList().find(p => {
+    if ((p.fps || []).includes(state.fp)) return true;
+    if (mine.size < 3 || !p.sig || !p.sig.length) return false;
+    let same = 0; for (const k of p.sig) if (mine.has(k)) same++;
+    return same / Math.max(mine.size, p.sig.length) >= 0.6;
+  }) || null;
+}
+function addPaid(orderId, village){
+  const l = paidList(), old = l.find(p => p.orderId === orderId);
+  const fps = [...new Set([...(old && old.fps || []), state.fp].filter(Boolean))].slice(-12);
+  const rest = l.filter(p => p.orderId !== orderId);
+  rest.push({orderId, fps, sig: state.sig.slice(0, 3000), village: village || $('n-village').value.trim(), at: old ? old.at : Date.now()});
+  jset(PAID, rest.slice(-20));
+}
+function waitPaid(orderId, seconds){
+  const until = Date.now() + seconds * 1000;
+  return (function loop(){
+    return api('/rs/status?order=' + encodeURIComponent(orderId)).then(s => {
+      if (s && (s.key || s.status === 'expired' || s.status === 'used_up')) return s;
+      if (Date.now() > until) return s || {};
+      return wait(3000).then(loop);
+    }, () => Date.now() > until ? {} : wait(3000).then(loop));
+  })();
+}
+let checkoutLoading = null;
+function loadCheckout(){
+  if (typeof window.Razorpay === 'function') return Promise.resolve();
+  if (!checkoutLoading) checkoutLoading = new Promise((res, rej) => {
+    const sc = document.createElement('script'); sc.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    sc.onload = () => typeof window.Razorpay === 'function' ? res() : rej(new Error('checkout_missing'));
+    sc.onerror = () => rej(new Error('Could not open the payment window. Check your internet connection.'));
+    document.head.appendChild(sc);
+  }).catch(e => { checkoutLoading = null; throw e; });
+  return checkoutLoading;
+}
+/* the statement is kept in this browser (IndexedDB) while paying, so a reload after PhonePe / GPay can finish */
+function idb(mode, fn){
+  return new Promise((res, rej) => {
+    if (!window.indexedDB) return rej(new Error('no idb'));
+    const o = indexedDB.open('rll-resurvey', 1);
+    o.onupgradeneeded = () => o.result.createObjectStore('f');
+    o.onerror = () => rej(o.error);
+    o.onsuccess = () => { const tx = o.result.transaction('f', mode), q = fn(tx.objectStore('f')); tx.oncomplete = () => { res(q && q.result); o.result.close(); }; tx.onerror = () => rej(tx.error); };
+  });
+}
+const keepFile = () => idb('readwrite', st => st.put({name: state.sourceName, buf: state.fileBuf, sheet: state.sheet, hdr: state.headerRow}, 'pending')).catch(() => {});
+const keptFile = () => idb('readonly', st => st.get('pending')).catch(() => null);
+const dropFile = () => idb('readwrite', st => st.delete('pending')).catch(() => {});
+
+function payMsg(html, ok){ const m = $('paymsg'); m.innerHTML = html || ''; m.hidden = !html; m.className = 'status' + (ok ? ' ok' : ''); }
+async function payNow(action){
+  const R = state.result;
+  const o = await api('/rs/order', {body: {vid: window.RLLT && RLLT.vid ? RLLT.vid() : '', village: $('n-village').value.trim() || state.sourceName, fp: state.fp, rows: R ? R.recs.length : 0, lps: R ? R.lpList.length : 0}});
+  if (!o || !o.ok) throw new Error(o && o.error === 'not_set' ? 'Payments are being switched on. Please try again later.' : 'Could not start the payment (' + ((o && o.error) || 'error') + ').');
+  jset(PENDING, {orderId: o.orderId, fp: state.fp, action, at: Date.now()});
+  await keepFile(); await loadCheckout();
+  const s = await new Promise(resolve => {
+    let done = false; const finish = x => { if (!done){ done = true; resolve(x || {}); } };
+    const rz = new window.Razorpay({
+      key: o.keyId, order_id: o.orderId, amount: o.amount, currency: o.currency || 'INR',
+      name: 'RaghusLogicLab', description: ('Resurvey 9(2) · ' + ($('n-village').value.trim() || 'village')).slice(0, 60),
+      theme: {color: '#00f0ff'},
+      handler: resp => {
+        payMsg('Confirming payment… <span class="te">చెల్లింపు నిర్ధారిస్తున్నాం…</span>', true);
+        api('/rs/verify', {body: {orderId: o.orderId, paymentId: resp.razorpay_payment_id, signature: resp.razorpay_signature}})
+          .then(v => v && v.key ? v : waitPaid(o.orderId, 90), () => waitPaid(o.orderId, 90)).then(finish);
+      },
+      modal: {ondismiss: () => waitPaid(o.orderId, 6).then(finish)}
+    });
+    rz.open();
+  });
+  if (!s.key){ payMsg('Payment not completed. If money was taken, keep this page open or come back to it: the downloads open as soon as Razorpay confirms. <span class="te">చెల్లింపు పూర్తి కాలేదు.</span>'); return null; }
+  addPaid(o.orderId); jset(PENDING, null); dropFile();
+  return s.key;
+}
+async function keyFor(action){
+  if (pay.admin) return pay.admin.key;
+  const p = paidEntry();
+  if (p){
+    const s = await api('/rs/status?order=' + encodeURIComponent(p.orderId)).catch(() => null);
+    if (s && s.key){ addPaid(p.orderId, p.village); return s.key; }
+  }
+  if (!pay.ready) throw new Error('Online payment is not available right now. Please try again in a little while. <span class="te">చెల్లింపు ప్రస్తుతం అందుబాటులో లేదు.</span>');
+  return await payNow(action);
+}
+async function paid(action){
+  if (pay.busy) return;
+  if (!state.result){ toast('Load a correlation statement first'); return; }
+  if (state.isSample && !pay.admin){
+    payMsg('The example village (Kondapalem) is only to look at. Load your own village statement in step 1 — checking and the notice preview are free; the downloads are ' + (pay.price ? priceTag() + ' per village' : 'paid') + '. <span class="te">మీ గ్రామ స్టేట్‌మెంట్ అప్‌లోడ్ చేయండి.</span>', true);
+    $('h1s').scrollIntoView({behavior:'smooth', block:'start'});
+    return;
+  }
+  pay.busy = true; renderPay();
+  try {
+    if (!(pay.pro && (pay.admin || paidEntry()))){
+      const key = await keyFor(action);
+      if (!key) return;
+      await unlockPro(key);
+    }
+    doAction(action);
+  } catch (e){ console.error(e); payMsg('✖ ' + (e && e.message ? e.message : e)); }
+  finally { pay.busy = false; renderPay(); }
+}
+function doAction(action){
+  const P = pay.pro;
+  if (action === 'xlsx') P.xlsx();
+  else if (action === 'csv') P.csv();
+  else if (action === 'register') P.register();
+  else if (action === 'print'){ if (!P.print()) toast('Tick at least one notice'); }
+  else if (action === 'copy'){
+    const t = P.tsv();
+    navigator.clipboard.writeText(t).then(() => { toast('Problems copied. Paste into Excel or WhatsApp.'); $('copybox').hidden = true; },
+      () => { const b = $('copybox'); b.value = t; b.hidden = false; b.focus(); b.select(); toast('Select all in the box below and copy'); });
+  }
+  if (window.RLLT && RLLT.track && !state.isSample) try { RLLT.track('Resurvey ' + action + ' · ' + ($('n-village').value.trim() || state.sourceName)); } catch (e) {}
+  if (!pay.admin) payMsg('✔ Downloads are open for this village for 24 hours on this phone or computer — corrected versions of the same statement too. <span class="te">ఈ గ్రామానికి 24 గంటలు డౌన్‌లోడ్‌లు ఉచితం.</span>', true);
+}
+/* back from PhonePe / GPay: finish a paid order */
+async function resume(){
+  const p = jget(PENDING);
+  if (!p || !p.orderId || Date.now() - p.at > 2 * 3600000 || !API){ if (p) jset(PENDING, null); return; }
+  payMsg('Checking your payment… <span class="te">మీ చెల్లింపు పరిశీలిస్తున్నాం…</span>', true);
+  const s = await waitPaid(p.orderId, 25);
+  if (!s.key){ payMsg('Your last payment was not confirmed yet. If money was taken, reopen this page in a few minutes — the downloads open once Razorpay confirms.'); return; }
+  const kept = await keptFile();
+  if (kept && kept.buf){
+    await onFile(new File([kept.buf], kept.name || 'statement.xlsx'));
+    if (kept.sheet && state.sheets.includes(kept.sheet) && kept.sheet !== state.sheet && currentGet){ state.sheet = kept.sheet; $('sheet').value = kept.sheet; loadRows(currentGet(kept.sheet), state.sourceName, false); }
+    dropFile();
+  }
+  if (state.fp !== p.fp) state.fp = p.fp; // file not kept: still remember the order for the same statement
+  addPaid(p.orderId); jset(PENDING, null);
+  try { await unlockPro(s.key); } catch (e) {}
+  renderPay();
+  payMsg('✔ Payment received. Downloads are open for this village for 24 hours: press the button again. <span class="te">చెల్లింపు అందింది — మళ్ళీ బటన్ నొక్కండి.</span>', true);
+}
+
+/* ---------- prices + admin ---------- */
+function adminToken(){
+  const t = jget(ADMTOK) || jget('rll.fmb.admintok') || jget('rll.pahani.admintok'); if (t) return t;
+  const s = jget('ap26.session'); return s && s.token && String(s.token).indexOf('demo.') !== 0 ? s.token : null;
+}
+async function loadConfig(){
+  if (!API){ pay.ready = false; renderPay(); return; }
+  try { const c = await api('/rs/config'); pay.ready = !!(c && c.ok && c.ready); pay.price = c && c.price; pay.mrp = c && c.mrp; }
+  catch (e){ pay.ready = false; }
+  renderPay();
+}
+async function loadAdmin(tok){
+  tok = tok || adminToken();
+  if (!tok || !API) return false;
+  try {
+    const r = await api('/rs/admin', {token: tok});
+    if (r && r.ok && r.admin){ pay.admin = {token: tok, key: r.key, email: r.email}; pay.price = r.price; pay.mrp = r.mrp; pay.ready = true; }
+    else { pay.admin = null; if (jget(ADMTOK) === tok) jset(ADMTOK, null); }
+  } catch (e){ pay.admin = null; }
+  renderPay(); return !!pay.admin;
+}
+function priceTag(){ return pay.price ? `${pay.mrp > pay.price ? `<s>${rupees(pay.mrp)}</s> ` : ''}${rupees(pay.price)}` : ''; }
+function renderPay(){
+  const off = pay.mrp > pay.price ? Math.round((1 - pay.price / pay.mrp) * 100) : 0;
+  $('price').innerHTML = pay.admin ? '<b>Admin</b> <span class="muted">· downloads are free for you</span>'
+    : pay.price ? `${pay.mrp > pay.price ? `<s>${rupees(pay.mrp)}</s>` : ''}<b>${rupees(pay.price)}</b><span class="per">per village</span>${off ? `<span class="off">${off}% OFF</span>` : ''}`
+    : `<span class="muted">${API ? (pay.ready === false && pay.price === null ? 'Loading price…' : 'Payments not available right now') : 'Payments not set up'}</span>`;
+  const unlocked = !!pay.admin || (!state.isSample && !!paidEntry());
+  const tag = unlocked || state.isSample ? '' : (pay.price ? ` <span class="ptag">${priceTag()}</span>` : '');
+  $('btn-xlsx').innerHTML = 'Download check report (Excel)' + tag;
+  $('n-reg').innerHTML = 'Notice register (Excel) <span class="te">రిజిస్టర్</span>' + tag;
+  const sel = selected().length;
+  $('n-print').innerHTML = `Print / Save as PDF (${sel}) <span class="te">ప్రింట్</span>` + tag;
+  const badge = $('unlockstate');
+  if (pay.admin) badge.innerHTML = '🔑 Admin · all downloads free';
+  else if (state.isSample) badge.innerHTML = `👀 Example village · load your own statement to download${pay.price ? ' · ' + priceTag() + ' per village' : ''}`;
+  else if (paidEntry()){ const p = paidEntry(); badge.innerHTML = `✔ Paid · open until ${new Date(p.at + DAYMS).toLocaleString('en-IN', {hour:'2-digit', minute:'2-digit', day:'numeric', month:'short'})}`; }
+  else badge.innerHTML = pay.price ? `🔒 Downloads for this village: ${priceTag()} · one payment` : '🔒 Downloads need a payment';
+  badge.className = 'unlock ' + (unlocked ? 'on' : 'off');
+  [$('btn-xlsx'), $('btn-csv'), $('btn-copy'), $('n-reg')].forEach(b => b.disabled = pay.busy || !state.result);
+  $('n-print').disabled = pay.busy || !sel;
+  $('adminbar').hidden = !pay.admin;
+  if (pay.admin){
+    $('adm-who').textContent = pay.admin.email || 'admin';
+    if (document.activeElement !== $('adm-price')) $('adm-price').value = pay.price ?? '';
+    if (document.activeElement !== $('adm-mrp')) $('adm-mrp').value = pay.mrp ?? '';
+  }
+}
+$('adm-open').addEventListener('click', () => {
+  if (pay.admin){ $('adminbar').scrollIntoView({behavior:'smooth', block:'center'}); return; }
+  $('adminlogin').hidden = !$('adminlogin').hidden; if (!$('adminlogin').hidden) $('adm-pass').focus();
+});
+$('adm-login').addEventListener('click', async () => {
+  const pw = $('adm-pass').value; if (!pw) return;
+  $('adm-msg').textContent = 'Checking…';
+  try {
+    const r = await api('/dsc/admin/login', {body: {password: pw}});
+    if (r && r.ok && r.token){
+      jset(ADMTOK, r.token); $('adm-pass').value = '';
+      if (await loadAdmin(r.token)){ $('adminlogin').hidden = true; $('adm-msg').textContent = ''; payMsg('✔ Admin mode: downloads are free for you and you can change the prices.', true); $('adminbar').scrollIntoView({behavior:'smooth', block:'center'}); }
+      else $('adm-msg').textContent = 'Signed in, but these payments are not switched on in the worker yet.';
+    } else $('adm-msg').textContent = r && r.error === 'locked' ? 'Too many wrong tries. Wait 15 minutes.' : r && r.error === 'bad_password' ? 'Wrong password.' + (r.left != null ? ' ' + r.left + ' tries left.' : '') : 'Could not sign in (' + ((r && r.error) || 'error') + ').';
+  } catch (e){ $('adm-msg').textContent = 'Could not reach the server. Check internet and try again.'; }
+});
+$('adm-pass').addEventListener('keydown', e => { if (e.key === 'Enter') $('adm-login').click(); });
+$('adm-save').addEventListener('click', async () => {
+  const price = Number($('adm-price').value), mrp = Number($('adm-mrp').value);
+  if (!(price >= 1 && price <= 100000)){ $('adm-pmsg').textContent = 'Offer price: ₹1 to ₹1,00,000.'; return; }
+  if (!(mrp >= price && mrp <= 100000)){ $('adm-pmsg').textContent = 'Regular price must be at least the offer price.'; return; }
+  $('adm-pmsg').textContent = 'Saving…';
+  try {
+    const r = await api('/rs/admin/config', {token: pay.admin.token, body: {price, mrp}});
+    if (r && r.ok){ pay.price = r.price; pay.mrp = r.mrp; renderPay(); $('adm-pmsg').textContent = `✔ Saved. Customers now see ${rupees(r.mrp)} struck out and pay ${rupees(r.price)} per village.`; }
+    else $('adm-pmsg').textContent = r && r.error === 'signed_out' ? 'Session ended — sign in again.' : 'Could not save (' + ((r && r.error) || 'error') + ').';
+  } catch (e){ $('adm-pmsg').textContent = 'Could not reach the server.'; }
+});
+$('adm-out').addEventListener('click', () => { jset(ADMTOK, null); pay.admin = null; renderPay(); payMsg('Signed out of admin mode.', true); });
 
 /* ---------- misc ---------- */
 let toastTimer;
@@ -454,23 +670,16 @@ $('q-lp').addEventListener('input', renderLp); $('only-lp').addEventListener('ch
 $('t-issues').addEventListener('click', () => setTab('issues'));
 $('t-sy').addEventListener('click', () => setTab('sy'));
 $('t-lp').addEventListener('click', () => setTab('lp'));
-$('btn-csv').addEventListener('click', () => download(toCSV(issueRows()), baseName() + '-problems.csv', 'text/csv'));
-$('btn-xlsx').addEventListener('click', () => {
-  if (typeof XLSX === 'undefined'){ download(toCSV(issueRows()), baseName() + '-problems.csv', 'text/csv'); return; }
-  download(reportWorkbook(), baseName() + '-check-report.xlsx', XLSX_MIME);
-});
+$('btn-csv').addEventListener('click', () => paid('csv'));
+$('btn-xlsx').addEventListener('click', () => paid('xlsx'));
 $('btn-template').addEventListener('click', () => {
-  if (typeof XLSX === 'undefined'){ download(toCSV(TEMPLATE), 'correlation-statement-template.csv', 'text/csv'); return; }
+  if (typeof XLSX === 'undefined'){ download('\ufeff' + TEMPLATE.map(r => r.join(',')).join('\r\n'), 'correlation-statement-template.csv', 'text/csv'); return; }
   const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(TEMPLATE);
   ws['!cols'] = TEMPLATE[0].map(h => ({wch: Math.max(12, h.length + 2)}));
   XLSX.utils.book_append_sheet(wb, ws, 'Correlation');
   download(XLSX.write(wb, {bookType:'xlsx', type:'array'}), 'correlation-statement-template.xlsx', XLSX_MIME);
 });
-$('btn-copy').addEventListener('click', async () => {
-  const tsv = issueRows().map(r => r.map(v => String(v == null ? '' : v).replace(/\t|\n/g,' ')).join('\t')).join('\n');
-  try { await navigator.clipboard.writeText(tsv); toast('Problems copied. Paste into Excel or WhatsApp.'); $('copybox').hidden = true; }
-  catch (e){ const b = $('copybox'); b.value = tsv; b.hidden = false; b.focus(); b.select(); toast('Select all in the box below and copy'); }
-});
+$('btn-copy').addEventListener('click', () => paid('copy'));
 NFIELDS.concat(['n-date','n-start','n-skiperr','n-skipgovt','n-rll']).forEach(id => $(id).addEventListener(/^(n-mode|n-lang|n-skiperr|n-skipgovt|n-rll|n-date)$/.test(id) ? 'change' : 'input', () => { if (id === 'n-mode') state.off = new Set(); buildNotices(); }));
 $('n-q').addEventListener('input', renderNoticeList);
 $('n-all').addEventListener('click', () => { state.off = new Set(); renderNoticeList(); });
@@ -479,10 +688,11 @@ $('n-list').addEventListener('change', e => { const id = e.target.dataset && e.t
 $('n-list').addEventListener('click', e => { if (e.target.tagName === 'INPUT') return; const it = e.target.closest('.nitem[data-idx]'); if (!it) return; state.cur = Number(it.dataset.idx); renderNoticeList(); renderPreview(); });
 $('pv-prev').addEventListener('click', () => { if (state.cur > 0){ state.cur--; renderNoticeList(); renderPreview(); } });
 $('pv-next').addEventListener('click', () => { if (state.cur < state.notices.length - 1){ state.cur++; renderNoticeList(); renderPreview(); } });
-$('n-print').addEventListener('click', printNotices);
-$('n-reg').addEventListener('click', noticeRegister);
+$('n-print').addEventListener('click', () => { if (!selected().length){ toast('Tick at least one notice'); return; } paid('print'); });
+$('n-reg').addEventListener('click', () => paid('register'));
 window.addEventListener('resize', fitPreview);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitPreview);
 
 loadSample();
+loadConfig().then(() => loadAdmin()).then(resume);
 })();

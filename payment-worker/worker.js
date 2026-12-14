@@ -40,6 +40,15 @@
  *   GET  /fmb/status?order=order_xxx                 -> paid yet? returns the key while fresh (24 h, 60 unlocks)
  *   GET  /fmb/admin                                  -> admin: prices + unlock key (admin converts free)
  *   POST /fmb/admin/config {price, mrp}              -> admin: set offer price and regular (struck-out) price
+ *
+ * 3c) Resurvey Correlation Check & 9(2) Notices (tools/resurvey-correlation/) — paid downloads, price per village:
+ *   GET  /rs/config                                  -> public: offer price and regular price (₹ per village)
+ *   POST /rs/order  {vid, village, fp, rows, lps}    -> Razorpay order for one village statement (default ₹99, regular ₹200)
+ *   POST /rs/verify {orderId, paymentId, signature}  -> confirms payment, returns the download unlock key
+ *   GET  /rs/status?order=order_xxx                  -> paid yet? returns the key while fresh (24 h, 80 unlocks)
+ *   GET  /rs/admin                                   -> admin: prices + unlock key (admin downloads free)
+ *   POST /rs/admin/config {price, mrp}               -> admin: set offer price and regular (struck-out) price
+ *   (the unlock key is derived from FMB_KEY, so no extra secret is needed)
  *   (admin = the same admin password / admin Gmail session as the DSC admin panel)
  *
  * 4) Site visits and downloads (whole raghuslogiclab.com, needs the D1 binding DB):
@@ -89,6 +98,7 @@ export default {
       if (p.startsWith("/dsc/")) return json(await dsc(p, req, url, env), cors);
       if (p.startsWith("/pahani/")) return json(await pahani(p, req, url, env), cors);
       if (p.startsWith("/fmb/")) return json(await fmb(p, req, url, env), cors);
+      if (p.startsWith("/rs/")) return json(await rs(p, req, url, env), cors);
       if (p === "/t" && req.method === "POST") return json(await siteHit(req, env), cors);
       if (p.startsWith("/site/")) return json(await site(p, req, url, env), cors);
       return json({ ok: false, error: "not_found" }, cors, 404);
@@ -134,7 +144,7 @@ async function status(orderId, env) {
 async function consume(b, env) {
   const rec = await load(env, b.orderId);
   if (!rec) return { ok: false, error: "unknown_order" };
-  if (rec.kind === "dsc" || rec.kind === "pahani" || rec.kind === "fmb") return { ok: false, error: "not_a_pdf_order" };
+  if (rec.kind === "dsc" || rec.kind === "pahani" || rec.kind === "fmb" || rec.kind === "rs") return { ok: false, error: "not_a_pdf_order" };
   if (rec.status === "delivered") return { ok: false, error: "already_used", deliveredAt: rec.delivered };
   if (rec.status !== "paid") return { ok: false, error: "not_paid" };
   rec.status = "delivered"; rec.delivered = now();
@@ -313,6 +323,79 @@ async function fmb(p, req, url, env) {
     if (!(price >= 100 && price <= 10000000)) return { ok: false, error: "bad_price" };
     if (!(mrp >= price && mrp <= 10000000)) return { ok: false, error: "bad_mrp" };
     await env.ORDERS.put("fmb:cfg", JSON.stringify({ pricePaise: price, mrpPaise: mrp, updated: now(), by: email }));
+    return { ok: true, price: price / 100, mrp: mrp / 100 };
+  }
+  return { ok: false, error: "not_found" };
+}
+
+/* ================= Resurvey Correlation Check & 9(2) Notices ================= */
+const RS_FRESH = DAY; // after payment the same village can be downloaded again for 24 hours
+async function rsCfg(env) {
+  const c = (await env.ORDERS.get("rs:cfg", "json")) || {};
+  const pricePaise = Number(c.pricePaise) || Number(env.RS_PRICE_PAISE) || 9900;
+  const mrpPaise = Math.max(pricePaise, Number(c.mrpPaise) || Number(env.RS_MRP_PAISE) || 20000);
+  return { pricePaise, mrpPaise, updated: c.updated || "", by: c.by || "" };
+}
+async function rsKey(env) { return env.FMB_KEY ? await hmacHex(env.FMB_KEY, "resurvey-92") : null; }
+async function rsUnlock(env, orderId, rec) {
+  const paidAt = Date.parse(rec.paid || 0);
+  if (!(paidAt && Date.now() - paidAt < RS_FRESH)) return { ok: true, status: "expired" };
+  if ((rec.unlocks || 0) >= 80) return { ok: true, status: "used_up" };
+  const key = await rsKey(env);
+  if (!key) return { ok: false, error: "not_set" };
+  rec.unlocks = (rec.unlocks || 0) + 1;
+  await save(env, orderId, rec);
+  return { ok: true, status: "paid", key, fp: rec.fp || "", village: rec.village || "", until: new Date(paidAt + RS_FRESH).toISOString() };
+}
+async function rs(p, req, url, env) {
+  if (p === "/rs/config") { const c = await rsCfg(env); return { ok: true, price: c.pricePaise / 100, mrp: c.mrpPaise / 100, ready: !!env.FMB_KEY }; }
+  if (p === "/rs/order" && req.method === "POST") {
+    if (!env.FMB_KEY) return { ok: false, error: "not_set" };
+    const b = await body(req), c = await rsCfg(env);
+    const fp = clip(b.fp, 40).replace(/[^a-z0-9]/gi, "");
+    if (!fp) return { ok: false, error: "no_file" };
+    const village = clip(b.village, 60), rows = Math.max(0, Math.round(Number(b.rows) || 0)), lps = Math.max(0, Math.round(Number(b.lps) || 0));
+    const amount = c.pricePaise, vid = okVid(b.vid);
+    const r = await rzp(env, "/orders", {
+      method: "POST",
+      body: JSON.stringify({ amount, currency: "INR", receipt: "rs_" + Date.now(), notes: { tool: "resurvey-correlation", item: "Village downloads", village: village || "-", rows: String(rows), lps: String(lps) } }),
+    });
+    if (!r.id) return { ok: false, error: "order_failed" };
+    await save(env, r.id, { kind: "rs", status: "created", amount, fp, village, rows, lps, vid, created: now() });
+    return { ok: true, orderId: r.id, amount, currency: "INR", keyId: env.RZP_KEY_ID };
+  }
+  if (p === "/rs/verify" && req.method === "POST") {
+    const b = await body(req);
+    const rec = await load(env, b.orderId);
+    if (!rec || rec.kind !== "rs") return { ok: false, error: "unknown_order" };
+    const r = await verify(b, env);
+    if (!(r.ok && r.status === "paid")) return r;
+    return await rsUnlock(env, b.orderId, await load(env, b.orderId));
+  }
+  if (p === "/rs/status") {
+    const id = url.searchParams.get("order");
+    const rec = await load(env, id);
+    if (!rec || rec.kind !== "rs") return { ok: false, error: "unknown_order" };
+    if (rec.status === "created") {
+      const r = await status(id, env);
+      if (!(r.ok && r.status === "paid")) return r;
+    }
+    return await rsUnlock(env, id, await load(env, id));
+  }
+  const email = await sessionEmail(req, env);
+  if (!email) return { ok: false, error: "signed_out" };
+  if (!isAdmin(email, env)) return { ok: false, error: "not_admin" };
+  if (p === "/rs/admin") {
+    const c = await rsCfg(env), key = await rsKey(env);
+    if (!key) return { ok: false, error: "not_set", price: c.pricePaise / 100, mrp: c.mrpPaise / 100 };
+    return { ok: true, admin: true, email, price: c.pricePaise / 100, mrp: c.mrpPaise / 100, updated: c.updated, by: c.by, key };
+  }
+  if (p === "/rs/admin/config" && req.method === "POST") {
+    const b = await body(req);
+    const price = Math.round(Number(b.price) * 100), mrp = Math.round(Number(b.mrp) * 100);
+    if (!(price >= 100 && price <= 10000000)) return { ok: false, error: "bad_price" };
+    if (!(mrp >= price && mrp <= 10000000)) return { ok: false, error: "bad_mrp" };
+    await env.ORDERS.put("rs:cfg", JSON.stringify({ pricePaise: price, mrpPaise: mrp, updated: now(), by: email }));
     return { ok: true, price: price / 100, mrp: mrp / 100 };
   }
   return { ok: false, error: "not_found" };
@@ -673,6 +756,11 @@ async function sitePaid(env, orderId, rec) {
   if (rec.kind === "fmb") {
     return siteRow(env, null, { vid: rec.vid || "", ev: "paid", path: "/tools/fmb-dwg/", title: "FMB to DWG Converter",
       item: "DWG · " + (rec.count || 1) + " sheet" + (rec.count > 1 ? "s" : "") + (rec.surveys && rec.surveys.length ? " · Sy " + rec.surveys.slice(0, 8).join(", ") : ""),
+      email: rec.payerEmail || "", pay: rec.paymentId || orderId, amount: rec.amount / 100, contact: rec.payerPhone || "" });
+  }
+  if (rec.kind === "rs") {
+    return siteRow(env, null, { vid: rec.vid || "", ev: "paid", path: "/tools/resurvey-correlation/", title: "Resurvey Correlation & 9(2) Notices",
+      item: "Village downloads · " + (rec.village || "village") + (rec.lps ? " · " + rec.lps + " LPs" : ""),
       email: rec.payerEmail || "", pay: rec.paymentId || orderId, amount: rec.amount / 100, contact: rec.payerPhone || "" });
   }
   const name = String(rec.tool || "").replace(/\.html$/, "").replace(/-/g, " ");
