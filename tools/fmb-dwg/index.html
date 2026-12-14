@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FMB to DWG Converter (AutoCAD) · RaghusLogicLab</title>
+<meta name="description" content="Survey tool: turn Bhunaksha FMB (Field Measurement Book) sketch PDFs into AutoCAD DWG drawings in metres at 1:1, with layers, scale check and area check against the stated extent. Free preview and 4K coloured map; pay per DWG. Your PDFs are read only in your browser.">
+  <link rel="canonical" href="https://raghuslogiclab.com/tools/fmb-dwg/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="RaghusLogicLab">
+  <meta property="og:title" content="FMB to DWG Converter (AutoCAD) · RaghusLogicLab">
+  <meta property="og:description" content="Bhunaksha FMB sketch PDF → AutoCAD DWG in metres, 1:1. Free preview, scale and area check, 4K coloured map; pay per DWG.">
+  <meta property="og:url" content="https://raghuslogiclab.com/tools/fmb-dwg/">
+  <meta property="og:image" content="https://raghuslogiclab.com/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="en_IN">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#07040f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@600;700;800;900&family=Public+Sans:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* SURVEY theme: neon on night. */
+  --bg: #07040f; --bg2: #0e0820; --panel: #120b26; --line: #2a1f4d; --ink: #f2eeff; --muted: #a99fcc;
+  --cyan: #00f0ff; --pink: #ff2ec4; --lime: #b6ff00; --yellow: #ffe94d; --violet: #9b5cff; --orange: #ff8a00;
+  --font-display: "Exo 2", "Segoe UI", Arial, sans-serif;
+  --font-body: "Public Sans", "Noto Sans Telugu", "Segoe UI", Roboto, Arial, sans-serif;
+}
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; }
+body { margin: 0; color: var(--ink); font: 16px/1.55 var(--font-body); overflow-x: clip;
+  background: radial-gradient(1200px 600px at 10% -10%, #3b0a5c 0%, transparent 60%), radial-gradient(900px 500px at 100% 0%, #062f4f 0%, transparent 60%),
+              radial-gradient(800px 600px at 50% 120%, #2b0640 0%, transparent 60%), var(--bg); background-attachment: fixed; }
+a { color: var(--cyan); }
+button, input { font: inherit; }
+.te { font-family: "Noto Sans Telugu", var(--font-body); font-weight: 400; }
+.muted { color: var(--muted); }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 18px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* header */
+.rll-bar { display: flex; gap: 10px; align-items: center; padding: 14px 0 0; font-size: 14px; color: var(--muted); }
+.rll-bar a { color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+.rll-mark { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: linear-gradient(135deg, var(--pink), var(--violet)); color: #fff; font-weight: 800; font-size: 12px; box-shadow: 0 0 14px #ff2ec488; }
+.hero { padding: 22px 0 10px; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 22px; align-items: center; }
+@media (max-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr); } }
+.tagpill { display: inline-block; font: 800 12px/1 var(--font-display); letter-spacing: .08em; padding: 7px 12px; border-radius: 999px; color: #05020c; background: var(--lime); box-shadow: 0 0 18px #b6ff0099; }
+h1 { font: 900 clamp(32px, 5vw, 52px)/1.04 var(--font-display); margin: 12px 0 8px; color: #fff; text-shadow: 0 0 18px #00f0ff77, 0 0 42px #ff2ec455; }
+h1 .grad { background: linear-gradient(90deg, var(--cyan), var(--pink) 55%, var(--yellow)); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
+.hero p { margin: 0 0 6px; color: #d9d2f5; max-width: 62ch; }
+.pricebox { border-radius: 18px; padding: 18px 20px; background: linear-gradient(160deg, #1c0f3a, #0d0720); border: 1.5px solid var(--pink); box-shadow: 0 0 0 1px #ff2ec433, 0 0 34px #ff2ec455, inset 0 0 30px #9b5cff22; }
+.pricebox .lab { font: 700 13px var(--font-display); letter-spacing: .06em; color: var(--yellow); text-shadow: 0 0 10px #ffe94d88; }
+#price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 6px 0 8px; }
+#price s { color: #8e86b0; font-size: 22px; text-decoration-thickness: 2px; }
+#price b { font: 900 48px/1 var(--font-display); color: var(--lime); text-shadow: 0 0 16px #b6ff00aa; }
+#price .per { color: var(--muted); }
+#price .off { font: 800 13px var(--font-display); color: #05020c; background: var(--yellow); padding: 4px 9px; border-radius: 6px; box-shadow: 0 0 14px #ffe94d99; }
+.pricebox ul { margin: 6px 0 0; padding-left: 18px; color: #d9d2f5; font-size: 14px; }
+.pricebox li { margin: 2px 0; }
+</style>
+<script defer src="../../assets/track.js?v=1"></script>
+</head>
+<body>
+<div class="wrap">
+  <nav class="rll-bar" aria-label="Site"><a href="../../index.html"><span class="rll-mark">RL</span>RaghusLogicLab</a><span aria-hidden="true">/</span><a href="../../index.html#survey">Survey tools</a></nav>
+  <header class="hero">
+    <div>
+      <span class="tagpill">SURVEY TOOLS</span>
+      <h1>FMB to <span class="grad">AutoCAD DWG</span></h1>
+      <p>Drop Bhunaksha FMB sketch PDFs and get AutoCAD drawings in metres at 1:1: boundary, sub-divisions, chain lines, ponds, streams, buildings, the offset table and an English title block, each on its own layer. Every sheet's scale and area are checked against its stated extent. <span class="te">FMB స్కెచ్ PDF ను AutoCAD DWG గా మార్చండి.</span></p>
+      <p class="muted">Your PDFs are read only in this browser and never uploaded.</p>
+    </div>
+    <div class="pricebox" aria-label="Price">
+      <div class="lab">LAUNCH OFFER</div>
+      <div id="price"><span class="muted">Loading price…</span></div>
+      <ul>
+        <li>Check, preview and 4K coloured map: <b style="color:var(--cyan)">free</b></li>
+        <li>Pay only for the DWG files you download — UPI, card or net banking</li>
+        <li>Re-download the same sheets free for 24 hours</li>
+      </ul>
+    </div>
+  </header>
+</div>
+
+<style>
+main.wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 22px; align-items: start; padding-top: 8px; padding-bottom: 20px; }
+@media (max-width: 900px) { main.wrap { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: linear-gradient(180deg, #140c2bcc, #0c0719cc); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+.drop { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; padding: 22px; border-radius: 16px; cursor: pointer;
+  border: 2px dashed var(--cyan); background: #00f0ff0d; box-shadow: 0 0 24px #00f0ff33, inset 0 0 24px #00f0ff14; transition: background .2s; }
+.drop.over { background: #00f0ff26; }
+.drop p { margin: 0; flex: 1 1 260px; color: #d9d2f5; }
+.drop strong { display: block; font: 800 21px var(--font-display); color: #fff; }
+.drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pick { display: inline-flex; align-items: center; min-height: 46px; padding: 0 20px; border-radius: 10px; font-weight: 700; color: #05020c; background: var(--cyan); box-shadow: 0 0 18px #00f0ffaa; }
+.drop:focus-within { outline: 3px solid var(--yellow); outline-offset: 3px; }
+#engine { font-size: 14px; color: var(--muted); margin: 10px 2px 0; }
+#engine b { color: var(--lime); }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin: 16px 0 10px; }
+#summary { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 15px; }
+#summary b { font: 900 24px var(--font-display); margin-right: 4px; color: var(--cyan); text-shadow: 0 0 10px #00f0ff88; }
+.acts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.tog { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; color: #d9d2f5; }
+.tog input { width: 20px; height: 20px; accent-color: var(--pink); }
+.big-btn { min-height: 48px; padding: 0 20px; border-radius: 12px; border: 0; cursor: pointer; font-weight: 800; color: #fff;
+  background: linear-gradient(90deg, var(--pink), var(--violet)); box-shadow: 0 0 22px #ff2ec4aa; }
+.big-btn s { opacity: .75; font-weight: 600; margin-right: 2px; }
+.big-btn:disabled { opacity: .45; cursor: default; box-shadow: none; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.status { margin: 10px 0 0; padding: 0; font-size: 15px; }
+.status.ok { padding: 10px 12px; border-radius: 10px; background: #b6ff0014; border: 1px solid #b6ff0066; color: #e9ffc2; }
+.status.bad { padding: 10px 12px; border-radius: 10px; background: #ff2ec414; border: 1px solid #ff2ec466; color: #ffd3f1; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; font-size: 15px; }
+th { font-size: 12px; color: var(--muted); font-weight: 700; letter-spacing: .04em; }
+tr[data-id] { cursor: pointer; }
+tr.sel td { background: #ff2ec41a; }
+.thumb { width: 56px; height: 56px; display: block; border-radius: 8px; overflow: hidden; background: #ebe6cf; box-shadow: 0 0 0 1px #00f0ff55, 0 0 12px #00f0ff33; }
+.thumb svg { width: 100%; height: 100%; display: block; }
+.sy { font: 800 17px var(--font-display); color: #fff; }
+.sub { display: block; font-size: 13px; color: var(--muted); }
+.okc { color: var(--lime); } .warn { color: var(--yellow); } .bad { color: var(--pink); }
+.mini { min-height: 40px; padding: 0 12px; border-radius: 9px; cursor: pointer; font-weight: 700; font-size: 14px; color: #05020c; background: var(--cyan); border: 0; box-shadow: 0 0 12px #00f0ff88; white-space: nowrap; }
+.mini.buy { background: var(--lime); box-shadow: 0 0 12px #b6ff0088; }
+.mini s { opacity: .6; margin-right: 3px; }
+.mini:disabled { opacity: .45; box-shadow: none; }
+.need { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; }
+.need input { flex: 1 1 160px; min-height: 40px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--bg2); color: var(--ink); padding: 0 10px; font-size: 16px; }
+#empty { padding: 26px 16px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 14px; }
+@media (max-width: 600px) { table { font-size: 13px; } .stack thead { display: none; } .stack tr { display: grid; padding-block: 10px; } .stack td { display: flow-root; border: 0; padding: 3px 0; padding-inline-start: 8em; } .stack td::before { content: attr(data-l); float: inline-start; width: 7.5em; margin-inline-start: -8em; color: var(--muted); } .stack td:empty { display: none; } }
+.adminbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; padding: 12px; border-radius: 12px; border: 2px dashed var(--yellow); background: #ffe94d12; font-size: 14px; }
+.adminbar[hidden] { display: none; }
+.adminbar input { width: 110px; min-height: 40px; border-radius: 8px; border: 1.5px solid var(--yellow); background: var(--bg2); color: var(--ink); padding: 0 8px; font-size: 16px; }
+.adminbar label { display: inline-flex; align-items: center; gap: 6px; }
+</style>
+<main class="wrap">
+  <section aria-label="Files">
+    <label class="drop" id="drop" for="pick">
+      <p><strong>Drop FMB sketch PDFs here</strong>One sheet per PDF, as downloaded from Bhunaksha. Add as many as you like. <span class="te">ఒకటి లేదా ఎక్కువ FMB PDF లు.</span></p>
+      <span class="pick">Choose PDFs</span>
+      <input type="file" id="pick" accept="application/pdf,.pdf" multiple>
+    </label>
+    <p id="engine">Loading…</p>
+    <div class="status" id="status" role="status"></div>
+    <div class="bar">
+      <div id="summary"></div>
+      <div class="acts">
+        <label class="tog"><input type="checkbox" id="withDxf"> Also include DXF</label>
+        <button class="big-btn" id="getAll" disabled>Download DWG</button>
+      </div>
+    </div>
+    <div class="adminbar" id="adminbar" hidden>
+      <b>🔑 Admin</b> <span class="muted" id="adm-who"></span>
+      <label>Regular price ₹ <input type="number" id="adm-mrp" min="1" max="100000" step="1" inputmode="numeric"></label>
+      <label>Offer price ₹ <input type="number" id="adm-price" min="1" max="100000" step="1" inputmode="numeric"></label>
+      <button class="mini" id="adm-save" type="button">Save prices</button>
+      <button class="mini" id="adm-out" type="button" style="background:#2a1f4d;color:#fff;box-shadow:none">Sign out</button>
+      <span class="muted" id="adm-pmsg">Per DWG. Customers see the regular price struck out.</span>
+    </div>
+    <div id="empty">Checked sheets appear here with their scale, area check and price.</div>
+    <div class="scroll"><table class="stack" id="tbl" hidden>
+      <thead><tr><th></th><th>Sheet</th><th>Scale</th><th>Area check</th><th>Status</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+
+  <style>
+  .view { position: sticky; top: 14px; border-radius: 16px; overflow: hidden; background: #0c0719; border: 1.5px solid var(--cyan); box-shadow: 0 0 0 1px #00f0ff33, 0 0 30px #00f0ff44, 0 0 60px #ff2ec422; }
+  @media (max-width: 900px) { .view { position: static; } }
+  .vhead { padding: 12px 14px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line); }
+  .vhead h2 { margin: 0; font: 800 22px var(--font-display); color: #fff; text-shadow: 0 0 12px #00f0ff88; }
+  .vbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ghost { min-height: 40px; padding: 0 12px; border-radius: 9px; cursor: pointer; font-weight: 700; font-size: 14px; color: var(--ink); background: transparent; border: 1.5px solid var(--violet); }
+  .map { display: flex; justify-content: center; background: #ebe6cf; }
+  .map svg { display: block; width: auto; max-width: 100%; height: auto; max-height: 74vh; }
+  .view:fullscreen { border: 0; border-radius: 0; display: flex; flex-direction: column; }
+  .view:fullscreen .map { flex: 1; align-items: center; }
+  .view:fullscreen .map svg { max-height: calc(100vh - 80px); width: 100%; height: 100%; }
+  .view:fullscreen .facts, .view:fullscreen #vwarn { display: none; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px 18px; padding: 14px; margin: 0; }
+  .facts dt { color: var(--muted); font-size: 13px; }
+  .facts dd { margin: 0; font-weight: 600; }
+  .facts .big { font: 900 24px var(--font-display); color: var(--yellow); text-shadow: 0 0 10px #ffe94d77; }
+  #vwarn { padding: 0 14px 14px; margin: 0; color: var(--yellow); font-size: 14px; }
+  </style>
+  <aside class="view" id="view" aria-label="Preview">
+    <div class="vhead"><h2 id="vtitle">Preview</h2>
+      <div class="vbtns"><button class="ghost" id="vfull" hidden>Full screen</button><button class="ghost" id="v4k" hidden>Save 4K image</button><button class="mini buy" id="vget" hidden>Get this DWG</button></div></div>
+    <div class="map" id="map"><svg viewBox="0 0 600 500" role="img" aria-label="Sample sketch"><rect width="600" height="500" fill="#ebe6cf"/>
+      <path d="M120 390 L150 140 L300 100 L470 150 L500 370 L330 430 Z" fill="#a9cf6e" stroke="#5a2f12" stroke-width="5"/>
+      <path d="M300 100 L330 430" stroke="#4b3a26" stroke-width="2"/><path d="M135 265 L485 260" stroke="#4b3a26" stroke-width="2"/>
+      <path d="M150 140 L500 370 M120 390 L470 150" stroke="#d6127e" stroke-width="2.5" stroke-dasharray="14 10" fill="none"/>
+      <path d="M230 120 C260 220 210 300 250 410" stroke="#2f86c8" stroke-width="7" fill="none"/>
+      <text x="300" y="475" text-anchor="middle" fill="#4a5d66" font-family="Arial" font-size="18">Your sheet shows here as a coloured map</text></svg></div>
+    <dl class="facts" id="facts"></dl>
+    <p id="vwarn"></p>
+  </aside>
+</main>
+
+<style>
+.how { margin-top: 10px; padding: 26px 0; background: linear-gradient(90deg, #ff2ec414, #00f0ff14); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.how .wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px 28px; }
+.how h3 { margin: 0 0 4px; font: 800 18px var(--font-display); }
+.how div:nth-child(1) h3 { color: var(--cyan); } .how div:nth-child(2) h3 { color: var(--pink); } .how div:nth-child(3) h3 { color: var(--lime); } .how div:nth-child(4) h3 { color: var(--yellow); }
+.how p { margin: 0; font-size: 15px; color: #d9d2f5; }
+.loginbox { margin: 18px auto 0; max-width: 520px; }
+.loginbox input { width: 100%; min-height: 44px; border-radius: 9px; border: 1.5px solid var(--line); background: var(--bg2); color: var(--ink); padding: 0 10px; font-size: 16px; }
+.foot { text-align: center; color: var(--muted); font-size: 14px; padding: 18px 0 40px; }
+.linkbtn { background: none; border: 0; color: var(--cyan); cursor: pointer; text-decoration: underline; padding: 0; font: inherit; }
+.ovl { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: #07040fcc; backdrop-filter: blur(3px); }
+.ovl[hidden] { display: none; }
+.ovl .box { width: min(420px, 90vw); padding: 22px; border-radius: 16px; background: var(--panel); border: 1.5px solid var(--pink); box-shadow: 0 0 34px #ff2ec466; text-align: center; }
+.ovl .t { font: 800 20px var(--font-display); }
+.ovl .s { color: var(--muted); margin: 4px 0 14px; font-size: 14px; }
+.ovl .track { height: 10px; border-radius: 99px; background: #2a1f4d; overflow: hidden; }
+#ov-bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--cyan), var(--pink)); box-shadow: 0 0 14px #ff2ec4; transition: width .2s; }
+</style>
+<section class="how" aria-label="How it works">
+  <div class="wrap">
+    <div><h3>What you get</h3><p>One DWG (AutoCAD 2000 format, opens in every AutoCAD) per sheet, in metres at 1:1, on named layers. The title block is in English; sketch numbers are exact traced shapes. A hidden BOUNDARY_AREA layer lets you measure the area in AutoCAD. <span class="te">ప్రతి షీట్‌కు ఒక DWG.</span></p></div>
+    <div><h3>How the scale is found</h3><p>Each chain line is matched against its length in the offset table; sheets without a table use the printed scale note. If neither is readable, type the chain lengths printed on the sketch and press Check.</p></div>
+    <div><h3>Area check</h3><p>The closed boundary is measured and compared with the stated extent. Gaps over 5% are flagged; an open boundary usually means the sketch runs off the page in Bhunaksha.</p></div>
+    <div><h3>Payment</h3><p>Razorpay: UPI (PhonePe, Google Pay, Paytm), card or net banking. The files download by themselves after payment. If the download fails, add the same PDFs again within 24 hours and download free. <span class="te">చెల్లింపు తర్వాత ఫైళ్ళు వెంటనే వస్తాయి.</span></p></div>
+  </div>
+</section>
+
+<div class="wrap">
+  <section class="panel loginbox" id="adminlogin" hidden>
+    <h3 style="margin:0 0 8px;font-family:var(--font-display)">Admin login</h3>
+    <label>Admin password<input type="password" id="adm-pass" autocomplete="current-password"></label>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap"><button class="mini" id="adm-login" type="button">Sign in</button><span class="muted" id="adm-msg">The same admin password as the AP DSC 2026 admin panel.</span></div>
+  </section>
+  <p class="foot"><b>© RLL – RaghusLogicLab.</b> Survey tools · Built on MuPDF (AGPL) and LibreDWG (GPLv3) · <button type="button" class="linkbtn" id="adm-open">Admin login</button></p>
+</div>
+
+<div class="ovl" id="ov" hidden><div class="box"><div class="t" id="ov-t">Working…</div><div class="s" id="ov-s"></div><div class="track"><div id="ov-bar"></div></div></div></div>
+
+<script>new MutationObserver(function(){document.querySelectorAll('.stack td:not([data-l])').forEach(function(c){var i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;var h=c.closest('table').rows[0].cells[i];c.dataset.l=h?h.textContent:''})}).observe(document.documentElement,{childList:true,subtree:true});</script>
+<script src="../../assets/pay-config.js"></script>
+<script type="module" src="fmb-app.js?v=1"></script>
+</body>
+</html>

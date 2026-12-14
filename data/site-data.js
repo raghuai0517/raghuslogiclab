@@ -34,6 +34,14 @@ window.RLL_DATA = {
   ],
   "updates": [
     {
+      "id": "u-fmb-dwg",
+      "date": "2026-12-14",
+      "type": "launch",
+      "title": "New: SURVEY TOOLS section with the FMB to DWG Converter",
+      "body": "A new neon SURVEY TOOLS section on the home page. First tool: drop Bhunaksha FMB sketch PDFs and get AutoCAD DWG drawings in metres at 1:1, with boundary, sub-divisions, chain lines, water and buildings on their own layers. Every sheet's scale and area are checked against the stated extent, and you can save a coloured 4K map free. Launch offer: ₹40 per DWG (regular ₹100).",
+      "project": "raghuslogiclab-main"
+    },
+    {
       "id": "u-aadhaar-reactivation-email",
       "date": "2026-12-13",
       "type": "launch",
@@ -323,6 +331,20 @@ window.RLL_DATA = {
     }
   ],
   "tools": [
+    {
+      "id": "t-fmb-dwg",
+      "slug": "fmb-dwg",
+      "name": "FMB to DWG Converter (AutoCAD)",
+      "tagline": "Bhunaksha FMB sketch PDF → AutoCAD DWG in metres, 1:1 — FMB స్కెచ్ నుండి AutoCAD DWG.",
+      "description": "Drop one or many FMB PDFs: each sheet's scale is found from the offset table or scale note, the drawn area is checked against the stated extent, and you see a coloured map preview and can save a 4K map image free. Download the DWG (AutoCAD 2000, named layers, English title block, optional DXF) for ₹40 per sheet — launch offer, regular ₹100 — by UPI, card or net banking.",
+      "category": "SURVEY",
+      "icon": "DWG",
+      "badge": "Free preview · ₹40 per DWG",
+      "url": "tools/fmb-dwg/index.html",
+      "color": "#ff2ec4",
+      "visibility": "public",
+      "added": "2026-12-14"
+    },
     {
       "id": "t-zpp-id-card-generator",
       "slug": "zpp-id-card-generator",

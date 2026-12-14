@@ -69,6 +69,7 @@
           <a class="btn btn-primary" href="#projects">Explore projects</a>
           <a class="btn btn-appsc" href="#appsc">APPSC</a>
           <a class="btn btn-revenue" href="#revenue">Revenue tools</a>
+          <a class="btn btn-survey" href="#survey">Survey tools</a>
           <a class="btn btn-census" href="#census">Census 2027</a>
           <a class="btn btn-blue" href="#tools">Aadhaar tools</a>
           <a class="btn btn-gold" href="#swsg">SWSG tools</a>
@@ -107,6 +108,20 @@
           </div>
         </div>
         <div class="grid" id="revenue-grid"></div>
+      </div>
+    </section>
+
+    <!-- SURVEY TOOLS (neon on night) -->
+    <section class="section survey-section" id="survey" style="padding-top:8px">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow eyebrow-survey">// survey tools</span>
+            <h2 class="survey-group-title">SURVEY TOOLS</h2>
+            <p class="muted" style="margin:0">Tools for mandal and village surveyors: turn Bhunaksha FMB sketches into AutoCAD DWG drawings in metres, check every sheet's scale and area, and save a coloured 4K map. Your files are read only in your browser.</p>
+          </div>
+        </div>
+        <div class="grid" id="survey-grid"></div>
       </div>
     </section>
 
@@ -376,7 +391,8 @@
     var isCensus = function (t) { return (t.category || "").toUpperCase() === "CENSUS"; };
     var isRev = function (t) { return (t.category || "").toUpperCase() === "REVENUE"; };
     var isAppsc = function (t) { return (t.category || "").toUpperCase() === "APPSC"; };
-    var tools = allTools.filter(function (t) { return !isDsc(t) && !isSwsg(t) && !isElec(t) && !isCensus(t) && !isRev(t) && !isAppsc(t); });
+    var isSurvey = function (t) { return (t.category || "").toUpperCase() === "SURVEY"; };
+    var tools = allTools.filter(function (t) { return !isDsc(t) && !isSwsg(t) && !isElec(t) && !isCensus(t) && !isRev(t) && !isAppsc(t) && !isSurvey(t); });
     tools.forEach(function (t) {
       var c = t.category || "Other";
       if (!byCat[c]) { byCat[c] = []; groups.push(c); }
@@ -418,6 +434,18 @@
         '<div class="meta"><span class="tag">Revenue</span><span class="tool-open">Open tool &rarr;</span></div>' +
         "</a>";
     }).join("") : '<p class="muted">Revenue tools are on the way.</p>';
+
+    /* SURVEY TOOLS (neon) */
+    var survey = allTools.filter(isSurvey);
+    document.getElementById("survey-grid").innerHTML = survey.length ? survey.map(function (t) {
+      return '<a class="card tool-card survey" href="' + esc(t.url) + '">' +
+        '<div class="card-top"><div class="p-icon">' + esc(t.icon || RLL.initials(t.name)) + '</div><span class="badge badge-survey">' + esc(t.badge || "Free tool") + '</span></div>' +
+        '<h3 style="margin:4px 0 0">' + esc(t.name) + "</h3>" +
+        "<p>" + esc(t.tagline || "") + "</p>" +
+        (t.description ? '<p class="tool-desc">' + esc(t.description) + "</p>" : "") +
+        '<div class="meta"><span class="tag">Survey</span><span class="tool-open">Open tool &rarr;</span></div>' +
+        "</a>";
+    }).join("") : '<p class="muted">Survey tools are on the way.</p>';
 
     /* CENSUS 2027 (deep blue) */
     var census = allTools.filter(isCensus);

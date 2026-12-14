@@ -373,3 +373,21 @@ th { color: var(--muted); font-weight: 600; font-size: .8rem; text-transform: up
 .personal-tile .pt-lock { margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; font-size: .75rem; font-weight: 600;
   color: #d4af37; border: 1px solid rgba(212,175,55,.5); border-radius: 999px; padding: 4px 10px; }
 @media (prefers-reduced-motion: reduce) { .personal-tile { transition: none; } }
+
+/* SURVEY TOOLS (neon on night) */
+.survey-section { position: relative; }
+.survey-section .wrap { border-radius: 22px; padding: 22px 20px 26px; background: radial-gradient(700px 300px at 0% 0%, rgba(155,92,255,.30), transparent 60%), radial-gradient(600px 300px at 100% 100%, rgba(0,240,255,.18), transparent 60%), #0b0618; border: 1.5px solid #00f0ff; box-shadow: 0 0 0 1px rgba(0,240,255,.2), 0 0 34px rgba(0,240,255,.25), 0 0 60px rgba(255,46,196,.15); }
+.eyebrow-survey { color: #b6ff00; text-shadow: 0 0 10px rgba(182,255,0,.6); }
+.survey-group-title { margin: 0 0 6px; font-size: clamp(1.5rem, 3.4vw, 2.2rem); letter-spacing: .06em; background: linear-gradient(90deg, #00f0ff, #ff2ec4 55%, #ffe94d); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 10px rgba(255,46,196,.45)); }
+.survey-section .section-head { border-left: 4px solid #ff2ec4; padding-left: 14px; box-shadow: -6px 0 14px -8px #ff2ec4; }
+.survey-section .muted { color: #cfc6f0; }
+.tool-card.survey { background: linear-gradient(160deg, #1c0f3a, #0d0720); border: 1.5px solid #ff2ec4; box-shadow: 0 0 0 1px rgba(255,46,196,.2), 0 0 22px rgba(255,46,196,.30); color: #f2eeff; }
+.tool-card.survey:hover { border-color: #00f0ff; box-shadow: 0 0 0 1px rgba(0,240,255,.35), 0 0 30px rgba(0,240,255,.45); }
+.tool-card.survey h3 { color: #fff; }
+.tool-card.survey p, .tool-card.survey .tool-desc { color: #d9d2f5; }
+.tool-card.survey .p-icon { background: linear-gradient(135deg, #00f0ff, #9b5cff); color: #05020c; border: 0; box-shadow: 0 0 14px rgba(0,240,255,.7); font-weight: 800; }
+.tool-card.survey .tool-open { color: #b6ff00; text-shadow: 0 0 8px rgba(182,255,0,.6); }
+.tool-card.survey .tag { border-color: rgba(0,240,255,.6); color: #00f0ff; }
+.badge-survey { color: #05020c; background: #b6ff00; border-color: #b6ff00; box-shadow: 0 0 12px rgba(182,255,0,.6); }
+.btn-survey { background: linear-gradient(90deg, #ff2ec4, #9b5cff); border: 1.5px solid #00f0ff; color: #fff; box-shadow: 0 0 14px rgba(255,46,196,.55); }
+.btn-survey:hover { box-shadow: 0 0 22px rgba(0,240,255,.7); color: #fff; }

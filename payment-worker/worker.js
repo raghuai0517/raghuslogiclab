@@ -33,6 +33,15 @@
  *   POST /pahani/admin/config {price}                -> admin: set the Excel price (₹1 – ₹1,00,000)
  *   (admin = the same admin password / admin Gmail session as the DSC admin panel)
  *
+ * 3b) FMB to DWG converter (tools/fmb-dwg/) — paid DWG download, price per sheet:
+ *   GET  /fmb/config                                 -> public: offer price and regular price (₹ per sheet)
+ *   POST /fmb/order  {vid, sheets:[{survey, fp}]}    -> Razorpay order for N sheets at the offer price (default ₹40 each)
+ *   POST /fmb/verify {orderId, paymentId, signature} -> confirms payment, returns the DWG unlock key and the paid sheets
+ *   GET  /fmb/status?order=order_xxx                 -> paid yet? returns the key while fresh (24 h, 60 unlocks)
+ *   GET  /fmb/admin                                  -> admin: prices + unlock key (admin converts free)
+ *   POST /fmb/admin/config {price, mrp}              -> admin: set offer price and regular (struck-out) price
+ *   (admin = the same admin password / admin Gmail session as the DSC admin panel)
+ *
  * 4) Site visits and downloads (whole raghuslogiclab.com, needs the D1 binding DB):
  *   POST /t  {vid, ev, path, title, item, ref, tok, pay, src}  -> assets/track.js reports a page view / download / print
  *   GET  /site/admin/summary?days=30                 -> admin: totals, daily chart, top pages/downloads, places, devices
@@ -56,6 +65,7 @@
  *   DSC_FILES_ORIGIN    text    optional, where the .enc files live (default https://raghuslogiclab.com)
  *   ADMIN_PASSWORD      secret  password for "Admin login" on the sign-in page
  *   PAHANI_KEY          secret  Pahani Village Report unlock secret (given in the Claude chat; never in the repo)
+ *   FMB_KEY             secret  FMB to DWG converter unlock secret (given in the Claude chat; never in the repo)
  * Bindings: KV namespace bound as ORDERS; D1 database bound as DB (site visits and downloads, kept 180 days).
  */
 const RZP = "https://api.razorpay.com/v1";
@@ -78,6 +88,7 @@ export default {
       if (p === "/dsc/file" && req.method === "GET") return await dscFile(req, url, env, cors);
       if (p.startsWith("/dsc/")) return json(await dsc(p, req, url, env), cors);
       if (p.startsWith("/pahani/")) return json(await pahani(p, req, url, env), cors);
+      if (p.startsWith("/fmb/")) return json(await fmb(p, req, url, env), cors);
       if (p === "/t" && req.method === "POST") return json(await siteHit(req, env), cors);
       if (p.startsWith("/site/")) return json(await site(p, req, url, env), cors);
       return json({ ok: false, error: "not_found" }, cors, 404);
@@ -123,7 +134,7 @@ async function status(orderId, env) {
 async function consume(b, env) {
   const rec = await load(env, b.orderId);
   if (!rec) return { ok: false, error: "unknown_order" };
-  if (rec.kind === "dsc" || rec.kind === "pahani") return { ok: false, error: "not_a_pdf_order" };
+  if (rec.kind === "dsc" || rec.kind === "pahani" || rec.kind === "fmb") return { ok: false, error: "not_a_pdf_order" };
   if (rec.status === "delivered") return { ok: false, error: "already_used", deliveredAt: rec.delivered };
   if (rec.status !== "paid") return { ok: false, error: "not_paid" };
   rec.status = "delivered"; rec.delivered = now();
@@ -228,6 +239,81 @@ async function pahani(p, req, url, env) {
     if (!(price >= 100 && price <= 10000000)) return { ok: false, error: "bad_price" };
     await env.ORDERS.put("pahani:cfg", JSON.stringify({ pricePaise: price, updated: now(), by: email }));
     return { ok: true, price: price / 100 };
+  }
+  return { ok: false, error: "not_found" };
+}
+
+/* ================= FMB to DWG converter ================= */
+const FMB_FRESH = DAY; // after payment the same sheets can be downloaded again for 24 hours
+async function fmbCfg(env) {
+  const c = (await env.ORDERS.get("fmb:cfg", "json")) || {};
+  const pricePaise = Number(c.pricePaise) || Number(env.FMB_PRICE_PAISE) || 4000;
+  const mrpPaise = Math.max(pricePaise, Number(c.mrpPaise) || Number(env.FMB_MRP_PAISE) || 10000);
+  return { pricePaise, mrpPaise, updated: c.updated || "", by: c.by || "" };
+}
+async function fmbKey(env) { return env.FMB_KEY ? await hmacHex(env.FMB_KEY, "fmb-dwg") : null; }
+async function fmbUnlock(env, orderId, rec) {
+  const paidAt = Date.parse(rec.paid || 0);
+  if (!(paidAt && Date.now() - paidAt < FMB_FRESH)) return { ok: true, status: "expired" };
+  if ((rec.unlocks || 0) >= 60) return { ok: true, status: "used_up" };
+  const key = await fmbKey(env);
+  if (!key) return { ok: false, error: "not_set" };
+  rec.unlocks = (rec.unlocks || 0) + 1;
+  await save(env, orderId, rec);
+  return { ok: true, status: "paid", key, count: rec.count || 1, fps: rec.fps || [], until: new Date(paidAt + FMB_FRESH).toISOString() };
+}
+async function fmb(p, req, url, env) {
+  if (p === "/fmb/config") { const c = await fmbCfg(env); return { ok: true, price: c.pricePaise / 100, mrp: c.mrpPaise / 100, ready: !!env.FMB_KEY }; }
+  if (p === "/fmb/order" && req.method === "POST") {
+    if (!env.FMB_KEY) return { ok: false, error: "not_set" };
+    const b = await body(req), c = await fmbCfg(env);
+    const sheets = Array.isArray(b.sheets) ? b.sheets.slice(0, 200) : [];
+    const count = sheets.length;
+    if (!count) return { ok: false, error: "no_sheets" };
+    const fps = sheets.map((x) => clip(x && x.fp, 24).replace(/[^a-z0-9]/gi, "")).filter(Boolean);
+    const surveys = sheets.map((x) => clip(x && x.survey, 16)).filter(Boolean);
+    const amount = c.pricePaise * count, vid = okVid(b.vid);
+    const r = await rzp(env, "/orders", {
+      method: "POST",
+      body: JSON.stringify({ amount, currency: "INR", receipt: "fmb_" + Date.now(), notes: { tool: "fmb-dwg", item: count + " DWG", surveys: surveys.slice(0, 20).join(",").slice(0, 200) } }),
+    });
+    if (!r.id) return { ok: false, error: "order_failed" };
+    await save(env, r.id, { kind: "fmb", status: "created", amount, count, surveys, fps, vid, created: now() });
+    return { ok: true, orderId: r.id, amount, count, currency: "INR", keyId: env.RZP_KEY_ID };
+  }
+  if (p === "/fmb/verify" && req.method === "POST") {
+    const b = await body(req);
+    const rec = await load(env, b.orderId);
+    if (!rec || rec.kind !== "fmb") return { ok: false, error: "unknown_order" };
+    const r = await verify(b, env);
+    if (!(r.ok && r.status === "paid")) return r;
+    return await fmbUnlock(env, b.orderId, await load(env, b.orderId));
+  }
+  if (p === "/fmb/status") {
+    const id = url.searchParams.get("order");
+    const rec = await load(env, id);
+    if (!rec || rec.kind !== "fmb") return { ok: false, error: "unknown_order" };
+    if (rec.status === "created") {
+      const r = await status(id, env);
+      if (!(r.ok && r.status === "paid")) return r;
+    }
+    return await fmbUnlock(env, id, await load(env, id));
+  }
+  const email = await sessionEmail(req, env);
+  if (!email) return { ok: false, error: "signed_out" };
+  if (!isAdmin(email, env)) return { ok: false, error: "not_admin" };
+  if (p === "/fmb/admin") {
+    const c = await fmbCfg(env), key = await fmbKey(env);
+    if (!key) return { ok: false, error: "not_set", price: c.pricePaise / 100, mrp: c.mrpPaise / 100 };
+    return { ok: true, admin: true, email, price: c.pricePaise / 100, mrp: c.mrpPaise / 100, updated: c.updated, by: c.by, key };
+  }
+  if (p === "/fmb/admin/config" && req.method === "POST") {
+    const b = await body(req);
+    const price = Math.round(Number(b.price) * 100), mrp = Math.round(Number(b.mrp) * 100);
+    if (!(price >= 100 && price <= 10000000)) return { ok: false, error: "bad_price" };
+    if (!(mrp >= price && mrp <= 10000000)) return { ok: false, error: "bad_mrp" };
+    await env.ORDERS.put("fmb:cfg", JSON.stringify({ pricePaise: price, mrpPaise: mrp, updated: now(), by: email }));
+    return { ok: true, price: price / 100, mrp: mrp / 100 };
   }
   return { ok: false, error: "not_found" };
 }
@@ -583,6 +669,11 @@ async function sitePaid(env, orderId, rec) {
     return siteRow(env, null, { vid: rec.vid || "", ev: "paid", path: "/tools/pahani-report/", title: "Pahani Village Report",
       item: "Excel · " + (rec.village || "village") + (rec.surveys ? " · " + rec.surveys + " survey nos" : ""), email: rec.payerEmail || "",
       pay: rec.paymentId || orderId, amount: rec.amount / 100, contact: rec.payerPhone || "" });
+  }
+  if (rec.kind === "fmb") {
+    return siteRow(env, null, { vid: rec.vid || "", ev: "paid", path: "/tools/fmb-dwg/", title: "FMB to DWG Converter",
+      item: "DWG · " + (rec.count || 1) + " sheet" + (rec.count > 1 ? "s" : "") + (rec.surveys && rec.surveys.length ? " · Sy " + rec.surveys.slice(0, 8).join(", ") : ""),
+      email: rec.payerEmail || "", pay: rec.paymentId || orderId, amount: rec.amount / 100, contact: rec.payerPhone || "" });
   }
   const name = String(rec.tool || "").replace(/\.html$/, "").replace(/-/g, " ");
   return siteRow(env, null, { vid: rec.vid || "", ev: "paid", path: "/tools/" + (rec.tool || ""), title: name.charAt(0).toUpperCase() + name.slice(1), item: rec.item || "PDF",
