@@ -446,14 +446,14 @@
         '<div class="meta"><span class="tag">Survey</span><span class="tool-open">Open tool &rarr;</span></div>' +
         "</a>";
     }).join("") : '<p class="muted">Survey tools are on the way.</p>';
-    /* TIF to CAD card: show the live price, or "Free now" while the admin's Free switch is on */
-    (function () {
-      var b = document.querySelector('#survey-grid a[href="tools/tif-to-cad/index.html"] .badge');
+    /* Survey cards: the badge always shows the live price from the payment server (the text in site-data.js is the fallback) */
+    [["tif-to-cad", "/tif/config", "Free preview · ", " per drawing"], ["fmb-dwg", "/fmb/config", "Free preview · ", " per DWG"], ["resurvey-correlation", "/rs/config", "Free check · ", " per village"]].forEach(function (x) {
+      var b = document.querySelector('#survey-grid a[href="tools/' + x[0] + '/index.html"] .badge');
       if (!b || !window.fetch) return;
-      fetch("https://rll-pay.raghusreenivas-pudeti.workers.dev/tif/config", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (c) {
-        if (c && c.ok) b.textContent = c.free ? "Free now" : "Free preview · ₹" + Number(c.price).toLocaleString("en-IN") + " per drawing";
+      fetch("https://rll-pay.raghusreenivas-pudeti.workers.dev" + x[1], { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (c) {
+        if (c && c.ok && (c.free || c.price > 0)) b.textContent = c.free ? "Free now" : x[2] + "₹" + Number(c.price).toLocaleString("en-IN") + x[3];
       }).catch(function () {});
-    })();
+    });
 
     /* CENSUS 2027 (deep blue) */
     var census = allTools.filter(isCensus);
