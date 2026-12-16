@@ -34,6 +34,14 @@ window.RLL_DATA = {
   ],
   "updates": [
     {
+      "id": "u-census-code-finder",
+      "date": "2026-12-16",
+      "type": "launch",
+      "title": "New in CENSUS 2027: Code Finder",
+      "body": "Search the Population Enumeration dropdown codes by number or by any part of the name: occupation, industry, language, SC, ST, State / UT, Andhra Pradesh districts, country and religion. SC and ST names can be typed in Telugu too. Tap a row to copy its code.",
+      "project": "raghuslogiclab-main"
+    },
+    {
       "id": "u-survey-offer-code",
       "date": "2026-12-14",
       "type": "feature",
@@ -440,6 +448,20 @@ window.RLL_DATA = {
       "color": "#b91c1c",
       "visibility": "public",
       "added": "2026-11-14"
+    },
+    {
+      "id": "t-census-code-finder",
+      "slug": "census-code-finder",
+      "name": "Census 2027 Code Finder",
+      "tagline": "Search every PE dropdown code by number or by any part of the name, in English or తెలుగు.",
+      "description": "1,836 entries from 12 dropdown lists in the Population Enumeration form: occupation (Q20), industry (Q21), language (Q14), SC and ST (Q10), State / UT, Andhra Pradesh districts, country, religion and more. Type a code like 8322, a word like driver, or an SC / ST name in Telugu, then tap the row to copy the code. Small spelling mistakes still find the closest names. Free; works on phone.",
+      "category": "CENSUS",
+      "badge": "New · Code search",
+      "url": "tools/census-code-finder/index.html",
+      "color": "#d90429",
+      "icon": "CF",
+      "visibility": "public",
+      "added": "2026-12-16"
     },
     {
       "id": "t-census-training",
