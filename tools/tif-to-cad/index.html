@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>TIF to DWG Converter (Scan to AutoCAD) · RaghusLogicLab</title>
+<meta name="description" content="Turn a scanned drawing (TIF, PNG or JPG) into layered AutoCAD DWG, DXF and PDF. Trace lines, set the scale, resize after conversion, measure plot areas and type over handwriting in your browser. Free to trace and edit, pay per drawing to download.">
+<link rel="canonical" href="https://raghuslogiclab.com/tools/tif-to-cad/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="RaghusLogicLab"><meta property="og:title" content="TIF to DWG Converter (Scan to AutoCAD) · RaghusLogicLab"><meta property="og:description" content="Scanned TIF, PNG or JPG drawing → AutoCAD DWG, DXF and PDF with layers, true scale and editable text."><meta property="og:url" content="https://raghuslogiclab.com/tools/tif-to-cad/"><meta property="og:image" content="https://raghuslogiclab.com/assets/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="en_IN"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#0b0618">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@700;800&family=Public+Sans:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bar:#00f0ff;--on:#05020c;--desk:#1a1430;--bg:#120b26;--ink:#f2eeff;--soft:#b5abd6;--line:#34285c;--red:#ff9ab8}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.45 "Public Sans","Noto Sans Telugu","Segoe UI",system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr) auto/auto minmax(0,1fr) 316px;grid-template-areas:"bar bar bar" "tools desk side" "foot foot side"}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid #0a5cff;outline-offset:1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script defer src="../../assets/track.js?v=1"></script>
+</head><body>
+<!-- Includes acad-ts, UTIF.js (utif2) and pako, all under the MIT License.
+Copyright (C) 2014-2017 by Vitaly Puzrin and Andrei Tuputcyn (pako)
+Copyright (c) 2017 Photopea (UTIF.js)
+MIT License
+
+Copyright (c) 2026 Jochen Kühner
+Copyright (c) 2021 Albert Domenech
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<style>
+header{grid-area:bar;background:#0b0618;color:var(--ink);border-bottom:1.5px solid #ff2ec4;box-shadow:0 0 22px #ff2ec455;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 14px}
+h1{font:800 22px/1.1 "Exo 2","Public Sans",sans-serif;margin:0}.home{display:inline-flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;min-height:44px}.home span{display:grid;place-items:center;width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,#ff2ec4,#9b5cff);font-weight:700;font-size:13px;color:#fff}#price{font-weight:700;color:#ffe94d;white-space:nowrap}#price.free{color:#b6ff00}#price.adm{color:#00f0ff}#fname{flex:1 1 90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header button{min-height:44px;padding:0 15px;border:1.5px solid #00f0ff;background:transparent;border-radius:4px;font-weight:600}header button:hover{background:#00f0ff2b}header .x{display:flex;gap:6px;flex-wrap:wrap}header [data-x=dwg]{background:linear-gradient(90deg,#d81b9f,#7a3df0);color:#fff;border-color:#ff2ec4}header [data-x=dwg]:hover{background:linear-gradient(90deg,#ff2ec4,#9b5cff)}
+</style>
+<header><a class="home" href="../../index.html#survey" aria-label="RaghusLogicLab survey tools"><span>RL</span></a><h1>TIF to CAD</h1><span id="fname"></span><span id="price" role="status"></span><input type="file" id="file" accept=".tif,.tiff,.png,.jpg,.jpeg,.webp,.bmp,.json" hidden><button id="open">Open scan</button>
+<div class="x" role="group" aria-label="Export"><button data-x="dwg">Export DWG</button><button data-x="dxf">DXF</button><button data-x="pdf">PDF</button><button data-x="svg">SVG</button></div></header>
+<style>
+#tools{grid-area:tools;display:flex;flex-direction:column;gap:2px;padding:8px 6px;border-right:1px solid var(--line);overflow:auto}
+#tools button{width:68px;min-height:50px;border:0;background:none;border-radius:4px;font-size:13px;line-height:1.1;display:grid;justify-items:center;align-content:center;gap:3px;padding:4px 0}#tools button:hover{background:light-dark(#eeefec,#343634)}#tools button[aria-pressed=true]{background:var(--bar);color:var(--on)}#tools button:disabled{opacity:.35;cursor:default}
+#tools svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#tools hr{width:100%;border:0;border-top:1px solid var(--line);margin:5px 0}
+</style>
+<nav id="tools" aria-label="Tools">
+<button data-t="select" title="Select (V)"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg>Select</button>
+<button data-t="pan" title="Move (H)"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Move</button>
+<button data-t="line" title="Draw line (L)"><svg viewBox="0 0 24 24"><path d="M6 18L18 6"/><path d="M3 18h3v3H3zM18 3h3v3h-3z"/></svg>Line</button>
+<button data-t="plot" title="Plot with area (P)"><svg viewBox="0 0 24 24"><path d="M4 7l9-4 7 8-4 9-11-2z"/><path d="M9 12h5"/></svg>Plot area</button>
+<button data-t="text" title="Type over handwriting (T)"><svg viewBox="0 0 24 24"><path d="M5 7V4h14v3M12 4v16M9 20h6"/></svg>Text</button>
+<button data-t="ink" title="Keep as handwriting (K)"><svg viewBox="0 0 24 24"><path d="M3 17c4-12 7-12 6-5s4 5 5 1 3-2 3 1 2 2 4 0"/></svg>Keep ink</button>
+<button data-t="erase" title="Erase area (E)"><svg viewBox="0 0 24 24"><path d="M9 20l-5-5L14 5l6 6-9 9zM9 10l6 6M11 20h9"/></svg>Erase</button>
+<button data-t="measure" title="Measure (M)"><svg viewBox="0 0 24 24"><path d="M3 16L16 3l5 5L8 21zM7 12l2 2M10 9l3 3M13 6l2 2"/></svg>Measure</button>
+<button data-t="scale" title="Set scale from two points (S)"><svg viewBox="0 0 24 24"><path d="M4 8v8M20 8v8M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3"/></svg>Scale</button>
+<button data-t="points" title="Control points (C)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v20M2 12h20"/></svg>Points</button><hr>
+<button id="undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-3"/></svg>Undo</button>
+<button id="redo" title="Redo (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h3"/></svg>Redo</button></nav>
+<style>
+#desk{grid-area:desk;position:relative;background:var(--desk);overflow:hidden}#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline-offset:-3px}
+#views,#zooms{position:absolute;top:10px;display:flex;background:var(--bg);border-radius:4px;overflow:hidden;box-shadow:0 1px 4px #0004}#views{left:10px}#zooms{right:10px}#views button,#zooms button{border:0;background:none;min-height:44px;padding:0 13px}#zooms button{min-width:44px}#views button[aria-pressed=true]{background:light-dark(#1a1a1a,#f1f1ee);color:light-dark(#fff,#1a1a1a)}
+#sc{position:absolute;left:14px;bottom:12px;pointer-events:none;color:#111;background:#ffffffe0;padding:5px 9px 7px;border-radius:3px;font-size:14px;font-weight:600}#rod{height:9px;border:1px solid #1a1a1a;background:repeating-linear-gradient(90deg,#d4301f 0 20%,#fff 20% 40%)}
+#ex{position:absolute;right:10px;bottom:12px;background:#120b26f2;border:1px solid #ffe94d;color:#ffe94d;border-radius:4px;padding:4px 4px 4px 12px;font-weight:600;display:flex;align-items:center;gap:10px}#ex button{min-height:44px;border:0;border-radius:3px;background:#ffe94d;color:#05020c;font-weight:700;padding:0 12px}@media(max-width:600px){#ex{bottom:64px;left:14px;right:auto}}
+#busy{position:absolute;left:0;right:0;top:0;height:4px;background:repeating-linear-gradient(90deg,#d4301f 0 40px,#fff 40px 80px);background-size:80px;animation:mv .6s linear infinite;display:none}.busy #busy{display:block}@keyframes mv{to{background-position:80px 0}}
+.drop #desk::after{content:"Drop the scan to open it";position:absolute;inset:12px;display:grid;place-items:center;font-size:24px;font-weight:700;background:#00f0fff0;color:#05020c;border-radius:6px}
+footer{grid-area:foot;display:flex;gap:4px 18px;flex-wrap:wrap;padding:7px 14px;border-top:1px solid var(--line);font-size:14px}#tip{flex:1 1 260px;color:var(--soft)}#pos{font-variant-numeric:tabular-nums}#msg.bad{color:var(--red);font-weight:600}
+</style>
+<main id="desk"><canvas id="cv" tabindex="0" aria-label="Drawing sheet"></canvas><div id="busy"></div>
+<div id="views" role="group" aria-label="View"><button data-v="scan" aria-pressed="false">Scan</button><button data-v="both" aria-pressed="false">Both</button><button data-v="cad" aria-pressed="true">CAD</button><button data-v="final" aria-pressed="false" title="The drawing as it will be exported, after resizing">Final</button></div>
+<div id="zooms" role="group" aria-label="Zoom"><button id="zout" aria-label="Zoom out">−</button><button id="fit" title="Fit sheet (0)"><span id="zoom">Fit</span></button><button id="zin" aria-label="Zoom in">+</button></div>
+<div id="ex" hidden>Example sheet. <button id="exo">Open your own scan</button></div>
+<div id="sc"><span id="rodt"></span><div id="rod"></div></div></main>
+<footer><span id="tip"></span><span id="pos"></span><span id="msg" role="status">Starting …</span></footer>
+<style>
+aside{grid-area:side;border-left:1px solid var(--line);overflow:auto;padding:0 16px 20px}aside section{padding:14px 0;border-bottom:1px solid var(--line)}aside section:last-child{border:0}h2{font-size:17px;line-height:1.2;font-weight:700;margin:0 0 8px}
+aside p{margin:4px 0 8px;color:var(--soft);font-size:14px}aside p.big{font-size:26px;font-weight:600;color:var(--ink);line-height:1.1}label{display:block;font-size:14px;margin:8px 0 3px}
+aside input:not([type=range],[type=checkbox]),aside select{width:100%;height:44px;font-size:16px;padding:0 9px;border:1px solid light-dark(#8b8e88,#777a75);border-radius:4px;background:light-dark(#fff,#1e1f1e)}aside .row,aside .two{display:flex;gap:8px;align-items:end}.two>*{flex:1}
+aside button{min-height:44px;padding:0 13px;border:1px solid light-dark(#8b8e88,#777a75);border-radius:4px;background:none;font-weight:600;flex:none}aside button:hover{background:light-dark(#eeefec,#343634)}aside button.go{background:var(--bar);color:#1a1a1a;border-color:var(--bar)}
+#sel{margin:0 -16px;padding:14px 16px;background:#2a1746;border-bottom:1px solid var(--line)}
+input[type=range]{width:100%;height:30px;margin:0;accent-color:#00f0ff}.sl label{display:flex;justify-content:space-between;margin:6px 0 0}.sl output{font-variant-numeric:tabular-nums;font-weight:600}.ck{display:flex;align-items:center;gap:9px;min-height:40px;margin:0;font-size:15px}input[type=checkbox]{width:20px;height:20px;accent-color:#00f0ff;flex:none;margin:0}
+#lay{list-style:none;margin:0;padding:0}#lay li{display:grid;grid-template-columns:20px 34px minmax(0,1fr) auto;gap:9px;align-items:center;min-height:44px}#lay select{height:26px;padding:0;color:transparent;appearance:none;border-radius:3px;cursor:pointer}#lay option{color:CanvasText;background:Canvas}#lay button{border:0;text-align:left;padding:0 6px;overflow:hidden;text-overflow:ellipsis;font-size:15px;min-height:38px}#lay button[aria-pressed=true]{box-shadow:inset 0 -3px var(--bar)}#lay span{color:var(--soft);font-variant-numeric:tabular-nums}
+aside details{margin-top:6px}.btn{margin-top:10px;flex-wrap:wrap}#cpl{list-style:none;margin:8px 0 0;padding:0}#cpl li{display:grid;grid-template-columns:62px minmax(0,1fr) minmax(0,1fr) 44px;gap:4px;margin-bottom:6px}#cpl input{padding:0 6px;font-size:15px!important}#cpl input[type=number]{appearance:textfield;-moz-appearance:textfield}#cpl input::-webkit-inner-spin-button{display:none}#cpl button{padding:0}details summary::after{content:"+";margin-left:auto;font-size:22px;line-height:1}details[open] summary::after{content:"−"}summary::-webkit-details-marker{display:none}#cpl span{grid-column:2/4;font-size:13px;color:var(--soft)}#cpl span:not(:empty)::before{content:"Miss "}aside :disabled{opacity:.45}details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+@media(max-width:860px){html,body{height:auto}body{grid-template:auto auto min(62vh,560px) auto auto/minmax(0,1fr);grid-template-areas:"bar" "tools" "desk" "foot" "side"}#tools{flex-direction:row;border:0;border-bottom:1px solid var(--line);padding:6px}#tools button{flex:none;width:62px}#tools hr{width:auto;height:40px;border:0;border-left:1px solid var(--line);margin:4px}aside{border:0;border-top:1px solid var(--line);overflow:visible}}
+@media(max-width:480px){header button{padding:0 11px}#views button,#zooms button{padding:0 9px}}
+</style>
+<style>
+#admsec{margin:0 -16px;padding:14px 16px;border-bottom:1px solid var(--line);background:#0d2a35}.sw{display:flex;align-items:center;gap:12px;margin:4px 0 10px}aside .sw button{width:64px;min-height:36px;height:36px;border-radius:18px;padding:3px;border:1.5px solid #8e86b0;background:#05020c;position:relative;flex:none}.sw button::after{content:"";position:absolute;top:4px;left:4px;width:25px;height:25px;border-radius:50%;background:#8e86b0;transition:transform .15s}.sw button[aria-checked=true]{background:#2f5200;border-color:#b6ff00}.sw button[aria-checked=true]::after{transform:translateX(27px);background:#b6ff00}.sw b{display:block}.sw span{font-size:14px;color:var(--soft)}
+dialog{max-width:min(440px,calc(100vw - 32px));border:1.5px solid #ff2ec4;border-radius:10px;background:var(--bg);color:var(--ink);padding:22px 24px;box-shadow:0 0 40px #ff2ec466}dialog::backdrop{background:#05020ccc}dialog .amt{font:800 46px/1 "Exo 2",sans-serif;color:#b6ff00;margin:4px 0 8px}dialog p{margin:6px 0}dialog ul{margin:8px 0;padding-left:20px}dialog .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}dialog button{min-height:46px;border-radius:5px;padding:0 16px;font-weight:700;border:1.5px solid #8e86b0;background:none}dialog .go{background:linear-gradient(90deg,#d81b9f,#7a3df0);border-color:#ff2ec4;color:#fff}dialog a,aside a{color:#00f0ff}.te{font-size:14px;color:var(--soft)}
+</style>
+<dialog id="pay" aria-labelledby="pt"><form method="dialog"><h2 id="pt">Download this drawing</h2><div class="amt" id="pp"></div><ul><li>DWG, DXF, PDF, SVG and coordinates CSV, all included</li><li>Download it again, with new edits, for 24 hours in this browser</li><li>UPI, card or net banking through Razorpay</li></ul><p class="te">ఒకసారి చెల్లిస్తే ఈ డ్రాయింగ్ అన్ని ఫార్మాట్లలో 24 గంటలు డౌన్‌లోడ్ చేసుకోవచ్చు.</p><p class="te"><a href="../../refund.html" target="_blank" rel="noopener">Refund policy</a>, <a href="../../terms.html" target="_blank" rel="noopener">terms</a></p><div class="row"><button class="go" id="pgo" value="go"></button><button value="">Cancel</button></div></form></dialog>
+<dialog id="done" aria-labelledby="dt"><h2 id="dt">Payment received</h2><p>Your drawing is open again and ready.</p><p class="te">చెల్లింపు అందింది.</p><div class="row"><button class="go" id="dgo">Download <span id="fmtn">DWG</span></button></div></dialog>
+<aside aria-label="Settings"><section id="admsec" hidden><h2>Admin</h2><p id="awarn" hidden>The TIF_KEY secret is missing in the rll-pay worker, so nobody can download yet.</p><div class="sw"><button type="button" role="switch" id="afree" aria-checked="false" aria-label="Free downloads for everyone"></button><div><b>Free downloads</b><span id="afreet"></span></div></div><label for="aprice">Price per drawing, ₹</label><div class="row"><input id="aprice" type="number" min="1" max="100000" step="1" inputmode="numeric"><button type="button" id="asave">Save price</button></div><p id="asay" role="status"></p><button type="button" id="aout">Leave admin mode</button></section><section id="sel" hidden></section>
+<section id="pages" hidden><label for="page">Page</label><select id="page"></select></section>
+<section><h2>Scale and size</h2><p class="big" id="fsz"></p><p id="fs1"></p>
+<div class="two"><div><label for="scale">Sheet scale 1 :</label><input id="scale" type="number" min="0.0001" step="any"></div><div><label for="unit">Drawing unit</label><select id="unit"><option value="m">Metres</option><option value="lk">Links (0.2 m)</option><option value="ft">Feet</option><option value="mm">Millimetres</option><option value="cm">Centimetres</option><option value="in">Inches</option></select></div></div><p id="size"></p>
+<label for="mul">Resize after conversion, multiply by</label><div class="row"><input id="mul" type="number" min="0" step="any" inputmode="decimal" placeholder="1.05"><button id="mulb">Resize</button></div><p>Or select a line and type its real length, or use the Scale tool on two points.</p>
+<details><summary>Stretch, turn and origin</summary><div class="two"><div><label for="sx">Width, %</label><input id="sx" type="number" step="any"></div><div><label for="sy">Height, %</label><input id="sy" type="number" step="any"></div></div><label for="rt">Turn to north, degrees</label><input id="rt" type="number" step="any"><div class="two"><div><label for="ox">Corner X</label><input id="ox" type="number" step="any"></div><div><label for="oy">Corner Y</label><input id="oy" type="number" step="any"></div></div></details>
+<details id="cpd"><summary>Fit to control points</summary><p>Mark places whose true X and Y you know. The drawing is then fitted to them.</p><label for="cpm">Fit</label><select id="cpm"><option value="none">Off, use the sheet scale</option><option value="scale">Size and turn</option><option value="stretch">Size, turn and stretch</option><option value="rubber">Exact, every point matches</option></select><p id="cpn"></p><ul id="cpl"></ul></details>
+<div class="row btn"><button id="rst">Reset size</button><button id="tidy">Tidy labels</button></div></section>
+<section><h2>Tracing</h2><label for="preset">Kind of drawing</label><select id="preset"><option value="survey">Survey sketch or map</option><option value="engineering">Engineering drawing</option><option value="faded">Faded, shaded or photographed sheet</option><option value="exact">Exact tracing, no straightening</option><option value="custom">My own settings</option></select>
+<label for="ink">Handwriting and symbols</label><select id="ink"><option value="fill">Solid shapes, look like the scan</option><option value="center">Single centrelines, easy to edit</option></select>
+<label class="ck" for="lines"><input type="checkbox" id="lines">Find straight lines</label><label class="ck" for="arcs"><input type="checkbox" id="arcs">Find arcs and circles</label>
+<div id="sliders"></div>
+<div id="grays"><label for="method">Ink detection</label><select id="method"><option value="auto">Automatic</option><option value="fixed">Fixed threshold</option><option value="adaptive">Adaptive, for uneven light</option></select></div></section>
+<section><h2>Layers</h2><ul id="lay"></ul><form id="ladd" class="row"><input id="ln" placeholder="New layer name" aria-label="New layer name" maxlength="30"><button>Add</button></form></section>
+<section><h2>Sheet</h2><div class="row"><div style="flex:1"><label for="angle">Straighten, degrees</label><input id="angle" type="number" step="0.1" min="-20" max="20"></div><button id="auto">Auto</button><button id="turn">Turn 90°</button></div><label for="dpi">Scan resolution, DPI</label><input id="dpi" type="number" min="30" max="4800"><label class="ck" for="invert"><input type="checkbox" id="invert">White lines on a dark sheet</label></section>
+<section><h2>Files</h2><label for="ver">DWG and DXF version</label><select id="ver"><option value="AC1015">AutoCAD 2000 and later</option><option value="AC1018">AutoCAD 2004</option><option value="AC1024">AutoCAD 2010</option><option value="AC1027">AutoCAD 2013</option><option value="AC1032">AutoCAD 2018</option></select><label for="font">Text font in DWG and DXF</label><select id="font"><option value="romans.shx">romans.shx (AutoCAD)</option><option value="simplex.shx">simplex.shx (AutoCAD)</option><option value="txt.shx">txt.shx (AutoCAD)</option><option value="isocp.shx">isocp.shx (AutoCAD)</option><option value="arial.ttf">Arial</option></select><label class="ck" for="mono"><input type="checkbox" id="mono">PDF and SVG in black only</label><label for="prt">PDF print scale 1 : (empty keeps the sheet size)</label><input id="prt" type="number" min="0" step="any" inputmode="decimal"><div class="row btn"><button data-x="csv">Coordinates CSV</button><button id="proj">Save project</button></div><p>Tracing, editing and measuring are free. Downloads are paid once per drawing. Your drawing stays on this device and is not uploaded. <span class="te">మీ డ్రాయింగ్ ఎక్కడికీ అప్‌లోడ్ కాదు.</span></p><details id="admlog"><summary>Admin login</summary><form id="alog"><label for="apw">Admin password</label><div class="row"><input id="apw" type="password" autocomplete="current-password" required><button>Sign in</button></div><p id="amsg" role="status">The same password as your other tools.</p></form></details></section></aside>
+<script>document.getElementById('sliders').innerHTML=[['speck','Ignore specks under',1,120,1],['minLine','Shortest straight line',2,30,.5],['gap','Bridge gaps up to',0.5,15,.5],['snap','Snap corners within',0.2,4,.1],['detail','Smooth handwriting',0.3,2.5,.05]].map(a=>`<div class="sl"><label for="${a[0]}">${a[1]}<output id="${a[0]}o"></output></label><input type="range" id="${a[0]}" min="${a[2]}" max="${a[3]}" step="${a[4]}"></div>`).join('');document.getElementById('grays').insertAdjacentHTML('beforeend','<div class="sl"><label for="thr">Ink threshold<output id="thro"></output></label><input type="range" id="thr" min="20" max="240" step="1"></div>')</script>
+<script>window.TIF_V="1";document.getElementById("exo").onclick=function(){document.getElementById("file").click()};</script>
+<script src="../../assets/pay-config.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body></html>

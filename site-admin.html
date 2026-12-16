@@ -63,6 +63,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--chip)}
 .login h1{margin:0 0 4px;font-size:1.35rem}
 .login label{display:block;font-weight:650;margin:16px 0 6px}
 .login .in{width:100%}
+.tgl{width:60px;height:34px;border-radius:17px;border:1.5px solid var(--line2);background:var(--chip);position:relative;cursor:pointer;flex:none;padding:0}.tgl::after{content:"";position:absolute;top:4px;left:4px;width:23px;height:23px;border-radius:50%;background:var(--muted);transition:transform .15s}.tgl[aria-checked=true]{background:#16a34a;border-color:#16a34a}.tgl[aria-checked=true]::after{background:#fff;transform:translateX(26px)}
 .err{color:var(--err);font-weight:600}.okm{color:var(--ok);font-weight:600}
 .drawer{position:fixed;inset:0;z-index:20;background:rgba(10,14,28,.55);display:flex;justify-content:flex-end}
 .drawer .pane{background:var(--bg);width:min(760px,100%);height:100%;overflow:auto;padding:18px;box-shadow:-10px 0 40px rgba(0,0,0,.3)}
@@ -112,6 +113,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:.85rem;margin-top:8p
     <button data-tab="paid">Payments</button>
     <button data-tab="all">All activity</button>
     <button data-tab="dsc">DSC members</button>
+    <button data-tab="prices">Tool prices</button>
   </nav>
   <div id="view"></div>
 </main>
@@ -381,11 +383,45 @@ details summary{cursor:pointer;color:var(--muted);font-size:.85rem;margin-top:8p
     });
   }
 
+  /* ---------- TIF to CAD: price and the Free on/off switch ---------- */
+  function prices() {
+    api("/tif/admin").then(function (d) {
+      if (tab !== "prices") return;
+      if (!d || !d.ok) {
+        if (d && (d.error === "signed_out" || d.error === "not_admin")) return problem(d);
+        $("#view").innerHTML = '<div class="card setup"><h2>' + (d && d.error === "network" ? "Could not reach the server" : "One step left: update the rll-pay worker") + "</h2>" +
+          (d && d.error === "network" ? "<p>Check your internet, then press Refresh.</p>" : "<p>Cloudflare, Workers &amp; Pages, rll-pay, Edit code: paste <code>payment-worker/worker.js</code> from the website repository and press Deploy. Then add the <code>TIF_KEY</code> secret. Steps: <code>payment-worker/SETUP-TIF.md</code>.</p>") + "</div>";
+        return;
+      }
+      draw(d, "");
+    });
+    function draw(d, msg) {
+      $("#view").innerHTML = '<div class="card" style="max-width:560px"><h2>TIF to CAD Converter</h2>' +
+        (d.ready ? "" : '<p class="err">The TIF_KEY secret is missing in the rll-pay worker, so nobody can download yet.</p>') +
+        '<div style="display:flex;gap:14px;align-items:center;margin:6px 0 16px"><button class="tgl" id="tifFree" role="switch" aria-checked="' + !!d.free + '" aria-label="Free downloads for everyone"></button>' +
+        "<div><b>Free downloads: " + (d.free ? "ON" : "OFF") + '</b><div class="muted small">' + (d.free ? "Everyone downloads free." : "Customers pay " + rupees(d.price) + " per drawing.") + "</div></div></div>" +
+        '<form id="tifForm" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><label style="font-weight:650">Price per drawing (₹)<br><input class="in" id="tifPrice" type="number" min="1" max="100000" step="1" value="' + esc(d.price) + '" style="width:130px;margin-top:4px"></label><button class="btn pri">Save price</button></form>' +
+        '<p id="tifMsg" role="status" class="small">' + esc(msg) + "</p>" +
+        '<p class="muted small">' + (d.updated ? "Last changed " + esc(when(d.updated)) + ". " : "") + "Changes reach visitors within a minute. Your own downloads are always free when you sign in on the tool page. " +
+        '<a href="tools/tif-to-cad/index.html" target="_blank" rel="noopener">Open the tool</a></p></div>';
+      function send(b, say) {
+        $("#tifMsg").textContent = "Saving…"; $("#tifFree").disabled = true;
+        api("/tif/admin/config", { method: "POST", body: b }).then(function (r) {
+          if (r && r.ok) draw({ ready: d.ready, price: r.price, free: r.free, updated: new Date().toISOString() }, say(r));
+          else { $("#tifFree").disabled = false; $("#tifMsg").textContent = r && r.error === "bad_price" ? "Price must be ₹1 to ₹1,00,000." : r && r.error === "signed_out" ? "Please sign in again." : "Not saved. Try again."; }
+        });
+      }
+      $("#tifFree").onclick = function () { send({ free: !d.free }, function (r) { return r.free ? "Free is ON." : "Free is OFF. Customers pay " + rupees(r.price) + "."; }); };
+      $("#tifForm").onsubmit = function (e) { e.preventDefault(); send({ price: Number($("#tifPrice").value) }, function (r) { return "Price saved: " + rupees(r.price) + "."; }); };
+    }
+  }
+
   function show() {
     $("#view").innerHTML = '<p class="muted">Loading…</p>';
     if (tab === "overview") overview();
     else if (tab === "visitors") visitors();
     else if (tab === "dsc") dsc();
+    else if (tab === "prices") prices();
     else events(tab);
   }
 

@@ -57,6 +57,15 @@
  *   /fmb/order and /rs/order take {code}; the worker checks it and halves (etc.) the amount itself.
  *   (admin = the same admin password / admin Gmail session as the DSC admin panel)
  *
+ * 3e) TIF to CAD converter (tools/tif-to-cad/) — paid downloads, one price per drawing, with a FREE on/off switch:
+ *   GET  /tif/config                                 -> public: price (₹ per drawing) and whether downloads are free now
+ *   POST /tif/free   {fp}                            -> returns the download unlock key, only while FREE is switched on
+ *   POST /tif/order  {vid, name, fp}                 -> Razorpay order for one drawing (default ₹20)
+ *   POST /tif/verify {orderId, paymentId, signature} -> confirms payment, returns the unlock key
+ *   GET  /tif/status?order=order_xxx                 -> paid yet? returns the key while fresh (24 h, 60 unlocks)
+ *   GET  /tif/admin                                  -> admin: price, FREE switch + unlock key (admin downloads free)
+ *   POST /tif/admin/config {price?, free?}           -> admin: set the price and / or switch FREE on or off
+ *
  * 4) Site visits and downloads (whole raghuslogiclab.com, needs the D1 binding DB):
  *   POST /t  {vid, ev, path, title, item, ref, tok, pay, src}  -> assets/track.js reports a page view / download / print
  *   GET  /site/admin/summary?days=30                 -> admin: totals, daily chart, top pages/downloads, places, devices
@@ -81,6 +90,7 @@
  *   ADMIN_PASSWORD      secret  password for "Admin login" on the sign-in page
  *   PAHANI_KEY          secret  Pahani Village Report unlock secret (given in the Claude chat; never in the repo)
  *   FMB_KEY             secret  FMB to DWG converter unlock secret (given in the Claude chat; never in the repo)
+ *   TIF_KEY             secret  TIF to CAD converter unlock secret (given in the Claude chat; never in the repo)
  * Bindings: KV namespace bound as ORDERS; D1 database bound as DB (site visits and downloads, kept 180 days).
  */
 const RZP = "https://api.razorpay.com/v1";
@@ -105,6 +115,7 @@ export default {
       if (p.startsWith("/pahani/")) return json(await pahani(p, req, url, env), cors);
       if (p.startsWith("/fmb/")) return json(await fmb(p, req, url, env), cors);
       if (p.startsWith("/rs/")) return json(await rs(p, req, url, env), cors);
+      if (p.startsWith("/tif/")) return json(await tif(p, req, url, env), cors);
       if (p.startsWith("/coupon/")) return json(await coupon(p, req, url, env), cors);
       if (p === "/t" && req.method === "POST") return json(await siteHit(req, env), cors);
       if (p.startsWith("/site/")) return json(await site(p, req, url, env), cors);
@@ -151,7 +162,7 @@ async function status(orderId, env) {
 async function consume(b, env) {
   const rec = await load(env, b.orderId);
   if (!rec) return { ok: false, error: "unknown_order" };
-  if (rec.kind === "dsc" || rec.kind === "pahani" || rec.kind === "fmb" || rec.kind === "rs") return { ok: false, error: "not_a_pdf_order" };
+  if (rec.kind === "dsc" || rec.kind === "pahani" || rec.kind === "fmb" || rec.kind === "rs" || rec.kind === "tif") return { ok: false, error: "not_a_pdf_order" };
   if (rec.status === "delivered") return { ok: false, error: "already_used", deliveredAt: rec.delivered };
   if (rec.status !== "paid") return { ok: false, error: "not_paid" };
   rec.status = "delivered"; rec.delivered = now();
@@ -406,6 +417,83 @@ async function rs(p, req, url, env) {
     if (!(mrp >= price && mrp <= 10000000)) return { ok: false, error: "bad_mrp" };
     await env.ORDERS.put("rs:cfg", JSON.stringify({ pricePaise: price, mrpPaise: mrp, updated: now(), by: email }));
     return { ok: true, price: price / 100, mrp: mrp / 100 };
+  }
+  return { ok: false, error: "not_found" };
+}
+
+/* ================= TIF to CAD converter ================= */
+const TIF_FRESH = DAY; // after payment the same drawing can be downloaded again (every format) for 24 hours
+async function tifCfg(env) {
+  const c = (await env.ORDERS.get("tif:cfg", "json")) || {};
+  return { pricePaise: Number(c.pricePaise) || Number(env.TIF_PRICE_PAISE) || 2000, free: c.free === true, updated: c.updated || "", by: c.by || "" };
+}
+async function tifKey(env) { return env.TIF_KEY ? await hmacHex(env.TIF_KEY, "tif-cad") : null; }
+async function tifUnlock(env, orderId, rec) {
+  const paidAt = Date.parse(rec.paid || 0);
+  if (!(paidAt && Date.now() - paidAt < TIF_FRESH)) return { ok: true, status: "expired" };
+  if ((rec.unlocks || 0) >= 60) return { ok: true, status: "used_up" };
+  const key = await tifKey(env);
+  if (!key) return { ok: false, error: "not_set" };
+  rec.unlocks = (rec.unlocks || 0) + 1;
+  await save(env, orderId, rec);
+  return { ok: true, status: "paid", key, fp: rec.fp || "", until: new Date(paidAt + TIF_FRESH).toISOString() };
+}
+async function tif(p, req, url, env) {
+  if (p === "/tif/config") { const c = await tifCfg(env); return { ok: true, price: c.pricePaise / 100, free: c.free, ready: !!env.TIF_KEY }; }
+  if (p === "/tif/free" && req.method === "POST") {
+    const c = await tifCfg(env);
+    if (!c.free) return { ok: false, error: "not_free", price: c.pricePaise / 100 };
+    const key = await tifKey(env);
+    return key ? { ok: true, free: true, key } : { ok: false, error: "not_set" };
+  }
+  if (p === "/tif/order" && req.method === "POST") {
+    if (!env.TIF_KEY) return { ok: false, error: "not_set" };
+    const b = await body(req), c = await tifCfg(env);
+    if (c.free) return { ok: false, error: "free_now" }; // never charge while the FREE switch is on
+    const fp = clip(b.fp, 40).replace(/[^a-z0-9]/gi, "");
+    if (!fp) return { ok: false, error: "no_file" };
+    const name = clip(b.name, 60), vid = okVid(b.vid);
+    const r = await rzp(env, "/orders", {
+      method: "POST",
+      body: JSON.stringify({ amount: c.pricePaise, currency: "INR", receipt: "tif_" + Date.now(), notes: { tool: "tif-to-cad", item: "CAD files", drawing: name || "-" } }),
+    });
+    if (!r.id) return { ok: false, error: "order_failed" };
+    await save(env, r.id, { kind: "tif", status: "created", amount: c.pricePaise, fp, name, vid, created: now() });
+    return { ok: true, orderId: r.id, amount: c.pricePaise, currency: "INR", keyId: env.RZP_KEY_ID };
+  }
+  if (p === "/tif/verify" && req.method === "POST") {
+    const b = await body(req);
+    const rec = await load(env, b.orderId);
+    if (!rec || rec.kind !== "tif") return { ok: false, error: "unknown_order" };
+    const r = await verify(b, env);
+    if (!(r.ok && r.status === "paid")) return r;
+    return await tifUnlock(env, b.orderId, await load(env, b.orderId));
+  }
+  if (p === "/tif/status") {
+    const id = url.searchParams.get("order");
+    const rec = await load(env, id);
+    if (!rec || rec.kind !== "tif") return { ok: false, error: "unknown_order" };
+    if (rec.status === "created") {
+      const r = await status(id, env);
+      if (!(r.ok && r.status === "paid")) return r;
+    }
+    return await tifUnlock(env, id, await load(env, id));
+  }
+  const email = await sessionEmail(req, env);
+  if (!email) return { ok: false, error: "signed_out" };
+  if (!isAdmin(email, env)) return { ok: false, error: "not_admin" };
+  if (p === "/tif/admin") {
+    const c = await tifCfg(env), key = await tifKey(env);
+    return { ok: true, admin: true, email, price: c.pricePaise / 100, free: c.free, updated: c.updated, by: c.by, ready: !!key, key: key || "" };
+  }
+  if (p === "/tif/admin/config" && req.method === "POST") {
+    const b = await body(req), c = await tifCfg(env);
+    let price = c.pricePaise;
+    if (b.price !== undefined) { price = Math.round(Number(b.price) * 100); if (!(price >= 100 && price <= 10000000)) return { ok: false, error: "bad_price" }; }
+    if (b.free !== undefined && typeof b.free !== "boolean") return { ok: false, error: "bad_free" };
+    const free = b.free === undefined ? c.free : b.free;
+    await env.ORDERS.put("tif:cfg", JSON.stringify({ pricePaise: price, free, updated: now(), by: email }));
+    return { ok: true, price: price / 100, free };
   }
   return { ok: false, error: "not_found" };
 }
@@ -806,6 +894,10 @@ async function sitePaid(env, orderId, rec) {
     return siteRow(env, null, { vid: rec.vid || "", ev: "paid", path: "/tools/resurvey-correlation/", title: "Resurvey Correlation & 9(2) Notices",
       item: "Village downloads · " + (rec.village || "village") + (rec.lps ? " · " + rec.lps + " LPs" : "") + (rec.code ? " · code " + rec.code : ""),
       email: rec.payerEmail || "", pay: rec.paymentId || orderId, amount: rec.amount / 100, contact: rec.payerPhone || "" });
+  }
+  if (rec.kind === "tif") {
+    return siteRow(env, null, { vid: rec.vid || "", ev: "paid", path: "/tools/tif-to-cad/", title: "TIF to CAD Converter",
+      item: "CAD files · " + (rec.name || "drawing"), email: rec.payerEmail || "", pay: rec.paymentId || orderId, amount: rec.amount / 100, contact: rec.payerPhone || "" });
   }
   const name = String(rec.tool || "").replace(/\.html$/, "").replace(/-/g, " ");
   return siteRow(env, null, { vid: rec.vid || "", ev: "paid", path: "/tools/" + (rec.tool || ""), title: name.charAt(0).toUpperCase() + name.slice(1), item: rec.item || "PDF",

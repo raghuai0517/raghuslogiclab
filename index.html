@@ -118,7 +118,7 @@
           <div>
             <span class="eyebrow eyebrow-survey">// survey tools</span>
             <h2 class="survey-group-title">SURVEY TOOLS</h2>
-            <p class="muted" style="margin:0">Tools for mandal and village surveyors: turn Bhunaksha FMB sketches into AutoCAD DWG drawings in metres, check the Resurvey correlation statement and print 9(2) notices. Your files are read only in your browser.</p>
+            <p class="muted" style="margin:0">Tools for mandal and village surveyors: turn scanned drawings and Bhunaksha FMB sketches into AutoCAD DWG drawings in metres, check the Resurvey correlation statement and print 9(2) notices. Your files are read only in your browser.</p>
           </div>
         </div>
         <div class="grid" id="survey-grid"></div>
@@ -446,6 +446,14 @@
         '<div class="meta"><span class="tag">Survey</span><span class="tool-open">Open tool &rarr;</span></div>' +
         "</a>";
     }).join("") : '<p class="muted">Survey tools are on the way.</p>';
+    /* TIF to CAD card: show the live price, or "Free now" while the admin's Free switch is on */
+    (function () {
+      var b = document.querySelector('#survey-grid a[href="tools/tif-to-cad/index.html"] .badge');
+      if (!b || !window.fetch) return;
+      fetch("https://rll-pay.raghusreenivas-pudeti.workers.dev/tif/config", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (c) {
+        if (c && c.ok) b.textContent = c.free ? "Free now" : "Free preview · ₹" + Number(c.price).toLocaleString("en-IN") + " per drawing";
+      }).catch(function () {});
+    })();
 
     /* CENSUS 2027 (deep blue) */
     var census = allTools.filter(isCensus);

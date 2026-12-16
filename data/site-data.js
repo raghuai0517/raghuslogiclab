@@ -34,6 +34,14 @@ window.RLL_DATA = {
   ],
   "updates": [
     {
+      "id": "u-tif-to-cad",
+      "date": "2026-12-16",
+      "type": "feature",
+      "title": "New survey tool: TIF to CAD Converter",
+      "body": "Open a scanned drawing (TIF, PNG or JPG) and get an AutoCAD DWG, DXF or PDF with clean lines, layers and editable text. Resize after conversion, fit to known points and measure plot areas in hectares, acres and cents. Free to trace and edit; pay once per drawing to download.",
+      "project": "raghuslogiclab-main"
+    },
+    {
       "id": "u-census-code-finder-nco-nic",
       "date": "2026-12-16",
       "type": "update",
@@ -363,6 +371,20 @@ window.RLL_DATA = {
     }
   ],
   "tools": [
+    {
+      "id": "t-tif-to-cad",
+      "slug": "tif-to-cad",
+      "name": "TIF to CAD Converter (DWG, DXF, PDF)",
+      "tagline": "Scanned drawing (TIF, PNG, JPG) → AutoCAD DWG, DXF and PDF — స్కాన్ చేసిన డ్రాయింగ్ నుండి AutoCAD DWG.",
+      "description": "Open a scanned map or drawing and it is traced into clean lines, arcs and layers. Set the scale or resize after conversion, correct it to known points, type over handwriting in AutoCAD fonts, and mark plots with areas in hectares, acres and cents. Tracing, editing and measuring are free; one payment per drawing opens every format for 24 hours, by UPI, card or net banking. The scan is read only in your browser.",
+      "category": "SURVEY",
+      "icon": "TIF",
+      "badge": "Free preview · ₹20 per drawing",
+      "url": "tools/tif-to-cad/index.html",
+      "color": "#b6ff00",
+      "visibility": "public",
+      "added": "2026-12-16"
+    },
     {
       "id": "t-fmb-dwg",
       "slug": "fmb-dwg",
