@@ -34,6 +34,14 @@ window.RLL_DATA = {
   ],
   "updates": [
     {
+      "id": "u-census-code-finder-nco-nic",
+      "date": "2026-12-16",
+      "type": "update",
+      "title": "Census 2027 Code Finder: job names, business names and question numbers",
+      "body": "The Code Finder now searches the full job lists of NCO 2015 for Q20 and the full activity lists of NIC 2025 for Q21, so everyday words like plumber, anganwadi, tea stall or ration shop find the code. The first screen asks which question you are filling, and every result shows the question number where the code is used.",
+      "project": "raghuslogiclab-main"
+    },
+    {
       "id": "u-census-code-finder",
       "date": "2026-12-16",
       "type": "launch",
@@ -453,8 +461,8 @@ window.RLL_DATA = {
       "id": "t-census-code-finder",
       "slug": "census-code-finder",
       "name": "Census 2027 Code Finder",
-      "tagline": "Search every PE dropdown code by number or by any part of the name, in English or తెలుగు.",
-      "description": "1,836 entries from 12 dropdown lists in the Population Enumeration form: occupation (Q20), industry (Q21), language (Q14), SC and ST (Q10), State / UT, Andhra Pradesh districts, country, religion and more. Type a code like 8322, a word like driver, or an SC / ST name in Telugu, then tap the row to copy the code. Small spelling mistakes still find the closest names. Free; works on phone.",
+      "tagline": "Type a job, business, place or code and get the Census code with its question number. English and తెలుగు.",
+      "description": "Start from the question you are filling or just type: plumber, anganwadi, tea stall, ration shop, 8322. Q20 occupation now searches every job name in NCO 2015 and Q21 industry every activity in NIC 2025; open a code to see all the jobs or activities under it. Also language (Q14), SC and ST (Q10), State / UT, Andhra Pradesh districts, country, religion and more. Every result shows the question number; tap to copy the code. Free; works on phone.",
       "category": "CENSUS",
       "badge": "New · Code search",
       "url": "tools/census-code-finder/index.html",

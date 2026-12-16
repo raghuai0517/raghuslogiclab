@@ -6,13 +6,13 @@
 <title>Census 2027 Code Finder · RaghusLogicLab</title>
 <meta name="robots" content="noindex">
 <script defer src="../../assets/track.js?v=1"></script>
-<meta name="description" content="Find Census 2027 dropdown codes by code or part of a name, in English or Telugu: occupation, industry, language, SC, ST, state, AP districts, country and religion. Tap to copy.">
+<meta name="description" content="Find Census 2027 codes by job, business, place, language or code, with the question number where each is used: Q20 occupation (NCO 2015), Q21 industry (NIC 2025), SC, ST, state, AP districts and more.">
   <!-- share preview, canonical & icons -->
   <link rel="canonical" href="https://raghuslogiclab.com/tools/census-code-finder/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="RaghusLogicLab">
   <meta property="og:title" content="Census 2027 Code Finder">
-  <meta property="og:description" content="Find Census 2027 dropdown codes by code or part of a name, in English or Telugu: occupation, industry, language, SC, ST, state, AP districts, country and religion. Tap to copy.">
+  <meta property="og:description" content="Find Census 2027 codes by job, business, place, language or code, with the question number where each is used: Q20 occupation (NCO 2015), Q21 industry (NIC 2025), SC, ST, state, AP districts and more.">
   <meta property="og:url" content="https://raghuslogiclab.com/tools/census-code-finder/">
   <meta property="og:image" content="https://raghuslogiclab.com/assets/og-image.png">
   <meta property="og:image:width" content="1200">
@@ -27,111 +27,116 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&family=Noto+Sans+Telugu:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#000,#f4f4f4);--dim:light-dark(#595959,#a8a8a8);--line:light-dark(#d9d9d9,#333);--red:#d90429;--hot:light-dark(#d90429,#ff5a6e);--hit:light-dark(#ffe1e5,#5c1420)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#000,#f4f4f4);--dim:light-dark(#595959,#a8a8a8);--line:light-dark(#d9d9d9,#333);--red:#d90429;--hot:light-dark(#d90429,#ff5a6e);--hit:light-dark(#ffe1e5,#5c1420);--bar:86px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,"Noto Sans Telugu",Arial,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-.in{max-width:1240px;margin:auto;padding-inline:clamp(16px,4vw,40px)}
+.in{max-width:1080px;margin:auto;padding-inline:clamp(16px,4vw,40px)}
 [hidden]{display:none!important}
+h1,h2,.c,.big{font-weight:800;font-stretch:112%;letter-spacing:-.01em}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-header{background:var(--red);color:#fff;padding-top:10px}
-h1{margin:0;font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:800;font-stretch:112%;letter-spacing:-.01em}
-header a{color:#fff;font-size:15px;font-weight:600;display:inline-flex;align-items:center;min-height:44px}
-header p{margin:8px 0 0;font-size:17px;max-width:80ch}
-#bar{position:sticky;top:0;z-index:5;background:var(--red);padding-block:16px 18px}
+#top{background:var(--red);color:#fff;padding-top:8px}
+#top a{color:#fff;font-size:15px;font-weight:600;display:inline-flex;align-items:center;min-height:44px}
+h1{margin:0;font-size:clamp(30px,4.6vw,46px);line-height:1.05}
+#top p{margin:8px 0 0;font-size:17px}
+#bar{position:sticky;top:0;z-index:5;background:var(--red);padding-block:13px}
 #bar .in{position:relative}
-#q{display:block;width:100%;height:60px;border:0;border-radius:0;background:#fff;color:#000;padding:0 96px 0 18px;font-size:clamp(17px,2.4vw,22px);font-weight:600}
+#q{display:block;width:100%;height:60px;border:0;border-radius:0;background:#fff;color:#000;padding:0 92px 0 18px;font-size:clamp(17px,2.4vw,22px);font-weight:600}
 #q::placeholder{color:#5c5c5c;font-weight:400}
 #q::-webkit-search-cancel-button{display:none}
 #q:focus-visible{outline:3px solid #000;outline-offset:0}
 #clr{position:absolute;right:clamp(16px,4vw,40px);top:8px;height:44px;margin-right:8px;border:0;background:#000;color:#fff;padding:0 14px;font-weight:600;font-size:15px}
 </style>
-<header><div class="in"><a href="../../index.html#census">&larr; RaghusLogicLab, Census 2027</a><h1>Census 2027 code finder</h1><p>Type a code or any part of a name, in English or Telugu. Tap a row to copy its code. Independent tool, not an official Census site.</p></div></header>
-<div id="bar"><div class="in"><input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search by code or part of a name" placeholder="8322, driver or మాల"><button id="clr" hidden>Clear</button></div></div>
-
+<div id="top"><div class="in"><a href="../../index.html#census">&larr; RaghusLogicLab, Census 2027</a><h1>Census 2027 code finder</h1><p>Type a job, business, place, language or code. Each result shows the question number where you enter it.</p></div></div>
+<div id="bar"><div class="in"><input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search by name, job, business or code" placeholder="plumber, tea stall, 8322, మాల"><button id="clr" hidden>Clear</button></div></div>
 <style>
-main{display:grid;grid-template-columns:270px minmax(0,1fr);gap:40px;padding-block:24px 48px;align-items:start}
-nav{position:sticky;top:118px;max-height:calc(100vh - 130px);overflow:auto;border-top:6px solid var(--ink)}
-nav button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;width:100%;min-height:44px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:6px 10px 6px 0;font-weight:600}
-nav small{font-size:13px;font-weight:400;color:var(--dim);display:block}
-nav b{font-variant-numeric:tabular-nums;font-weight:600}
-nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);padding-left:10px}
-nav button[aria-pressed=true] small{color:inherit}
-nav button.zero:not([aria-pressed=true]){color:var(--dim)}
-.tools{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:18px}
-#count{flex:1 1 200px;margin:0;font-weight:600}
-.tools label{font-size:14px;color:var(--dim);display:flex;gap:8px;align-items:center}
-select{height:44px;border:1px solid var(--ink);border-radius:0;background:var(--bg);padding:0 8px;font-size:16px;color:var(--ink)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:22px;font-size:15px}
+main{padding-block:20px 48px;min-height:60vh}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 20px;font-size:15px}
 .chips button{min-height:44px;border:1px solid var(--ink);background:none;padding:4px 12px;text-align:left;max-width:100%}
-.chips b{font-stretch:112%}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .chips .plain{border:0;text-decoration:underline;color:var(--dim);padding-inline:4px}
-section{border-top:6px solid var(--ink);margin-bottom:34px}
-section>header{all:unset;display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline;padding:10px 0 12px}
-h2{margin:0;font-size:24px;line-height:1.15;font-weight:800;font-stretch:112%}
-section>header span{color:var(--dim);font-size:15px}
-.note{margin:-6px 0 12px;font-size:15px;color:var(--dim);max-width:70ch}
-.row{display:grid;grid-template-columns:132px minmax(0,1fr) 62px;gap:4px 16px;align-items:baseline;width:100%;border:0;border-top:1px solid var(--line);background:none;text-align:left;padding:9px 0;min-height:48px}
-.row:hover{background:var(--hit)}
-.row .c{font-size:27px;line-height:1.1;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.row .n{font-size:17px;overflow-wrap:anywhere}
-.row .n i{display:block;font-style:normal;color:var(--dim);font-size:15px}
-.row .k{font-size:14px;color:var(--dim);text-align:right}
-.row.done .k{color:var(--hot);font-weight:700}
-.nocode .row{grid-template-columns:minmax(0,1fr) 62px}
-mark{background:var(--hit);color:inherit;box-shadow:inset 0 -2px var(--hot)}
-.row:hover mark{background:none}
-.more{width:100%;min-height:48px;border:0;border-top:1px solid var(--line);background:none;color:var(--hot);font-weight:700;text-align:left;padding:0}
-.more:hover{text-decoration:underline}
-.none{border-top:6px solid var(--ink);padding:18px 0}.none p{margin:0 0 12px;font-size:18px}
-@media(max-width:899px){
- header{padding-top:6px}
- main{grid-template-columns:minmax(0,1fr);gap:18px;padding-top:0}
- nav{position:static;max-height:none;display:flex;overflow-x:auto;border:0;border-bottom:1px solid var(--line);margin-inline:calc(-1*clamp(16px,4vw,40px));padding:10px clamp(16px,4vw,40px);gap:8px}
- nav button,nav button[aria-pressed=true]{flex:none;width:auto;border:1px solid var(--line);padding:4px 12px}
- nav button[aria-pressed=true]{border-color:var(--ink)}
- nav small,nav button.zero:not([aria-pressed=true]){display:none}
-}
-@media(max-width:560px){
- header p{font-size:16px}#bar{padding-block:12px}
- .row{grid-template-columns:96px minmax(0,1fr);column-gap:12px}.row .c{font-size:21px}.row .n{font-size:16px}
- .nocode .row{grid-template-columns:minmax(0,1fr)}
- .row .k{display:none}.row.done .k{display:block;grid-column:1/-1;text-align:left}
- #count{flex-basis:100%}.tools{gap:10px 12px}.tools label{flex:1 1 130px;flex-direction:column;align-items:stretch;gap:3px}
-}
+main h2{margin:0 0 14px;font-size:24px;line-height:1.15}
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:28px}
+.tiles button{grid-column:span 2;display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:1px solid var(--ink);background:none;padding:14px;min-height:132px}
+.tiles .wide{grid-column:span 3;background:var(--ink);color:var(--bg);padding:18px}
+.tiles button:hover{background:var(--hit);color:var(--ink)}
+.tiles .big{display:block;font-size:24px;line-height:1.1;color:var(--hot)}
+.tiles .wide .big{font-size:46px;color:inherit}
+.tiles b{display:block;font-size:18px;line-height:1.25;margin-top:6px}
+.tiles span{display:block;font-size:15px}
+.tiles .d{opacity:.8;margin-top:2px}.tiles .d:empty{display:none}
+@media(max-width:760px){.tiles button{grid-column:span 3}}
+@media(max-width:560px){.tiles .wide{grid-column:1/-1}.tiles button{padding:12px;min-height:120px}.tiles .big{font-size:21px}.tiles b{font-size:16px}.tiles span{font-size:14px}}
 </style>
 <main class="in">
-<nav id="nav" aria-label="Code lists"></nav>
-<div>
- <div class="tools"><p id="count" role="status"></p>
- <label for="ord">Order<select id="ord"><option value="app">Best match</option><option value="code">By code</option><option value="name">A to Z</option></select></label>
- <label for="cp">Copy<select id="cp"><option value="code">Code only</option><option value="both">Code and name</option></select></label></div>
- <div id="chips" class="chips" hidden></div>
- <div id="out"></div>
-</div>
+<div id="chips"></div>
+<div id="home"></div>
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:16px}
+#count{flex:1 1 220px;margin:0;font-weight:600}
+.tools label{font-size:14px;color:var(--dim);display:flex;gap:8px;align-items:center}
+select{height:44px;border:1px solid var(--ink);border-radius:0;background:var(--bg);padding:0 8px;font-size:16px;color:var(--ink)}
+section{margin-bottom:34px}
+.hd{position:sticky;top:var(--bar);z-index:2;background:var(--bg);border-top:6px solid var(--ink);border-bottom:1px solid var(--ink);padding:9px 0;display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline}
+.hd h2{margin:0;font-size:22px}.hd h2 em{font-style:normal;color:var(--hot)}
+.hd span{color:var(--dim);font-size:15px}
+.use{margin:10px 0;font-size:15px;max-width:80ch}.use b{white-space:nowrap}
+.row{border-bottom:1px solid var(--line)}
+.go{display:grid;grid-template-columns:126px minmax(0,1fr) 74px;gap:2px 16px;align-items:start;width:100%;border:0;background:none;text-align:left;padding:11px 0 4px;min-height:52px}
+.go:hover{background:var(--hit)}
+.c{font-size:27px;line-height:1.1;font-variant-numeric:tabular-nums}
+.n{font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.n>:not(mark){display:block;font-weight:400;font-size:15px}
+.n .qq{color:var(--hot);font-weight:700;font-size:14px}
+.n i{font-style:normal;color:var(--dim)}
+.k{justify-self:end;border:1px solid var(--ink);padding:7px 12px;font-size:14px;font-weight:600}
+.done .k{background:var(--red);border-color:var(--red);color:#fff;padding-inline:8px}
+.nocode .go{grid-template-columns:minmax(0,1fr) 74px}
+.tog{margin:0 0 6px 142px;border:0;background:none;padding:6px 0;min-height:36px;font-size:15px;text-decoration:underline;color:var(--dim)}
+.full{margin:0 0 14px 142px;font-size:15px;max-width:80ch}.full p{margin:0 0 6px}
+.flag{color:var(--hot);font-weight:600}
+mark{background:var(--hit);color:inherit;box-shadow:inset 0 -2px var(--hot)}
+.go:hover mark{background:none}
+.more{width:100%;min-height:50px;border:0;background:none;color:var(--hot);font-weight:700;text-align:left;padding:0}
+.more:hover{text-decoration:underline}
+.none{border-top:6px solid var(--ink);padding:18px 0}.none p{margin:0 0 12px;font-size:18px}
+@media(max-width:600px){
+ .go{grid-template-columns:78px minmax(0,1fr) auto;column-gap:10px}.c{font-size:20px}.n{font-size:16px}
+ .six .go{grid-template-columns:88px minmax(0,1fr) auto}
+ .nocode .go{grid-template-columns:minmax(0,1fr) auto}
+ .tog,.full{margin-left:88px}.k{padding:6px 9px}
+ .tools label{flex:1 1 130px;flex-direction:column;align-items:stretch;gap:3px}#count{flex-basis:100%}
+}
+</style>
+<div class="tools" id="tools"><p id="count" role="status"></p>
+<label for="ord">Order<select id="ord"><option value="app">Best match</option><option value="code">By code</option><option value="name">A to Z</option></select></label>
+<label for="cp">Copy<select id="cp"><option value="code">Code only</option><option value="both">Code and name</option></select></label></div>
+<div id="out"></div>
 </main>
 <style>
 footer{background:#000;color:#fff;padding-block:30px 40px;font-size:15px}
-footer h2{margin-bottom:12px}footer ul{margin:0;padding-left:18px;columns:2;column-gap:40px}footer li{break-inside:avoid;margin-bottom:8px}
-footer p{margin:0 0 14px;max-width:75ch}
+footer h2{margin:0 0 12px;font-size:24px}footer ul{margin:0;padding-left:18px;columns:2;column-gap:40px}footer li{break-inside:avoid;margin-bottom:8px}
+footer p{margin:0 0 14px;max-width:80ch}footer a{color:inherit}
 @media(max-width:800px){footer ul{columns:1}}
 </style>
 <footer><div class="in"><h2>About these codes</h2>
-<p><strong>Independent tool, not from the Census organisation.</strong> RaghusLogicLab is not affiliated with, endorsed by or acting for the Office of the Registrar General &amp; Census Commissioner, India, or any government office. Official site: <a href="https://censusindia.gov.in" target="_blank" rel="noopener" style="color:inherit">censusindia.gov.in</a>.</p>
-<p>Codes were copied from screenshots of the test site (CMMS v1.4.4, 15 December 2026). Codes may change before live enumeration, so check the form if one looks different.</p>
+<p><strong>Independent tool, not from the Census organisation.</strong> RaghusLogicLab is not affiliated with, endorsed by or acting for the Office of the Registrar General &amp; Census Commissioner, India, or any government office. Official site: <a href="https://censusindia.gov.in" target="_blank" rel="noopener">censusindia.gov.in</a>.</p>
+<p>Codes and names come from screenshots of the test site (CMMS v1.4.4, 15 December 2026). The job and business details come from the ORGI short versions of the National Occupational Classification 2015 and the National Industrial Classification 2025. Codes may change before live enumeration, so check the form if one looks different.</p>
 <ul>
-<li>Districts are for Andhra Pradesh only. Other states have their own lists, which the capture did not include.</li>
-<li>SC and ST lists are the ones shown for the test block. Other states will show different lists.</li>
+<li>Q20 is the person's own work. Q21 is what the business or workplace does. A driver in a hospital has a driver code in Q20 and a hospital code in Q21.</li>
+<li>2352, 8139 and 8190 are in NCO 2015 but were not in the form's Q20 dropdown. They are marked in the results.</li>
+<li>7233 (Q20) and 9999 (Q21) are in the form but not in these two documents, so they have no details.</li>
+<li>Some Q20 names in the form differ from NCO 2015, such as 7222 and 8112. “See all jobs under this code” shows the NCO name as well.</li>
+<li>Code 9216 is Fishery and Aquaculture Labourers in the form, while the NCO document repeats Forestry Labourers.</li>
+<li>Districts are for Andhra Pradesh only. SC and ST lists are the ones shown for the test block.</li>
 <li>Relationship to head (Q2) is a typed code. The capture shows only 01 for the head and 02 for husband or wife.</li>
-<li>Names keep the form's own spelling, such as “religous” in industry 9491 and “Indian” for country 75.</li>
-<li>SC code 105400, Samagara, carries the Telugu name of Relli in the form. It is kept as shown.</li>
-<li>Religion, nationality, present use and sex have no codes in the form. You pick the name.</li>
+<li>Names keep the form's own spelling. SC code 105400, Samagara, carries the Telugu name of Relli in the form.</li>
 </ul></div></footer>
 <script>
 {
@@ -1973,89 +1978,111 @@ sex:["female",
 "male",
 "TGP"]
 };
+const P=[['Q11(c)',"father's birthplace"],['Q12(c)',"mother's birthplace"],['Q26','birth place'],['Q27(a)','last residence'],['Q30','permanent address'],['Q34','Covid-19 vaccination place']];
 const L=[
-['occ','occupation','Occupation','Q20','Economic','job work worker'],
-['ind','industry','Industry, trade or service','Q21','Economic','business nature'],
-['lang','language','Language','Q14','Education','mother tongue'],
-['sc','sc','Scheduled Caste','Q10(a)','General info','sc caste'],
-['st','st','Scheduled Tribe','Q10(b)','General info','st tribe'],
-['state','state','State or UT','Q11, Q12, Q26, Q27, Q30, Q34','Household, migration, vaccination','union territory birth place'],
-['dist','district','District','Q11, Q12, Q26, Q27, Q30, Q34','Andhra Pradesh','district birth place'],
-['country','country','Country','Q11, Q12, Q26, Q27, Q30, Q34','Household, migration, vaccination','outside india'],
-['rel','religion','Religion','Q9, Q11, Q12','General info','other'],
-['nat','nationality','Nationality','Q8','General info','others'],
-['use','present-use','Present use of census house','Start','Comparison form','house'],
-['sex','sex','Sex','Start, Q3','Comparison form','gender']
-].map(([id,slug,t,q,s,w])=>({id,slug,t,q,s,w:(t+' '+s+' '+w).toLowerCase().split(/[^a-z]+/),coded:Array.isArray(D[id][0]),qs:(q.match(/\d+/g)||[])}));
+['occ','occupation','Occupation','వృత్తి','Q20',[['Q20','the work the person does']],'Asked for household industry workers and other workers. Enter the 4-digit code.','What work does the person do?','job work worker'],
+['ind','industry','Industry, trade or service','పరిశ్రమ, వ్యాపారం, సేవ','Q21',[['Q21','what the business or workplace does']],'Asked for household industry workers and other workers. Enter the 4-digit code.','What does the business or workplace do?','business nature'],
+['use','present-use','Present use of census house','ఇంటి వినియోగం','Start',[['Comparison form','before Q1']],'No codes here. Pick the name.','','house'],
+['sex','sex','Sex','లింగం','Q3',[['Comparison form','before Q1'],['Q3','sex']],'No codes here. Pick the name.','','gender'],
+['nat','nationality','Nationality','జాతీయత','Q8',[['Q8','when Others is ticked']],'No codes here. Pick the name.','','others country'],
+['rel','religion','Religion','మతం','Q9',[['Q9','when Other is ticked'],['Q11(d)',"father's religion"],['Q12(d)',"mother's religion"]],'No codes here. Pick the name.','','other'],
+['sc','sc','Scheduled Caste','షెడ్యూల్డ్ కులం','Q10(a)',[['Q10(a)','when SC is Yes']],'Enter the 6-digit code.','','sc caste'],
+['st','st','Scheduled Tribe','షెడ్యూల్డ్ తెగ','Q10(b)',[['Q10(b)','when ST is Yes']],'Enter the 6-digit code.','','st tribe'],
+['state','state','State or UT','రాష్ట్రం','Q11',P,'Choose the state first. The district list opens after it.','','union territory birth place'],
+['dist','district','District (Andhra Pradesh)','జిల్లా','Q11',P,'Opens after the state is chosen. Only Andhra Pradesh districts are listed here.','','birth place'],
+['country','country','Country','దేశం','Q11',P,'For places outside India.','','outside india'],
+['lang','language','Language','మాతృభాష, ఇతర భాషలు','Q14',[['Q14(a)','mother tongue'],['Q14(b)','two other languages']],'Enter the 6-digit code.','','mother tongue']
+].map(([id,slug,t,te,q,us,how,ask,w])=>({id,slug,t,te,q,us,how,ask,w:(t+' '+w).toLowerCase().split(/[^a-z]+/),coded:Array.isArray(D[id][0]),qs:us.map(u=>(u[0].match(/\d+/)||[''])[0]),ql:us.length>3?us.map(u=>u[0].replace(/\(.*/,'')).join(', '):us.map(u=>u[0]).join(', ')}));
+const by=Object.fromEntries(L.map(l=>[l.id,l]));
 const norm=s=>s.toLowerCase().replace(/’/g,"'").replace(/organis/g,'organiz').replace(/specialis/g,'specializ');
-const also={ind9491:'religious'};
-for(const l of L)l.rows=D[l.id].map((r,i)=>{
- let c='',n=r,te='',sl='';
- if(l.coded){[c,n]=r;if(l.id=='sc'||l.id=='st'){const m=n.match(/^(\d+)-(.*)\/([^/]*)$/);sl=m[1];n=m[2];te=m[3]}}
- return{l,i,c,n,te,sl,h:norm(n),a:also[l.id+c]||''}});
-const $=i=>document.getElementById(i),esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const also={ind9491:'religious',ind8510:'anganwadi'};
+const mk=(l,i,c,n)=>({l,i,c,n,te:'',sl:'',h:norm(n),a:also[l.id+c]||'',d:'',dh:'',off:'',pg:0,x:0});
+for(const l of L)l.rows=D[l.id].map((r,i)=>{if(!l.coded)return mk(l,i,'',r);const o=mk(l,i,r[0],r[1]);
+ if(l.id=='sc'||l.id=='st'){const m=r[1].match(/^(\d+)-(.*)\/([^/]*)$/);o.sl=m[1];o.n=m[2];o.te=m[3];o.h=norm(m[2])}return o});
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('ccf-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('ccf-'+k,JSON.stringify(v))}catch{}}};
-let cur='all',open=new Set(),recent=store.get('recent',[]),shown={};
-const rank=(r,ts)=>{let s=0;
- for(const t of ts){let v=99;
-  if(/^\d+$/.test(t)){if(r.c){const z=r.c.replace(/^0+/,'');if(r.c==t)v=0;else if(z==t)v=1;else if(r.c.startsWith(t))v=2;else if(z.startsWith(t))v=3;else if(t.length>2&&r.c.includes(t))v=6}}
-  else{const i=r.h.indexOf(t);if(r.h==t||r.te==t)v=0;else if(i==0)v=2;else if(i>0)v=/[a-z0-9]/.test(r.h[i-1])?5:2;else if(r.te.startsWith(t))v=2;else if(r.te.includes(t))v=4;else if(r.a.includes(t))v=4}
-  if(v==99)return -1;s+=v}
- return s};
+let cur='all',open=new Set(),wide=new Set(),recent=store.get('recent',[]),loaded=0,vocab=null;
+const at=(h,t,mid)=>{let b=9;for(let i=h.indexOf(t);i>=0;i=h.indexOf(t,i+1)){if(!i||!/[a-z0-9]/.test(h[i-1])){const st=!i||/[,/] ?$/.test(h.slice(Math.max(0,i-2),i)),ex=!/^(s?)[a-z0-9]/.test(h.slice(i+t.length).replace(/^s(?![a-z0-9])/,''));b=Math.min(b,ex?(st?0:1):st?2:3)}else if(mid)b=Math.min(b,4)}return b};
+const one=(r,t)=>{
+ if(/^\d+$/.test(t)){if(!r.c)return 99;const z=r.c.replace(/^0+/,'');return r.c==t?0:z==t?1:r.c.startsWith(t)?2:z.startsWith(t)?3:t.length>2&&r.c.includes(t)?6:99}
+ const i=r.h.indexOf(t);if(r.h==t||r.te==t)return 0;const big=r.l.id=='occ'||r.l.id=='ind';if(i>=0){const w=at(r.h,t,!big||t.length>3);if(w<9)return[1.6,1.6,3,3,5][w]}
+ if(r.te.startsWith(t))return 2;if(r.te.includes(t)||r.a.includes(t))return 4;
+ if(r.dh){const w=at(r.dh,t,t.length>6);if(w<9)return[2.6,6,8,10,16][w]}
+ if(r.off&&norm(r.off).includes(t))return 7;return 99};
+const rank=(r,ts)=>{let s=0;for(const t of ts){const v=one(r,t);if(v==99)return -1;s+=v}return s+(r.x?.5:0)};
+const some=(r,ts)=>{let s=0,n=0;for(const t of ts){const v=one(r,t);if(v<99&&!/^\d+$/.test(t)){n++;s+=v}}return n?(ts.length-n)*100+s:-1};
 const lev=(a,b,m)=>{if(Math.abs(a.length-b.length)>m)return 9;let p=[...Array(b.length+1).keys()];
  for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]!=b[j-1]));p=q}return p[b.length]};
-const near=(r,ts)=>{let s=0;for(const t of ts){if(t.length<4||/\d/.test(t))return -1;const m=t.length>6?2:1;let b=9;for(const w of r.h.split(/[^a-z]+/))b=Math.min(b,lev(t,w,m));if(b>m)return -1;s+=b}return s};
-const parse=v=>{let qn=[],ts=[];for(const t of norm(v).trim().split(/[\s,;/]+/).filter(Boolean)){const m=t.match(/^q\.?(\d+)(\(?[a-z]\)?)?$/);if(m)qn.push(m[1]);else if(/[\p{L}\d]/u.test(t))ts.push(t)}return{qn,ts}};
+const close=t=>{if(t.length<4||/[^a-z']/.test(t))return t;vocab??=[...new Set(L.flatMap(l=>l.rows.flatMap(r=>(r.h+' '+r.dh).split(/[^a-z]+/))))].filter(w=>w.length>3);
+ if(vocab.some(w=>w.startsWith(t)))return t;const m=t.length>6?2:1;let b=m+1,o=t;for(const w of vocab){const d=lev(t,w,m);if(d<b){b=d;o=w}}return o};
+const stop=new Set('a an and at for in of on or the to with'.split(' '));
+const parse=v=>{const qn=[];let ts=[];for(const t of norm(v).trim().split(/[\s,;/]+/).filter(Boolean)){const m=t.match(/^q\.?(\d+)(\(?[a-z]\)?)?$/);if(m)qn.push(m[1]);else if(/[\p{L}\d]/u.test(t))ts.push(t.replace(/^[("']+|[)"'?!]+$/g,''))}
+ const k=ts.filter(t=>!stop.has(t));if(k.length)ts=k;
+ return{qn,ts:ts.map(t=>/^[a-z]{4,}ies$/.test(t)?t.slice(0,-3):/^[a-z]{4,}[^s]s$/.test(t)?t.slice(0,-1):t)}};
 const find=(ts,f)=>L.map(l=>({l,hit:l.rows.map(r=>[f(r,ts),r]).filter(x=>x[0]>=0)}));
-const hl=(s,ts)=>{const h=norm(s),on=[];for(const t of ts)if(!/^\d+$/.test(t))for(let i=h.indexOf(t);i>=0;i=h.indexOf(t,i+t.length))for(let j=0;j<t.length;j++)on[i+j]=1;
- let o='',m=0;[...Array(s.length).keys()].forEach(i=>{if(!!on[i]!=m){o+=m?'</mark>':'<mark>';m=!m}o+=esc(s[i])});return o+(m?'</mark>':'')};
+const hl=(s,ts)=>{const h=norm(s);if(h.length!=s.length)return esc(s);const on=[];for(const t of ts)if(!/^\d+$/.test(t))for(let i=h.indexOf(t);i>=0;i=h.indexOf(t,i+t.length))if(t.length>3||!i||!/[a-z0-9]/.test(h[i-1]))for(let j=0;j<t.length;j++)on[i+j]=1;
+ let o='',m=false;for(let i=0;i<s.length;i++){if(!!on[i]!=m){o+=m?'</mark>':'<mark>';m=!m}o+=esc(s[i])}return o+(m?'</mark>':'')};
 const hc=(c,ts)=>{for(const t of ts)if(/^\d+$/.test(t)){const i=c.indexOf(t);if(i>=0)return c.slice(0,i)+'<mark>'+t+'</mark>'+c.slice(i+t.length)}return c};
-const row=(r,ts)=>`<button class="row" data-l="${r.l.id}" data-i="${r.i}">${r.c?`<span class="c">${hc(r.c,ts)}</span>`:''}<span class="n">${hl(r.n,ts)}${r.te?`<i lang="te">${/[^\x00-\x7f]/.test(ts.join(''))?hl(r.te,ts):esc(r.te)}<span lang="en">, list no. ${r.sl}</span></i>`:''}</span><span class="k">Copy</span></button>`;
+const snip=(r,ts)=>{let t=ts.find(t=>!/^\d+$/.test(t)&&!r.h.includes(t)&&r.dh.includes(t));if(!t&&r.a=='anganwadi'&&ts.some(t=>r.a.includes(t)))t='aganwadi';if(!t)return'';
+ let i=r.dh.indexOf(t);for(let j=i;j>=0;j=r.dh.indexOf(t,j+1))if(!j||!/[a-z0-9]/.test(r.dh[j-1])){i=j;break}
+ let a=r.d.lastIndexOf(',',Math.max(0,i-1))+1;if(i-a>70)a=r.d.indexOf(' ',i-50)+1;let b=r.d.indexOf(',',i+t.length+30);if(b<0||b-i>130)b=Math.min(r.d.length,i+110);if(b<r.d.length&&r.d[b]!=',')b=r.d.lastIndexOf(' ',b);
+ return(a>1?'… ':'')+hl(r.d.slice(a,b).trim(),ts)+(b<r.d.length?' …':'')};
+const row=(r,ts)=>{const id=r.l.id+':'+r.i,on=open.has(id),s=r.d?snip(r,ts):'';
+ return`<div class="row"><button class="go" data-l="${r.l.id}" data-i="${r.i}">${r.c?`<span class="c">${hc(r.c,ts)}</span>`:''}<span class="n">${hl(r.n,ts)}${r.te?`<i lang="te">${hl(r.te,ts)}<span lang="en">, list no. ${r.sl}</span></i>`:''}${s?`<span>Includes: ${s}</span>`:''}<span class="qq">${r.l.ql}${r.l.us.length<2?' '+r.l.t:''}</span>${r.x?'<span class="flag">In NCO 2015, but not in the form dropdown</span>':''}</span><span class="k">Copy</span></button>${r.d?`<button class="tog" data-t="${id}" aria-expanded="${on}">${on?'Hide details':r.l.id=='occ'?'See all jobs under this code':'See all activities under this code'}</button>${on?`<div class="full">${r.off?`<p><b>NCO 2015 name:</b> ${esc(r.off)}</p>`:''}<p>${hl(r.d,ts)}</p><p style="color:var(--dim)">${r.l.id=='occ'?'NCO 2015':'NIC 2025'} short version, page ${r.pg}</p></div>`:''}`:''}</div>`};
+const tile=l=>`<button data-go="${l.slug}" data-wipe="1" class="${l.ask?'wide':''}"><span class="big">${l.q}</span><b>${l.t}</b><span lang="te">${l.te}</span><span class="d">${l.ask||(l.us.length>3?'Also '+l.us.slice(1).map(u=>u[0].replace(/\(.*/,'')).join(', '):l.us.length>1&&l.id!='sex'?'Also '+l.us.slice(1).map(u=>u[0]).join(', '):'')}</span><span class="d">${l.rows.length} ${l.coded?'codes':'names'}</span></button>`;
+const tries=['plumber','tailor','anganwadi','tea stall','auto rickshaw','ration shop'];
 function draw(){
- const {qn,ts}=parse($('q').value),o=$('ord').value,has=ts.length>0;
+ const {qn,ts:t0}=parse($('q').value),o=$('ord').value,has=t0.length>0;let ts=t0,msg='';
  $('clr').hidden=!$('q').value;
- let g=find(ts,rank),fuzzy=false;
- if(has&&!g.some(x=>x.hit.length)){g=find(ts,near);fuzzy=g.some(x=>x.hit.length)}
+ const home=!has&&!qn.length&&cur=='all';
+ $('home').hidden=!home;$('tools').hidden=$('out').hidden=home;
+ const rs=recent.map(([l,k])=>by[l]?.rows.find(r=>(r.c||r.n)==k)).filter(Boolean);
+ if(home){
+  $('chips').innerHTML=(rs.length?`<div class="chips"><span>Recently copied</span>${rs.map(r=>`<button data-l="${r.l.id}" data-i="${r.i}">${r.l.q} <b>${r.c}</b> ${esc(r.n.length>30?r.n.slice(0,28)+'…':r.n)}</button>`).join('')}<button class="plain" id="forget">Clear recent</button></div>`:'')+`<div class="chips"><span>Try</span>${tries.map(t=>`<button data-try="${t}">${t}</button>`).join('')}</div>`;
+  $('home').innerHTML=`<h2>Which question are you filling?</h2><div class="tiles">${L.map(tile).join('')}</div>`;return}
+ let g=find(ts,rank);const any=()=>g.some(x=>x.hit.length);
+ if(has&&!any()){const c=ts.map(close);if(c.join()!=ts.join()){g=find(c,rank);if(any()){msg=`No exact match. Showing “${c.join(' ')}”`;ts=c}}
+  if(!any()&&ts.length>1){const b=find(c,some),best=Math.min(...b.flatMap(x=>x.hit.map(h=>Math.floor(h[0]/100))));g=b.map(x=>({l:x.l,hit:x.hit.filter(h=>Math.floor(h[0]/100)==best)}));if(any()){msg='No entry has all these words. Showing entries with some of them';ts=c}}}
  const inQ=l=>!qn.length||qn.some(n=>l.qs.includes(n));
- const tot=Object.fromEntries(g.map(x=>[x.l.id,inQ(x.l)?x.hit.length:0])),all=Object.values(tot).reduce((a,b)=>a+b,0);
- $('nav').innerHTML=[{id:'all',slug:'all',t:'All lists',q:''},...L].map(l=>{const n=l.id=='all'?all:tot[l.id];return`<button data-go="${l.slug}" aria-pressed="${cur==l.id}" class="${n?'':'zero'}"><span>${l.t}${l.q?`<small>${l.q}</small>`:''}</span><b>${n}</b></button>`}).join('');
- let v=g.filter(x=>x.hit.length&&inQ(x.l)&&(cur=='all'||cur==x.l.id));
- for(const x of v){x.hit.sort((a,b)=>(o=='code'?a[1].c.localeCompare(b[1].c):o=='name'?a[1].h.localeCompare(b[1].h):a[0]-b[0])||a[1].i-b[1].i);x.best=Math.min(...x.hit.map(h=>h[0]))}
- if(has&&cur=='all')v.sort((a,b)=>a.best-b.best);
- const n=v.reduce((a,x)=>a+x.hit.length,0),name=L.find(l=>l.id==cur)?.t;
- $('count').textContent=!has&&!qn.length?`${n} entries${name?' in '+name:' in 12 lists'}`:fuzzy&&n?`No exact match. ${n} close spelling${n>1?'s':''}`:`${n} match${n==1?'':'es'}${name?' in '+name:''}`;
- const chips=[];
- if(has&&cur=='all')for(const l of L)if(ts.every(t=>t.length>1&&l.w.some(w=>w.startsWith(t))))chips.push(`<button data-go="${l.slug}" data-wipe="1">Open the full ${esc(l.t)} list</button>`);
- if(!has&&!qn.length){const rs=recent.map(([l,k])=>L.find(x=>x.id==l)?.rows.find(r=>(r.c||r.n)==k)).filter(Boolean);
-  if(rs.length)chips.push('<span>Recently copied</span>',...rs.map(r=>`<button class="rc" data-l="${r.l.id}" data-i="${r.i}">${r.c?`<b>${r.c}</b> `:''}${esc(r.n.length>34?r.n.slice(0,32)+'…':r.n)}</button>`),'<button class="plain" id="forget">Clear recent</button>')}
- $('chips').innerHTML=chips.join('');$('chips').hidden=!chips.length;
- $('out').innerHTML=v.map(x=>{const l=x.l,cap=cur!='all'||open.has(l.id)?1e9:has?8:5,h=x.hit;
-  return`<section class="${l.coded?'':'nocode'}"><header><h2>${l.t}</h2><span>${l.q}. ${l.s}. ${has?`${h.length} of ${l.rows.length}`:l.rows.length+' entries'}</span></header>${!l.coded&&cur==l.id?'<p class="note">This list has no codes in the form. Tapping a row copies the name.</p>':''}${h.slice(0,cap).map(y=>row(y[1],ts)).join('')}${h.length>cap?`<button class="more" data-more="${l.id}">Show all ${h.length}</button>`:''}</section>`}).join('')
- ||`<div class="none"><p>${all&&cur!='all'?`Nothing in ${esc(name)}, but ${all} in other lists.`:'Nothing matches. Try fewer letters, or only the first digits of the code.'}</p>${all&&cur!='all'?'<div class="chips"><button data-go="all">Search all lists</button></div>':''}</div>`;
+ g=g.filter(x=>inQ(x.l));
+ for(const x of g){x.hit.sort((a,b)=>(o=='code'?a[1].c.localeCompare(b[1].c):o=='name'?a[1].h.localeCompare(b[1].h):a[0]-b[0])||(x.l.id=='occ'?a[1].c.localeCompare(b[1].c):a[1].i-b[1].i));x.best=Math.min(...x.hit.map(h=>h[0]))}
+ const hits=g.filter(x=>x.hit.length),all=hits.reduce((a,x)=>a+x.hit.length,0);if(has)hits.sort((a,b)=>a.best-b.best);
+ const v=hits.filter(x=>cur=='all'||cur==x.l.id),n=v.reduce((a,x)=>a+x.hit.length,0),l0=by[cur];
+ $('count').textContent=msg?msg:has||qn.length?`${n} match${n==1?'':'es'}${l0?` in ${l0.q} ${l0.t}`:''}`:`${n} entries`;
+ let ch=has||qn.length?`<button data-go="all" aria-pressed="${cur=='all'}">All ${all}</button>`+L.filter(l=>cur==l.id||hits.some(x=>x.l==l)).map(l=>`<button data-go="${l.slug}" aria-pressed="${cur==l.id}">${l.q}${l.us.length>3?'+':''} ${l.t} <b>${hits.find(x=>x.l==l)?.hit.length||0}</b></button>`).join(''):`<button data-go="all" data-wipe="1">&larr; All questions</button>`;
+ if(has&&cur=='all')for(const l of L)if(t0.every(t=>t.length>1&&l.w.some(w=>w.startsWith(t))))ch+=`<button data-go="${l.slug}" data-wipe="1">Open the full ${l.t} list</button>`;
+ $('chips').innerHTML=`<div class="chips">${ch}</div>`;
+ $('out').innerHTML=v.map(x=>{const l=x.l,h=x.hit,cap=wide.has(l.id)?1e9:has&&cur=='all'?6:has||cur!='all'?1e9:6;
+  return`<section class="${l.coded?l.id=='sc'||l.id=='st'||l.id=='lang'?'six':'':'nocode'}"><div class="hd"><h2><em>${l.us.length>3?l.ql:l.q}</em> ${l.t}</h2><span>${has?`${h.length} of ${l.rows.length}`:l.rows.length+(l.coded?' codes':' names')}</span></div>${cur==l.id&&!has?`<p class="use">Use in ${l.us.map(u=>`<b>${u[0]}</b> ${u[1]}`).join(', ')}. ${l.how}</p>`:''}${h.slice(0,cap).map(y=>row(y[1],ts)).join('')}${h.length>cap?`<button class="more" data-more="${l.id}">Show all ${h.length} in ${l.q} ${l.t}</button>`:''}</section>`}).join('')
+ ||`<div class="none"><p>${all&&l0?`Nothing in ${l0.q} ${esc(l0.t)}, but ${all} in other questions.`:'Nothing matches. Try one simple word, fewer letters, or only the first digits of the code.'}</p>${all&&l0?'<div class="chips"><button data-go="all">Search all questions</button></div>':''}</div>`;
 }
-async function copy(b){const r=L.find(l=>l.id==b.dataset.l).rows[b.dataset.i],t=!r.c?r.n:$('cp').value=='both'?r.c+' - '+r.n:r.c;let ok=true;
+async function copy(b){const r=by[b.dataset.l].rows[b.dataset.i],t=!r.c?r.n:$('cp').value=='both'?r.c+' - '+r.n:r.c;let ok=true;
  try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch{ok=false}a.remove();b.focus({preventScroll:true})}
- const key=r.c||r.n;recent=[[r.l.id,key],...recent.filter(x=>x[0]!=r.l.id||x[1]!=key)].slice(0,6);if(ok)store.set('recent',recent);
- const k=b.querySelector('.k');if(k){k.textContent=ok?'Copied':'Not copied';b.classList.add('done');setTimeout(()=>{k.textContent='Copy';b.classList.remove('done')},1600)}
- $('count').textContent=ok?`Copied ${t}${r.c&&t==r.c?`, ${r.n}`:""}`:`Could not copy. The code is ${t}`}
-const go=s=>{cur=(L.find(l=>l.slug==s)||{id:'all'}).id;open.clear();draw();const a=$('nav').querySelector('[aria-pressed=true]');if(innerWidth<900&&a)$('nav').scrollLeft=a.offsetLeft-$('nav').offsetLeft-16};
-const top0=()=>{const y=$('bar').offsetTop,m=document.querySelector('header').offsetHeight;if(scrollY>m)scrollTo(0,m)};
+ const key=r.c||r.n;if(ok){recent=[[r.l.id,key],...recent.filter(x=>x[0]!=r.l.id||x[1]!=key)].slice(0,6);store.set('recent',recent)}
+ const k=b.querySelector('.k');if(k){k.textContent=ok?'Copied':'Not copied';b.classList.add('done');setTimeout(()=>{k.textContent='Copy';b.classList.remove('done')},1800)}else{const h=b.innerHTML;b.textContent=ok?`Copied ${t}`:'Not copied';setTimeout(()=>{b.innerHTML=h},1500)}
+ $('count').textContent=ok?`Copied ${t}${r.c&&t==r.c?`, ${r.n}`:''}. Enter it in ${r.l.ql}`:`Could not copy. The code is ${t}`}
+const top0=()=>{const m=$('top').offsetHeight;if(scrollY>m)scrollTo(0,m)};
+const go=s=>{cur=(L.find(l=>l.slug==s)||{id:'all'}).id;wide.clear();open.clear();draw()};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.go){if(b.dataset.wipe)$('q').value='';const s=b.dataset.go;if(location.hash.slice(1)!=s){location.hash=s}go(s);top0()}
- else if(b.dataset.more){open.add(b.dataset.more);draw()}
+ if(b.dataset.go){if(b.dataset.wipe)$('q').value='';const s=b.dataset.go;if(location.hash.slice(1)!=s)location.hash=s;go(s);top0()}
+ else if(b.dataset.try){$('q').value=b.dataset.try;draw();top0()}
+ else if(b.dataset.more){wide.add(b.dataset.more);draw()}
+ else if(b.dataset.t){const t=b.dataset.t;open.has(t)?open.delete(t):open.add(t);const y=b.getBoundingClientRect().top;draw();const nb=document.querySelector(`[data-t="${t}"]`);nb.focus({preventScroll:true});scrollBy(0,nb.getBoundingClientRect().top-y)}
  else if(b.id=='forget'){recent=[];store.set('recent',[]);draw()}
  else if(b.id=='clr'){$('q').value='';draw();$('q').focus()}
  else if(b.dataset.l)copy(b)});
-$('q').addEventListener('input',()=>{open.clear();draw();top0()});
+$('q').addEventListener('input',()=>{wide.clear();open.clear();draw();top0()});
 for(const i of['ord','cp']){$(i).value=store.get(i,$(i).value);if(!$(i).value)$(i).selectedIndex=0;$(i).addEventListener('change',()=>{store.set(i,$(i).value);draw()})}
-document.addEventListener('keydown',e=>{const q=$('q'),rs=[...document.querySelectorAll('.row')],i=rs.indexOf(document.activeElement);
- if(e.key=='/'&&document.activeElement!=q&&!/SELECT/.test(document.activeElement.tagName)){e.preventDefault();q.focus();q.select()}
- else if(e.key=='Escape'&&(document.activeElement==q||i>=0)){q.value='';draw();q.focus()}
- else if(e.key=='ArrowDown'&&(document.activeElement==q||i>=0)){e.preventDefault();rs[Math.min(i+1,rs.length-1)]?.focus()}
- else if(e.key=='ArrowUp'&&i>=0){e.preventDefault();(rs[i-1]||q).focus()}
- else if(e.key=='Enter'&&document.activeElement==q&&q.value&&rs[0]){e.preventDefault();copy(rs[0])}});
-addEventListener('hashchange',()=>go(location.hash.slice(1)));
+document.addEventListener('keydown',e=>{const q=$('q'),a=document.activeElement,rs=[...document.querySelectorAll('.go')],i=rs.indexOf(a);
+ if(e.key=='/'&&a!=q&&a.tagName!='SELECT'){e.preventDefault();q.focus();q.select()}
+ else if(e.key=='Escape'&&(a==q||i>=0)){q.value='';draw();q.focus()}
+ else if((e.key=='ArrowDown'&&(a==q||i>=0))||(e.key=='Enter'&&a==q)){e.preventDefault();(rs[Math.min(i+1,rs.length-1)]||q).focus()}
+ else if(e.key=='ArrowUp'&&i>=0){e.preventDefault();(rs[i-1]||q).focus()}});
+addEventListener('hashchange',()=>{const s=location.hash.slice(1);if((by[cur]?.slug||'all')!=s){go(s);top0()}});
+const size=()=>document.documentElement.style.setProperty('--bar',$('bar').offsetHeight+'px');size();addEventListener('resize',size);
 go(location.hash.slice(1));
+fetch('details.json?v=1').then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>{for(const[k,c,off,pg,d,x]of a){const l=by[k];let r=l.rows.find(r=>r.c==c);if(!r){r=mk(l,l.rows.length,c,off);l.rows.push(r)}else r.off=off;r.x=x;r.pg=pg;r.d=d;r.dh=norm(d);if(r.dh.length!=d.length)r.dh=d.toLowerCase()}
+ const l=by.occ;l.form=436;loaded=1;vocab=null;draw()}).catch(()=>{const p=document.createElement('p');p.className='flag';p.textContent='The detailed job list did not load, so only the main names are searched. Reload to try again.';$('chips').before(p)});
 }
 </script>
 </body>
