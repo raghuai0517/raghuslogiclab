@@ -34,6 +34,14 @@ window.RLL_DATA = {
   ],
   "updates": [
     {
+      "id": "u-tif-to-cad-pdf",
+      "date": "2026-12-17",
+      "type": "update",
+      "title": "TIF to CAD Converter now opens PDF files too",
+      "body": "Open a TIF or a PDF and get an AutoCAD DWG or DXF. A scanned PDF is traced and coloured like a TIF; a PDF made by CAD software keeps its exact lines, text, colours and layers. Choose any page, and the drawing scale is filled in when the PDF prints it. Free to open and edit; pay once per drawing to download.",
+      "project": "raghuslogiclab-main"
+    },
+    {
       "id": "u-tif-to-cad",
       "date": "2026-12-16",
       "type": "feature",
@@ -374,9 +382,9 @@ window.RLL_DATA = {
     {
       "id": "t-tif-to-cad",
       "slug": "tif-to-cad",
-      "name": "TIF to CAD Converter (DWG, DXF, PDF)",
-      "tagline": "Scanned drawing (TIF, PNG, JPG) → AutoCAD DWG, DXF and PDF — స్కాన్ చేసిన డ్రాయింగ్ నుండి AutoCAD DWG.",
-      "description": "Open a scanned map or drawing and it is traced into clean lines, arcs and layers. Set the scale or resize after conversion, correct it to known points, type over handwriting in AutoCAD fonts, and mark plots with areas in hectares, acres and cents. Tracing, editing and measuring are free; one payment per drawing opens every format for 24 hours, by UPI, card or net banking. The scan is read only in your browser.",
+      "name": "TIF & PDF to CAD Converter (DWG, DXF)",
+      "tagline": "TIF or PDF drawing (also PNG, JPG) → AutoCAD DWG, DXF and PDF — TIF / PDF డ్రాయింగ్ నుండి AutoCAD DWG.",
+      "description": "Open a TIF or PDF. A scan is traced into clean lines, arcs and layers; a PDF made by CAD software keeps its exact lines, text, colours and layers. Set the scale or resize after conversion, correct it to known points, type over handwriting in AutoCAD fonts, and mark plots with areas in hectares, acres and cents. Tracing, editing and measuring are free; one payment per drawing opens every format for 24 hours, by UPI, card or net banking. Your file is read only in your browser.",
       "category": "SURVEY",
       "icon": "TIF",
       "badge": "Free preview · ₹20 per drawing",
