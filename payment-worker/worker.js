@@ -66,6 +66,15 @@
  *   GET  /tif/admin                                  -> admin: price, FREE switch + unlock key (admin downloads free)
  *   POST /tif/admin/config {price?, free?}           -> admin: set the price and / or switch FREE on or off
  *
+ * 3f) Plan to 3D Home (apps/plan-to-3d/) — free preview, paid downloads, one price per home, with a FREE on/off switch:
+ *   GET  /plan3d/config                              -> public: price (₹ per home) and whether downloads are free now
+ *   POST /plan3d/free                                -> returns the download unlock key, only while FREE is switched on
+ *   POST /plan3d/order  {vid, fp, area}              -> Razorpay order for one home (default ₹100)
+ *   POST /plan3d/verify {orderId, paymentId, signature} -> confirms payment, returns the unlock key
+ *   GET  /plan3d/status?order=order_xxx              -> paid yet? returns the key while fresh (24 h, 60 unlocks)
+ *   GET  /plan3d/admin                               -> admin: price, FREE switch + unlock key (admin downloads free)
+ *   POST /plan3d/admin/config {price?, free?}        -> admin: set the price and / or switch FREE on or off
+ *
  * 4) Site visits and downloads (whole raghuslogiclab.com, needs the D1 binding DB):
  *   POST /t  {vid, ev, path, title, item, ref, tok, pay, src}  -> assets/track.js reports a page view / download / print
  *   GET  /site/admin/summary?days=30                 -> admin: totals, daily chart, top pages/downloads, places, devices
@@ -91,6 +100,7 @@
  *   PAHANI_KEY          secret  Pahani Village Report unlock secret (given in the Claude chat; never in the repo)
  *   FMB_KEY             secret  FMB to DWG converter unlock secret (given in the Claude chat; never in the repo)
  *   TIF_KEY             secret  TIF to CAD converter unlock secret (given in the Claude chat; never in the repo)
+ *   PLAN3D_KEY          secret  Plan to 3D Home unlock secret (given in the Claude chat; never in the repo)
  * Bindings: KV namespace bound as ORDERS; D1 database bound as DB (site visits and downloads, kept 180 days).
  */
 const RZP = "https://api.razorpay.com/v1";
@@ -116,6 +126,7 @@ export default {
       if (p.startsWith("/fmb/")) return json(await fmb(p, req, url, env), cors);
       if (p.startsWith("/rs/")) return json(await rs(p, req, url, env), cors);
       if (p.startsWith("/tif/")) return json(await tif(p, req, url, env), cors);
+      if (p.startsWith("/plan3d/")) return json(await plan3d(p, req, url, env), cors);
       if (p.startsWith("/coupon/")) return json(await coupon(p, req, url, env), cors);
       if (p === "/t" && req.method === "POST") return json(await siteHit(req, env), cors);
       if (p.startsWith("/site/")) return json(await site(p, req, url, env), cors);
@@ -162,7 +173,7 @@ async function status(orderId, env) {
 async function consume(b, env) {
   const rec = await load(env, b.orderId);
   if (!rec) return { ok: false, error: "unknown_order" };
-  if (rec.kind === "dsc" || rec.kind === "pahani" || rec.kind === "fmb" || rec.kind === "rs" || rec.kind === "tif") return { ok: false, error: "not_a_pdf_order" };
+  if (rec.kind === "dsc" || rec.kind === "pahani" || rec.kind === "fmb" || rec.kind === "rs" || rec.kind === "tif" || rec.kind === "p3d") return { ok: false, error: "not_a_pdf_order" };
   if (rec.status === "delivered") return { ok: false, error: "already_used", deliveredAt: rec.delivered };
   if (rec.status !== "paid") return { ok: false, error: "not_paid" };
   rec.status = "delivered"; rec.delivered = now();
@@ -493,6 +504,83 @@ async function tif(p, req, url, env) {
     if (b.free !== undefined && typeof b.free !== "boolean") return { ok: false, error: "bad_free" };
     const free = b.free === undefined ? c.free : b.free;
     await env.ORDERS.put("tif:cfg", JSON.stringify({ pricePaise: price, free, updated: now(), by: email }));
+    return { ok: true, price: price / 100, free };
+  }
+  return { ok: false, error: "not_found" };
+}
+
+/* ================= Plan to 3D Home ================= */
+const P3D_FRESH = DAY; // after payment the same home can be downloaded again (file and pictures) for 24 hours
+async function p3dCfg(env) {
+  const c = (await env.ORDERS.get("p3d:cfg", "json")) || {};
+  return { pricePaise: Number(c.pricePaise) || Number(env.PLAN3D_PRICE_PAISE) || 10000, free: c.free === true, updated: c.updated || "", by: c.by || "" };
+}
+async function p3dKey(env) { return env.PLAN3D_KEY ? await hmacHex(env.PLAN3D_KEY, "plan-3d") : null; }
+async function p3dUnlock(env, orderId, rec) {
+  const paidAt = Date.parse(rec.paid || 0);
+  if (!(paidAt && Date.now() - paidAt < P3D_FRESH)) return { ok: true, status: "expired" };
+  if ((rec.unlocks || 0) >= 60) return { ok: true, status: "used_up" };
+  const key = await p3dKey(env);
+  if (!key) return { ok: false, error: "not_set" };
+  rec.unlocks = (rec.unlocks || 0) + 1;
+  await save(env, orderId, rec);
+  return { ok: true, status: "paid", key, fp: rec.fp || "", until: new Date(paidAt + P3D_FRESH).toISOString() };
+}
+async function plan3d(p, req, url, env) {
+  if (p === "/plan3d/config") { const c = await p3dCfg(env); return { ok: true, price: c.pricePaise / 100, free: c.free, ready: !!env.PLAN3D_KEY }; }
+  if (p === "/plan3d/free" && req.method === "POST") {
+    const c = await p3dCfg(env);
+    if (!c.free) return { ok: false, error: "not_free", price: c.pricePaise / 100 };
+    const key = await p3dKey(env);
+    return key ? { ok: true, free: true, key } : { ok: false, error: "not_set" };
+  }
+  if (p === "/plan3d/order" && req.method === "POST") {
+    if (!env.PLAN3D_KEY) return { ok: false, error: "not_set" };
+    const b = await body(req), c = await p3dCfg(env);
+    if (c.free) return { ok: false, error: "free_now" }; // never charge while the FREE switch is on
+    const fp = clip(b.fp, 40).replace(/[^a-z0-9]/gi, "");
+    if (!fp) return { ok: false, error: "no_home" };
+    const sqft = Math.min(99999, Math.max(0, Math.round(Number(b.area)) || 0)), vid = okVid(b.vid);
+    const r = await rzp(env, "/orders", {
+      method: "POST",
+      body: JSON.stringify({ amount: c.pricePaise, currency: "INR", receipt: "p3d_" + Date.now(), notes: { tool: "plan-to-3d", item: "3D home", size: sqft ? sqft + " sq ft" : "-" } }),
+    });
+    if (!r.id) return { ok: false, error: "order_failed" };
+    await save(env, r.id, { kind: "p3d", status: "created", amount: c.pricePaise, fp, sqft, vid, created: now() });
+    return { ok: true, orderId: r.id, amount: c.pricePaise, currency: "INR", keyId: env.RZP_KEY_ID };
+  }
+  if (p === "/plan3d/verify" && req.method === "POST") {
+    const b = await body(req);
+    const rec = await load(env, b.orderId);
+    if (!rec || rec.kind !== "p3d") return { ok: false, error: "unknown_order" };
+    const r = await verify(b, env);
+    if (!(r.ok && r.status === "paid")) return r;
+    return await p3dUnlock(env, b.orderId, await load(env, b.orderId));
+  }
+  if (p === "/plan3d/status") {
+    const id = url.searchParams.get("order");
+    const rec = await load(env, id);
+    if (!rec || rec.kind !== "p3d") return { ok: false, error: "unknown_order" };
+    if (rec.status === "created") {
+      const r = await status(id, env);
+      if (!(r.ok && r.status === "paid")) return r;
+    }
+    return await p3dUnlock(env, id, await load(env, id));
+  }
+  const email = await sessionEmail(req, env);
+  if (!email) return { ok: false, error: "signed_out" };
+  if (!isAdmin(email, env)) return { ok: false, error: "not_admin" };
+  if (p === "/plan3d/admin") {
+    const c = await p3dCfg(env), key = await p3dKey(env);
+    return { ok: true, admin: true, email, price: c.pricePaise / 100, free: c.free, updated: c.updated, by: c.by, ready: !!key, key: key || "" };
+  }
+  if (p === "/plan3d/admin/config" && req.method === "POST") {
+    const b = await body(req), c = await p3dCfg(env);
+    let price = c.pricePaise;
+    if (b.price !== undefined) { price = Math.round(Number(b.price) * 100); if (!(price >= 100 && price <= 10000000)) return { ok: false, error: "bad_price" }; }
+    if (b.free !== undefined && typeof b.free !== "boolean") return { ok: false, error: "bad_free" };
+    const free = b.free === undefined ? c.free : b.free;
+    await env.ORDERS.put("p3d:cfg", JSON.stringify({ pricePaise: price, free, updated: now(), by: email }));
     return { ok: true, price: price / 100, free };
   }
   return { ok: false, error: "not_found" };
@@ -898,6 +986,10 @@ async function sitePaid(env, orderId, rec) {
   if (rec.kind === "tif") {
     return siteRow(env, null, { vid: rec.vid || "", ev: "paid", path: "/tools/tif-to-cad/", title: "TIF to CAD Converter",
       item: "CAD files · " + (rec.name || "drawing"), email: rec.payerEmail || "", pay: rec.paymentId || orderId, amount: rec.amount / 100, contact: rec.payerPhone || "" });
+  }
+  if (rec.kind === "p3d") {
+    return siteRow(env, null, { vid: rec.vid || "", ev: "paid", path: "/apps/plan-to-3d/", title: "Plan to 3D Home",
+      item: "3D home" + (rec.sqft ? " · " + rec.sqft + " sq ft" : ""), email: rec.payerEmail || "", pay: rec.paymentId || orderId, amount: rec.amount / 100, contact: rec.payerPhone || "" });
   }
   const name = String(rec.tool || "").replace(/\.html$/, "").replace(/-/g, " ");
   return siteRow(env, null, { vid: rec.vid || "", ev: "paid", path: "/tools/" + (rec.tool || ""), title: name.charAt(0).toUpperCase() + name.slice(1), item: rec.item || "PDF",

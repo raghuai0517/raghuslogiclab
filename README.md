@@ -15,7 +15,7 @@ A simple static website (no server, no database) that you can host on any domain
 | `assets/style.css`, `assets/app.js` | Design and shared code |
 | `tools/` | Tools, one HTML page each (FMB to DWG Converter in `tools/fmb-dwg/`, Aadhaar DoB Annexure Maker, Aadhaar Name Update Affidavit Maker, Aadhaar Reactivation Email Maker, Aadhaar Services Report for AP Seva, e-Aadhaar A4 Print Maker, AP Name Change Gazette Papers, DSC Exam Hall); `tools/ap-dsc-2026/` (paid, encrypted), `tools/ap-dsc-2026-trial/` and `tools/pahani-report/` are folders, as is `tools/appsc-group2/` (APPSC Group 2 Prep Hall) |
 | `sites/` | Real-estate project pages published by Plot Studio (`tools/plot-studio/`), one folder each |
-| `apps/` | Apps, one folder each (Sunshine Homes community app, Pushkala's Balaji Township plot viewer) |
+| `apps/` | Apps, one folder each (Plan to 3D Home, Sunshine Homes community app, Pushkala's Balaji Township plot viewer) |
 
 ## Try it now
 Double-click `index.html` — it opens in your browser and works offline.
@@ -123,6 +123,8 @@ Tool pages download PDF/Word files straight from the browser. They need internet
 ## Apps
 The **Apps ▾** menu and the **APPS** section on the home page list everything in the `apps` array at the bottom of `data/site-data.js`.
 Each app lives in its own folder under `apps/` (for example `apps/sunshine-homes/`).
+
+**Plan to 3D Home** (`apps/plan-to-3d/`) — upload a floor plan (JPG, PNG, PDF page 1) and get a furnished 3D home: dollhouse, measured plan, walk, guided tour, three styles, day and evening. Rooms, names and printed sizes are read in the browser (wall detection plus Tesseract.js from jsDelivr; nothing is uploaded) and corrected in the layout editor; homes are kept in that browser. **Free to build and view, paid per home** (Razorpay through the `rll-pay` worker, `/plan3d/*`; default ₹100): the payment opens the one-file 3D home and large pictures for 24 hours. **Free on/off switch and price:** Site Admin → **Tool prices**, or the app's ⋯ menu → Admin login (same admin password). The home-page badge follows the live price. Files: `index.html`, `viewer.js`, `tool.js`, `models.js`, `three.min.js` (MIT) and `pro.enc` (the download maker, encrypted). All are built: the sources, `build-plan3d.mjs` and `PLAN3D_KEY.txt` are in the private `PLAN3D-PRIVATE.zip`, never in this repository. Setup: `payment-worker/SETUP-PLAN3D.md`.
 
 **Sunshine Homes** (`apps/sunshine-homes/`) — apartment community app for Sunshine Homes Apartment, Sulurpeta (30 flats, G1–F406), with two logins:
 - **Resident** — mobile number + the society password. First-time users register (name, flat, Owner/Tenant/Family) and wait until the committee approves them. Then: pay maintenance by UPI, see dues, society accounts (money in/out, expenses by category, balance), notices, complaints, visitor passes, common-area booking, contacts.

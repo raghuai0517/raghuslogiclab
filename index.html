@@ -536,13 +536,21 @@
     document.getElementById("app-grid").innerHTML = apps.length ? apps.map(function (a) {
       return '<a class="card tool-card app-card" href="' + esc(a.url) + '">' +
         (a.image ? '<img class="app-thumb" src="' + esc(a.image) + '" alt="' + esc(a.name) + '" loading="lazy" width="1200" height="630">' : "") +
-        '<div class="card-top"><div class="p-icon">' + esc(a.icon || RLL.initials(a.name)) + '</div><span class="badge badge-teal">Free app</span></div>' +
+        '<div class="card-top"><div class="p-icon">' + esc(a.icon || RLL.initials(a.name)) + '</div><span class="badge badge-teal">' + esc(a.badge || "Free app") + '</span></div>' +
         '<h3 style="margin:4px 0 0">' + esc(a.name) + "</h3>" +
         "<p>" + esc(a.tagline || "") + "</p>" +
         (a.description ? '<p class="tool-desc">' + esc(a.description) + "</p>" : "") +
         '<div class="meta">' + (a.category ? '<span class="tag">' + esc(a.category) + "</span>" : "") + '<span class="tool-open">Open app &rarr;</span></div>' +
         "</a>";
     }).join("") : '<p class="muted">Apps are on the way.</p>';
+    /* Plan to 3D Home: the badge shows the live price from the payment server (the text in site-data.js is the fallback) */
+    (function () {
+      var b = document.querySelector('#app-grid a[href="apps/plan-to-3d/"] .badge');
+      if (!b || !window.fetch) return;
+      fetch("https://rll-pay.raghusreenivas-pudeti.workers.dev/plan3d/config", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (c) {
+        if (c && c.ok && (c.free || c.price > 0)) b.textContent = c.free ? "Free now" : "Free preview · ₹" + Number(c.price).toLocaleString("en-IN") + " per home";
+      }).catch(function () {});
+    })();
 
     /* Timeline */
     var shown = 6;

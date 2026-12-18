@@ -34,6 +34,14 @@ window.RLL_DATA = {
   ],
   "updates": [
     {
+      "id": "u-plan-to-3d",
+      "date": "2026-12-18",
+      "type": "launch",
+      "title": "New app: Plan to 3D Home",
+      "body": "Upload a floor plan and walk through it as a furnished 3D home. The rooms are read from the picture, you correct them, and three interior styles with daylight and evening light are ready at once. Free to build and view; pay once per home to download it.",
+      "project": "raghuslogiclab-main"
+    },
+    {
       "id": "u-photo-studio",
       "date": "2026-12-18",
       "type": "launch",
@@ -772,6 +780,21 @@ window.RLL_DATA = {
     }
   ],
   "apps": [
+    {
+      "id": "a-plan-to-3d",
+      "slug": "plan-to-3d",
+      "name": "Plan to 3D Home — Walk Through Your Floor Plan",
+      "image": "apps/plan-to-3d/thumbnail.jpg",
+      "tagline": "Upload a house or flat layout plan and get a furnished 3D home to turn, walk through and tour — లేఅవుట్ ప్లాన్ నుండి 3D ఇల్లు.",
+      "description": "For builders, agents, designers and home buyers. Open a photo, screenshot or PDF of the plan: the rooms, names and printed sizes are read in your browser, you correct anything it misread, and every room is furnished automatically. See it as a dollhouse, a measured plan, a walk at eye level or a guided tour, in Scandinavian, Modern Luxury or Family Friendly style, by day or evening. Building and viewing are free; one payment per home downloads a file that opens the 3D home in any browser, with large pictures, for 24 hours. Your plan stays in your browser.",
+      "category": "Real Estate",
+      "icon": "3D",
+      "badge": "Free preview · ₹100 per home",
+      "url": "apps/plan-to-3d/",
+      "color": "#1d5c46",
+      "visibility": "public",
+      "added": "2026-12-18"
+    },
     {
       "id": "a-plot-studio",
       "slug": "plot-studio",
