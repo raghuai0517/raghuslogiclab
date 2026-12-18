@@ -71,6 +71,7 @@
           <a class="btn btn-revenue" href="#revenue">Revenue tools</a>
           <a class="btn btn-survey" href="#survey">Survey tools</a>
           <a class="btn btn-census" href="#census">Census 2027</a>
+          <a class="btn btn-photo" href="#photo">Photo tools</a>
           <a class="btn btn-blue" href="#tools">Aadhaar tools</a>
           <a class="btn btn-gold" href="#swsg">SWSG tools</a>
           <a class="btn btn-pink" href="#dsc">DSC Exam Hall</a>
@@ -136,6 +137,20 @@
           </div>
         </div>
         <div class="grid" id="census-grid"></div>
+      </div>
+    </section>
+
+    <!-- PHOTO & PRINT (signboard yellow) -->
+    <section class="section photo-section" id="photo" style="padding-top:24px;scroll-margin-top:56px">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow eyebrow-photo">// photo &amp; print</span>
+            <h2 class="photo-group-title">PHOTO &amp; PRINT</h2>
+            <p class="muted" style="margin:0">For photo studios, Xerox shops, cyber cafes and Mee Seva / CSC centres. Free, and your photos and documents are read only in your browser.</p>
+          </div>
+        </div>
+        <div class="grid" id="photo-grid"></div>
       </div>
     </section>
 
@@ -392,7 +407,8 @@
     var isRev = function (t) { return (t.category || "").toUpperCase() === "REVENUE"; };
     var isAppsc = function (t) { return (t.category || "").toUpperCase() === "APPSC"; };
     var isSurvey = function (t) { return (t.category || "").toUpperCase() === "SURVEY"; };
-    var tools = allTools.filter(function (t) { return !isDsc(t) && !isSwsg(t) && !isElec(t) && !isCensus(t) && !isRev(t) && !isAppsc(t) && !isSurvey(t); });
+    var isPhoto = function (t) { return (t.category || "").toUpperCase() === "PHOTO"; };
+    var tools = allTools.filter(function (t) { return !isDsc(t) && !isSwsg(t) && !isElec(t) && !isCensus(t) && !isRev(t) && !isAppsc(t) && !isSurvey(t) && !isPhoto(t); });
     tools.forEach(function (t) {
       var c = t.category || "Other";
       if (!byCat[c]) { byCat[c] = []; groups.push(c); }
@@ -466,6 +482,18 @@
         '<div class="meta"><span class="tag">Census 2027</span><span class="tool-open">Open tool &rarr;</span></div>' +
         "</a>";
     }).join("") : '<p class="muted">Census tools are on the way.</p>';
+
+    /* PHOTO & PRINT (signboard yellow) */
+    var photo = allTools.filter(isPhoto);
+    document.getElementById("photo-grid").innerHTML = photo.length ? photo.map(function (t) {
+      return '<a class="card tool-card photo" href="' + esc(t.url) + '">' +
+        '<div class="card-top"><div class="p-icon">' + esc(t.icon || RLL.initials(t.name)) + '</div><span class="badge badge-photo">' + esc(t.badge || "Free tool") + '</span></div>' +
+        '<h3 style="margin:4px 0 0">' + esc(t.name) + "</h3>" +
+        "<p>" + esc(t.tagline || "") + "</p>" +
+        (t.description ? '<p class="tool-desc">' + esc(t.description) + "</p>" : "") +
+        '<div class="meta"><span class="tag">Photo</span><span class="tool-open">Open tool &rarr;</span></div>' +
+        "</a>";
+    }).join("") : '<p class="muted">Photo tools are on the way.</p>';
 
     /* SWSG RELATED (gold) */
     var swsg = allTools.filter(isSwsg);

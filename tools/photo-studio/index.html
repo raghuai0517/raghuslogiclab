@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Passport Photo &amp; Document Studio · RaghusLogicLab</title>
+<meta name="description" content="Free tool for photo studios, Xerox shops and Mee Seva / CSC centres: passport size photo sheets on A4 or 4×6 with background change, PVC ID card crop, photo and signature resize in KB, form filling, and PDF join and compress. Files stay in your browser.">
+<meta name="rll-track-files" content="type-only">
+  <!-- share preview, canonical & icons -->
+  <link rel="canonical" href="https://raghuslogiclab.com/tools/photo-studio/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="RaghusLogicLab">
+  <meta property="og:title" content="Passport Photo &amp; Document Studio · RaghusLogicLab">
+  <meta property="og:description" content="Free tool for photo studios, Xerox shops and Mee Seva / CSC centres: passport size photo sheets on A4 or 4×6 with background change, PVC ID card crop, photo and signature resize in KB, form filling, and PDF join and compress. Files stay in your browser.">
+  <meta property="og:url" content="https://raghuslogiclab.com/tools/photo-studio/">
+  <meta property="og:image" content="https://raghuslogiclab.com/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="en_IN">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#ffcd12">
+  <script defer src="../../assets/track.js?v=1"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&display=swap">
+<style>
+/* Copy-shop signboard: painted yellow board, red lettering accents, studio-backdrop blue behind the paper */
+:root{color-scheme:light dark;--board:#ffcd12;--on-board:#1d1608;--red:light-dark(#cf1f1a,#ff5a4d);--on-red:light-dark(#fff,#240300);
+--stage:light-dark(#2557a8,#10244a);--bg:light-dark(#fff,#16171b);--soft:light-dark(#f1f1ef,#22242a);--line:light-dark(#cfcfca,#3d4048);--ink:light-dark(#1a1814,#f2f0ea);--dim:light-dark(#5b5850,#b3b0a6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Anek Latin","Noto Sans",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;min-height:100vh}
+h1,h2,h3,p{margin:0}h2{font-size:20px;line-height:1.2;font-weight:700}h3{font-size:16px;font-weight:700}
+button,select,input,.btn{font:inherit;font-size:16px;color:inherit}
+button,.btn{min-height:44px;padding:6px 14px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;line-height:1.15;text-align:center}
+button:hover,.btn:hover{border-color:var(--ink)}button:disabled{opacity:.45;cursor:default;border-color:var(--line)}
+.main{background:var(--red);border-color:var(--red);color:var(--on-red)}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:is(button,select,input,summary,canvas,a):focus-visible,.btn:focus-within{outline:3px solid var(--board);outline-offset:2px;box-shadow:0 0 0 2px #1d1608}
+select,input:not([type=range],[type=checkbox],[type=file],[type=color]){width:100%;min-height:44px;padding:6px 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg)}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--red)}input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:var(--red);flex:none}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>.g{flex:1 1 0}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.f{display:grid;gap:3px;font-size:15px}.f>span{color:var(--dim);display:flex;justify-content:space-between}.ck{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.note{color:var(--dim);font-size:15px}.group{display:grid;gap:10px;padding-block:16px;border-top:1px solid var(--line)}.group:first-child{border:0;padding-top:0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{display:flex;align-items:center;gap:6px 20px;flex-wrap:wrap;padding:8px 20px;background:var(--board);color:var(--on-board)}
+h1{font-size:clamp(27px,4vw,36px);line-height:1;font-weight:800;font-stretch:112%;letter-spacing:-.01em}
+.top .home{flex-basis:100%;color:inherit;font-weight:600;font-size:15px;text-decoration:none;display:flex;gap:8px;align-items:center;min-height:32px}.home:hover{text-decoration:underline}.home b{background:var(--on-board);color:var(--board);border-radius:5px;padding:1px 6px;font-size:13px}
+.top p{font-size:15px;font-weight:500}
+nav{display:flex;overflow-x:auto;background:var(--board);color:var(--on-board);padding:0 12px;scrollbar-width:none}
+nav button{flex:none;border:0;border-radius:8px 8px 0 0;background:none;color:inherit;min-height:46px;padding:6px 16px;font-size:17px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}nav button:not([aria-selected=true]):hover{background:#0000001a}
+</style>
+<header class="top"><a class="home" href="../../index.html"><b>RL</b>RaghusLogicLab</a><h1>Photo &amp; Document Studio</h1><p>Free. Your files stay in this browser and are not uploaded. Independent tool, not a government service.</p></header>
+<nav role="tablist" aria-label="Tools">
+<button role="tab" data-tab="passport" aria-selected="true">Passport photo</button>
+<button role="tab" data-tab="card" aria-selected="false">ID card and scan</button>
+<button role="tab" data-tab="resize" aria-selected="false">Photo and signature</button>
+<button role="tab" data-tab="form" aria-selected="false">Fill a form</button>
+<button role="tab" data-tab="pdf" aria-selected="false">PDF</button>
+</nav>
+<style>
+.tool{flex:1;display:grid;grid-template-columns:400px minmax(0,1fr)}
+.side{padding:18px 20px 28px;background:var(--bg)}
+.stage{background:var(--stage);color:#fff;padding:18px 24px 32px;display:flex;flex-direction:column;gap:18px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.bar .f{flex:1 1 130px;max-width:230px}.bar .f>span,.stage .note{color:#e3ebfa}
+.stage :is(select,input,button,.btn){color:var(--ink)}.stage .main{color:var(--on-red)}.stage button[aria-pressed=true]{color:var(--bg)}
+.sheets{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;align-items:flex-start;flex:1}
+.sheets canvas{background:#fff;box-shadow:0 10px 30px #0006;display:block;max-width:100%;height:auto}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:3px}.strip button{flex:none;width:60px;height:74px;padding:0;overflow:hidden;position:relative;border-width:2px}
+.strip img,.strip canvas{width:100%;height:100%;object-fit:cover;display:block}.strip button[aria-pressed=true]{border-color:var(--red);box-shadow:0 0 0 2px var(--red);background:none}
+.ed{position:relative;background:var(--soft);display:grid;place-items:center;padding:12px;border-radius:6px;overflow:hidden}
+.ed canvas{display:block;max-width:100%;touch-action:none;cursor:grab;background:#fff}
+.sw{display:flex;flex-wrap:wrap;gap:8px}.sw button{width:44px;height:44px;padding:0;border:2px solid var(--line);background:var(--c)}.sw button.txt{width:auto;padding:0 12px;background:var(--bg)}
+.sw button[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 5px var(--red)}.sw button.txt[aria-pressed=true]{background:var(--ink)}
+.sw input[type=color]{width:44px;height:44px;padding:2px;border:2px solid var(--line);border-radius:6px;background:none}
+.busy{position:absolute;inset:0;background:#10182ccc;color:#fff;display:grid;place-content:center;gap:10px;text-align:center;padding:20px;font-weight:600}.busy i{display:block;height:8px;width:200px;margin:auto;background:#fff4}.busy i b{display:block;height:100%;width:0;background:var(--board)}
+.step{display:flex}.step button{width:44px;padding:0;flex:none}.step input{text-align:center;margin-inline:-1px;border-radius:0!important}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1d1608;color:#fff;padding:12px 18px;border-radius:6px;max-width:min(92vw,520px);z-index:20;font-weight:500;width:max-content;box-shadow:0 0 0 2px var(--board)}
+body.drop::after{content:"Drop files to add them";position:fixed;inset:0;background:#ffcd12e6;color:#1d1608;display:grid;place-content:center;font-size:32px;font-weight:800;z-index:30}
+dialog{border:0;border-radius:8px;background:var(--bg);color:var(--ink);padding:22px;width:min(92vw,400px)}dialog::backdrop{background:#000a}dialog form{display:grid;gap:14px}
+@media(max-width:900px){.tool{grid-template-columns:minmax(0,1fr)}.side,.stage{padding-inline:16px}.bar .f{max-width:none;flex-basis:40%}.top{padding-inline:16px}nav{padding-inline:4px}}
+</style>
+
+<section class="tool" id="t-passport">
+ <div class="side">
+  <div class="group">
+   <div class="row"><h2 class="g">People</h2><label class="btn main">Add photos<input type="file" id="pp-file" accept="image/*" multiple></label></div>
+   <div class="strip" id="pp-strip"></div>
+   <p class="note" id="pp-sample">Sample drawing shown. Add a photo to replace it.</p>
+   <div class="ed"><canvas id="pp-ed" width="413" height="531" tabindex="0" aria-label="Photo crop. Drag to move, pinch or scroll to zoom, arrow keys to nudge."></canvas><div class="busy" id="pp-busy" hidden><span></span><i><b></b></i></div></div>
+   <div class="row"><button id="pp-auto" class="g">Fit face</button><button id="pp-reset" class="g">Reset</button><button id="pp-del" class="g">Remove</button></div>
+   <label class="f"><span>Zoom</span><input type="range" id="pp-zoom" min="0" max="100" step="0.5"></label>
+   <label class="f"><span>Straighten <output id="pp-rot-o">0°</output></span><input type="range" id="pp-rot" min="-20" max="20" step="0.5"></label>
+  </div>
+  <div class="group">
+   <h3>Background</h3>
+   <div class="sw" id="pp-bg"></div>
+   <p class="note" id="pp-ainote">The first colour you pick downloads the cut-out tool, about 25 MB. After that it is quick.</p>
+   <div id="pp-brushes" hidden style="display:grid;gap:8px">
+    <div class="row"><button class="g" data-brush="move" aria-pressed="true">Move</button><button class="g" data-brush="erase">Erase</button><button class="g" data-brush="keep">Bring back</button><button id="pp-undo" disabled>Undo</button></div>
+    <label class="f"><span>Brush size</span><input type="range" id="pp-brush" min="6" max="90" value="28"></label>
+   </div>
+  </div>
+  <div class="group">
+   <div class="row"><h3 class="g">Face and light</h3><button id="pp-light">Auto light</button></div>
+   <label class="f"><span>Clean skin <output id="pp-smooth-o"></output></span><input type="range" id="pp-smooth" min="0" max="100"></label>
+   <label class="f"><span>Brightness <output id="pp-bright-o"></output></span><input type="range" id="pp-bright" min="-50" max="50"></label>
+   <label class="f"><span>Contrast <output id="pp-contrast-o"></output></span><input type="range" id="pp-contrast" min="-50" max="50"></label>
+   <label class="f"><span>Warmth <output id="pp-warm-o"></output></span><input type="range" id="pp-warm" min="-50" max="50"></label>
+   <p class="note">Many passport and visa offices refuse retouched faces. Leave Clean skin at 0 for those.</p>
+  </div>
+  <div class="group">
+   <h3>Photo size</h3>
+   <select id="pp-size" aria-label="Photo size"></select>
+   <div class="pair" id="pp-custom" hidden><label class="f"><span>Width, mm</span><input id="pp-w" type="number" min="10" max="200" value="35"></label><label class="f"><span>Height, mm</span><input id="pp-h" type="number" min="10" max="280" value="45"></label></div>
+   <label class="ck"><input type="checkbox" id="pp-border">Thin black border</label>
+   <label class="ck"><input type="checkbox" id="pp-strip-on">Name and date on the photo</label>
+   <div class="pair" id="pp-text" hidden><label class="f"><span>Name</span><input id="pp-name" autocomplete="off"></label><label class="f"><span>Date</span><input id="pp-date" autocomplete="off"></label></div>
+  </div>
+ </div>
+ <div class="stage">
+  <div class="bar">
+   <label class="f"><span>Paper</span><select id="pp-paper"></select></label>
+   <div class="f"><span>Copies of this person</span><div class="step"><button id="pp-minus" aria-label="One fewer">−</button><input id="pp-copies" type="number" min="0" max="200" aria-label="Copies"><button id="pp-plus" aria-label="One more">+</button></div></div>
+   <label class="f"><span>Gap, mm</span><input id="pp-gap" type="number" min="0" max="20" step="0.5"></label>
+   <label class="f"><span>Skip used spaces</span><input id="pp-skip" type="number" min="0" max="80"></label>
+   <button id="pp-fill">Fill the sheet</button>
+  </div>
+  <div class="sheets" id="pp-sheets"></div>
+  <p class="note" id="pp-info"></p>
+  <div class="row"><button class="main" id="pp-pdf">Save print PDF</button><button id="pp-print">Print</button><button id="pp-jpg">Save sheet JPG</button><button id="pp-one">Save this photo</button><button id="pp-to">Resize this photo</button></div>
+  <p class="note">Print at 100% or “Actual size”. “Fit to page” changes the photo size.</p>
+ </div>
+</section>
+
+<section class="tool" id="t-card" hidden>
+ <div class="side">
+  <div class="group">
+   <div class="row"><button class="g" data-mode="id" aria-pressed="true">ID card</button><button class="g" data-mode="doc" aria-pressed="false">Scan pages</button></div>
+   <div class="row"><h2 class="g" id="cd-title">Front and back</h2><label class="btn main">Add photo or PDF<input type="file" id="cd-file" accept="image/*,application/pdf" multiple></label></div>
+   <div class="strip" id="cd-strip"></div>
+   <div id="cd-edit" hidden style="display:grid;gap:10px">
+    <div class="ed"><canvas id="cd-ed" aria-label="Drag the four corners onto the corners of the card or page" style="cursor:crosshair"></canvas></div>
+    <p class="note">Drag the four dots onto the corners.</p>
+    <div class="row"><button class="g" id="cd-find">Find edges</button><button class="g" id="cd-whole">Whole picture</button><button class="g" id="cd-rot">Rotate</button></div>
+    <div class="row"><button class="g" id="cd-dup">Use picture again</button><button class="g" id="cd-up">Move earlier</button><button class="g" id="cd-del">Remove</button></div>
+   </div>
+  </div>
+  <div class="group">
+   <h3>Look</h3>
+   <div class="row"><button class="g" data-look="colour">Colour</button><button class="g" data-look="clean">Clean paper</button><button class="g" data-look="bw">Black and white</button></div>
+   <label class="f"><span>Brightness</span><input type="range" id="cd-bright" min="-50" max="50" value="0"></label>
+   <div id="cd-idopts"><label class="ck"><input type="checkbox" id="cd-round">Round the corners</label><label class="ck"><input type="checkbox" id="cd-line">Thin cutting line</label><label class="ck"><input type="checkbox" id="cd-tall">Card is upright (54 × 85.6 mm)</label></div>
+  </div>
+ </div>
+ <div class="stage">
+  <div class="bar"><label class="f"><span>Paper</span><select id="cd-paper"></select></label><label class="f" id="cd-copies-f"><span>Copies</span><input id="cd-copies" type="number" min="1" max="50" value="1"></label></div>
+  <div class="sheets" id="cd-sheets"></div>
+  <p class="note" id="cd-info"></p>
+  <div class="row"><button class="main" id="cd-pdf">Save PDF</button><button id="cd-print">Print</button><button id="cd-jpg">Save as JPG</button></div>
+ </div>
+</section>
+
+<section class="tool" id="t-resize" hidden>
+ <div class="side">
+  <div class="group">
+   <div class="row"><h2 class="g">Photo or signature</h2><label class="btn main">Add images<input type="file" id="rs-file" accept="image/*" multiple></label></div>
+   <div class="strip" id="rs-strip"></div>
+   <label class="f"><span>Quick sizes</span><select id="rs-preset"></select></label>
+   <div class="pair"><label class="f"><span>Width</span><input id="rs-w" type="number" min="0" step="any" placeholder="keep"></label><label class="f"><span>Height</span><input id="rs-h" type="number" min="0" step="any" placeholder="keep"></label>
+   <label class="f"><span>Unit</span><select id="rs-unit"><option value="px">pixels</option><option value="cm">cm</option><option value="mm">mm</option><option value="in">inches</option></select></label><label class="f"><span>DPI</span><input id="rs-dpi" type="number" min="72" max="600" value="300"></label>
+   <label class="f"><span>Smallest, KB</span><input id="rs-min" type="number" min="0" placeholder="none"></label><label class="f"><span>Largest, KB</span><input id="rs-max" type="number" min="0" placeholder="none"></label></div>
+   <p class="note">Check the form’s own instructions. Limits differ between portals.</p>
+  </div>
+  <div class="group">
+   <div class="row"><button class="g" data-fit="fill">Crop to fill</button><button class="g" data-fit="pad">Fit on white</button></div>
+   <label class="f"><span>Zoom</span><input type="range" id="rs-zoom" min="100" max="500" value="100"></label>
+   <div class="row"><button id="rs-rot" class="g">Rotate</button><button id="rs-del" class="g">Remove</button></div>
+   <label class="ck"><input type="checkbox" id="rs-ink">Clean signature: white paper, dark ink</label>
+   <label class="f"><span>File type</span><select id="rs-type"><option value="jpg">JPG</option><option value="png">PNG</option><option value="clear">PNG, see-through signature</option></select></label>
+  </div>
+ </div>
+ <div class="stage">
+  <div class="sheets" id="rs-view"></div>
+  <p class="note" id="rs-info"></p>
+  <div class="row"><button class="main" id="rs-save">Save</button><button id="rs-all">Save all</button></div>
+ </div>
+</section>
+
+<style>
+.fpage{position:relative;width:min(100%,820px);margin:auto;background:#fff;box-shadow:0 10px 30px #0006;touch-action:pan-y}.fpage>canvas{width:100%;height:auto;display:block;box-shadow:none}
+.ob{position:absolute;touch-action:none;cursor:move;outline:1px dashed #2557a8}.ob img{width:100%;height:100%;display:block;pointer-events:none}.ob.on{outline:2px solid #cf1f1a}
+.ob i{position:absolute;right:-16px;bottom:-16px;width:32px;height:32px;display:none;cursor:nwse-resize;touch-action:none}.ob i::after{content:"";position:absolute;inset:9px;background:#cf1f1a;border:2px solid #fff;border-radius:50%}.ob.on i{display:block}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px;flex:1;align-content:start}
+.th{display:grid;gap:6px}.th .pic{aspect-ratio:1/1.3;display:grid;place-items:center}.th canvas{max-width:100%;max-height:100%;background:#fff;box-shadow:0 4px 12px #0005;transition:transform .2s}
+.th .row{gap:4px;flex-wrap:nowrap}.th button{flex:1;padding:0;min-height:44px}.th small{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{margin:auto;text-align:center;max-width:36ch;display:grid;gap:8px;padding:40px 0}.empty b{font-size:24px;line-height:1.15}
+@media(max-width:480px){.thumbs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="tool" id="t-form" hidden>
+ <div class="side">
+  <div class="group">
+   <h2>Form</h2><label class="btn main">Open form, PDF or photo<input type="file" id="fm-file" accept="image/*,application/pdf" multiple></label>
+   <h3>Put on the page</h3>
+   <div class="pair"><label class="btn">Photo<input type="file" id="fm-photo" accept="image/*"></label><label class="btn">Signature<input type="file" id="fm-sign" accept="image/*"></label><button id="fm-pp">Passport photo</button><button id="fm-text">Text</button><button id="fm-date">Today’s date</button><button id="fm-tick">Tick</button></div>
+   <p class="note">“Passport photo” uses the person open in the first tab.</p>
+  </div>
+  <div class="group" id="fm-sel" hidden>
+   <h3>Selected item</h3>
+   <label class="f" id="fm-val-f"><span>Text</span><input id="fm-val" autocomplete="off"></label>
+   <label class="f"><span>Size</span><input type="range" id="fm-size" min="2" max="90" step="0.5"></label>
+   <div class="row"><button class="g" id="fm-every">Put on every page</button><button class="g" id="fm-del">Remove</button></div>
+  </div>
+ </div>
+ <div class="stage">
+  <div class="row"><button id="fm-prev" aria-label="Previous page">‹</button><span id="fm-no">No form open</span><button id="fm-next" aria-label="Next page">›</button><span class="g"></span><button id="fm-undo">Undo</button><button class="main" id="fm-save">Save PDF</button></div>
+  <div id="fm-view" style="flex:1;display:grid"></div>
+ </div>
+</section>
+
+<section class="tool" id="t-pdf" hidden>
+ <div class="side">
+  <div class="group">
+   <h2>Pages</h2><label class="btn main">Add PDFs or images<input type="file" id="pf-file" accept="image/*,application/pdf" multiple></label>
+   <p class="note">Files join in the order shown. Move, turn or remove any page.</p>
+   <button id="pf-clear">Remove all pages</button>
+  </div>
+  <div class="group">
+   <label class="f"><span>File size</span><select id="pf-kb"><option value="0">Keep full quality</option><option value="100">Under 100 KB</option><option value="200">Under 200 KB</option><option value="300">Under 300 KB</option><option value="500">Under 500 KB</option><option value="1024">Under 1 MB</option><option value="2048">Under 2 MB</option><option value="x">Other limit</option></select></label>
+   <label class="f" id="pf-kbx-f" hidden><span>Limit, KB</span><input id="pf-kbx" type="number" min="20" value="400"></label>
+   <p class="note">Shrinking turns pages into pictures, so their text can no longer be selected.</p>
+   <label class="f"><span>Image pages</span><select id="pf-page"><option value="a4">Fit on A4</option><option value="img">Same shape as the image</option></select></label>
+   <label class="ck"><input type="checkbox" id="pf-grey">Black and white</label>
+  </div>
+ </div>
+ <div class="stage">
+  <div class="thumbs" id="pf-view"></div>
+  <p class="note" id="pf-info"></p>
+  <div class="row"><button class="main" id="pf-save">Save one PDF</button><button id="pf-jpg">Save pages as JPG</button></div>
+ </div>
+</section>
+
+<style>footer{padding:14px 20px;font-size:15px;color:var(--dim);border-top:1px solid var(--line)}footer a{color:inherit}</style>
+<footer>Independent tool, not connected with any passport, UIDAI, PAN or other government office. Photo and file-size rules change, so check the official form. <a href="../../privacy.html">Privacy</a> · <a href="../../terms.html">Terms</a></footer>
+<dialog id="pw"><form method="dialog"><h2>This PDF is locked</h2><p class="note" id="pw-t"></p><label class="f"><span>PDF password</span><input type="password" id="pw-i" autocomplete="off"></label><div class="row"><button class="g" value="no" formnovalidate type="submit" id="pw-no">Cancel</button><button class="g main" value="ok" type="submit" id="pw-ok">Open</button></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="core.js?v=1"></script>
+<script src="passport.js?v=1"></script>
+<script src="card.js?v=1"></script>
+<script src="resize.js?v=1"></script>
+<script src="form.js?v=1"></script>
+<script src="pdf.js?v=1"></script>
+<script src="main.js?v=1"></script>
+</body></html>

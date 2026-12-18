@@ -34,6 +34,14 @@ window.RLL_DATA = {
   ],
   "updates": [
     {
+      "id": "u-photo-studio",
+      "date": "2026-12-18",
+      "type": "launch",
+      "title": "New: Passport Photo & Document Studio",
+      "body": "One free tool for photo studios, Xerox shops and Mee Seva / CSC centres: passport photo sheets with background change, PVC ID card crop, photo and signature resize to a KB limit, form filling, page scanning and PDF join, shrink and convert. Files stay in your browser.",
+      "project": "raghuslogiclab-main"
+    },
+    {
       "id": "u-tif-to-cad-pdf",
       "date": "2026-12-17",
       "type": "update",
@@ -379,6 +387,20 @@ window.RLL_DATA = {
     }
   ],
   "tools": [
+    {
+      "id": "t-photo-studio",
+      "slug": "photo-studio",
+      "name": "Passport Photo & Document Studio",
+      "tagline": "Passport photo sheets, PVC ID cards, photo and signature in KB, form filling and PDF work in one place — పాస్‌పోర్ట్ ఫోటోలు, ID కార్డులు, PDF.",
+      "description": "Add a photo: the face is centred and straightened, the background changes to white, blue, red or any colour, and 4×6, A4 and other sheets come out at exact size, for one person or many, with name and date if needed. Crop the front and back of an ID card to 85.6 × 54 mm, scan and clean pages, resize photos and signatures to a KB limit, put photo, signature and text on a form PDF, and join, turn, shrink or convert PDFs. Password-locked PDFs open too. Free; files never leave your browser.",
+      "category": "PHOTO",
+      "icon": "PS",
+      "badge": "Free tool",
+      "url": "tools/photo-studio/index.html",
+      "color": "#ffcd12",
+      "visibility": "public",
+      "added": "2026-12-18"
+    },
     {
       "id": "t-tif-to-cad",
       "slug": "tif-to-cad",

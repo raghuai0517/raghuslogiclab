@@ -1,0 +1,7 @@
+Parts served from this folder (no CDN). All run in the visitor's browser.
+
+matte.onnx                        MODNet portrait matting   Apache-2.0  https://github.com/ZHKKKe/MODNet
+                                  (weights converted to half precision; from npm @dloizides/background-removal)
+ort.wasm.min.js, ort-wasm-*       ONNX Runtime Web 1.20.1   MIT         https://github.com/microsoft/onnxruntime
+face-api.js, tiny_face_detector*, face_landmark_68*
+                                  @vladmandic/face-api      MIT         https://github.com/vladmandic/face-api
