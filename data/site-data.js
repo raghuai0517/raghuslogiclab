@@ -34,6 +34,14 @@ window.RLL_DATA = {
   ],
   "updates": [
     {
+      "id": "u-appsc-plan60",
+      "date": "2026-12-23",
+      "type": "update",
+      "title": "APPSC Group 2 Prep Hall: 60-day plan, strategy and current affairs",
+      "body": "New Plan tab: a day-by-day plan to the 21 February 2027 Screening Test with a daily tick list, exam-hall strategy, target marks and a marks calculator. New Current Affairs section (AP, AP Budget 2026-27, Union Budget, national, international, sports and space), 199 new explained questions, detailed Kakatiya and Vijayanagara notes, and a full 150-question mock on the real pattern. The new notes and questions are in English; the plan and strategy are in English and Telugu.",
+      "project": "raghuslogiclab-main"
+    },
+    {
       "id": "u-plan-to-3d",
       "date": "2026-12-18",
       "type": "launch",
@@ -494,8 +502,8 @@ window.RLL_DATA = {
       "id": "t-appsc-group2",
       "slug": "appsc-group2",
       "name": "APPSC Group 2 Prep Hall",
-      "tagline": "Prelims and Mains practice in English and తెలుగు: notes, mock tests with ⅓ negative marking, and mental ability with visual solutions.",
-      "description": "30 syllabus topics with key points in History, Geography, Indian Society, Polity, Economy and Science & Technology; 165 explained questions; a full-length Indian Polity sample test (120 original questions in the APPSC style); a 120-question prelims pattern mock and Mains paper practice with timer, question palette and section-wise marks; unlimited mental ability questions (clocks, calendars, directions, series, coding, arithmetic, blood relations, data interpretation) with step-by-step visuals; practice papers (VEDA IAS Group-1 Test-02, Indian Polity – I, 120 questions with explained answers); flashcards, economy story cards, a history timeline, daily goal, streak and study heatmap. Free, no login; progress stays in your browser and it works offline once opened.",
+      "tagline": "60-day plan for the 21 Feb 2027 Screening Test, strategy, current affairs and 150-question mocks, in English and తెలుగు.",
+      "description": "A day-by-day 60-day plan with a daily tick list, exam strategy, target marks and a marks calculator; 38 syllabus topics with key points, including Current Affairs, AP Budget 2026-27, Kakatiyas and Vijayanagara; 364 explained questions; a full-length Indian Polity sample test (120 original questions in the APPSC style); a 150-question Screening Test pattern mock and Mains paper practice with timer, question palette and section-wise marks; unlimited mental ability questions (clocks, calendars, directions, series, coding, arithmetic, blood relations, data interpretation) with step-by-step visuals; practice papers (VEDA IAS Group-1 Test-02, Indian Polity – I, 120 questions with explained answers); flashcards, economy story cards, a history timeline, daily goal, streak and study heatmap. Free, no login; progress stays in your browser and it works offline once opened.",
       "category": "APPSC",
       "badge": "Free · English + తెలుగు",
       "icon": "G2",

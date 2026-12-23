@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>APPSC Group 2 Prep Hall · RaghusLogicLab</title>
-  <meta name="description" content="Free APPSC Group 2 preparation in English and Telugu: syllabus notes, mock tests with negative marking, unlimited mental ability practice with visual solutions, flashcards, daily planner and progress tracking. No login.">
+  <meta name="description" content="Free APPSC Group 2 preparation in English and Telugu: a 60-day plan for the 21 February 2027 Screening Test, strategy, current affairs, syllabus notes, 150-question mock tests with negative marking, unlimited mental ability practice with visual solutions, flashcards, daily planner and progress tracking. No login.">
   <!-- share preview, canonical & icons -->
   <link rel="canonical" href="https://raghuslogiclab.com/tools/appsc-group2/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="RaghusLogicLab">
   <meta property="og:title" content="APPSC Group 2 Prep Hall · RaghusLogicLab">
-  <meta property="og:description" content="Free APPSC Group 2 preparation in English and Telugu: syllabus notes, mock tests with negative marking, unlimited mental ability practice with visual solutions, flashcards, daily planner and progress tracking. No login.">
+  <meta property="og:description" content="Free APPSC Group 2 preparation in English and Telugu: a 60-day plan for the 21 February 2027 Screening Test, strategy, current affairs, syllabus notes, 150-question mock tests with negative marking, unlimited mental ability practice with visual solutions, flashcards, daily planner and progress tracking. No login.">
   <meta property="og:url" content="https://raghuslogiclab.com/tools/appsc-group2/">
   <meta property="og:image" content="https://raghuslogiclab.com/assets/og-image.png">
   <meta property="og:image:width" content="1200">
@@ -120,6 +120,15 @@
     .ring text { fill: var(--text); font: 700 20px var(--display); text-anchor: middle; }
     .plan li { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
     .plan { list-style: none; margin: 8px 0 0; padding: 0; } .plan li:first-child { border-top: 0; }
+    .plan .grow { flex: 1; min-width: 0; }
+    .tgt th { overflow-wrap: normal; word-break: keep-all; white-space: nowrap; letter-spacing: 0; }
+    .plan li.done b, .plan li.done .small { text-decoration: line-through; opacity: .6; }
+    .plan button.n { border: 1px solid var(--line); color: var(--text); cursor: pointer; padding: 0; width: 36px; height: 36px; font-family: inherit; }
+    .plan li.done button.n { background: var(--good); color: #fff; border-color: var(--good); }
+    .tips { margin: 0; padding: 0 0 0 18px; } .tips li { margin: 8px 0; }
+    .days { list-style: none; margin: 8px 0 0; padding: 0; } .days li { display: flex; gap: 12px; padding: 7px 8px; border-top: 1px solid var(--line); font-size: .92rem; } .days span { flex: 0 0 62px; color: var(--muted); } .days b { font-weight: 600; }
+    .days li.past { opacity: .55; } .days li.now { background: var(--panel2); border-radius: 8px; box-shadow: inset 3px 0 0 var(--gold); }
+    input[type=number] { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-height: 44px; width: 84px; }
     .plan .n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--panel2); font-weight: 700; font-size: .85rem; flex: none; }
     .heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); gap: 3px; justify-content: start; }
     .heat i { width: 14px; height: 14px; border-radius: 3px; background: var(--panel2); }
@@ -246,10 +255,13 @@
   <script src="data/polity.js?v=1"></script>
   <script src="data/economy.js?v=1"></script>
   <script src="data/science.js?v=1"></script>
+  <script src="data/current.js?v=1"></script>
+  <script src="data/boost.js?v=1"></script>
+  <script src="data/plan.js?v=1"></script>
   <script src="data/extras.js?v=1"></script>
   <script src="data/papers.js?v=1"></script>
   <script src="data/samples.js?v=1"></script>
   <script src="reasoning.js?v=1"></script>
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
