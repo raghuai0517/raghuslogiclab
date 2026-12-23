@@ -9,7 +9,7 @@
   var shuffle = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
 
   /* ---------- saved state ---------- */
-  function fresh() { return { lang: "en", theme: "light", xp: 0, days: {}, seen: {}, st: {}, read: {}, marks: {}, tests: [], goal: 20, exam: "" }; }
+  function fresh() { return { lang: "en", theme: "light", xp: 0, days: {}, seen: {}, st: {}, read: {}, marks: {}, tests: [], goal: 20, exam: "", plan: {} }; }
   function load() { var d = fresh(); try { var j = JSON.parse(localStorage.getItem(KEY) || "null"); if (j && typeof j === "object") for (var k in d) if (j[k] != null) d[k] = j[k]; } catch (e) {} return d; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   var S = load(), L = S.lang === "te" ? 1 : 0;
@@ -23,6 +23,15 @@
     s.topics.forEach(function (t, i) { TOPIC[t.id] = { subj: s.id, t: t, i: i }; });
     s.q.forEach(function (q, i) {
       var it = { id: s.id + ":" + i, subj: s.id, topic: q[0], q: [q[1], q[2]], o: q[3].map(function (en, k) { return [en, q[4] ? q[4][k] : en]; }), ex: [q[5], q[6]] };
+      BANK.push(it); BYID[it.id] = it;
+    });
+  });
+  /* booster questions (data/current.js, data/boost.js): English only, own ids so older progress stays matched */
+  var EXTRA = D.extra || {};
+  Object.keys(EXTRA).forEach(function (sid) {
+    EXTRA[sid].forEach(function (q, i) {
+      var it = { id: "x:" + sid + ":" + i, subj: sid, topic: q[0], q: [q[1], q[1]], o: q[2].map(function (o) { return [o, o]; }), ex: [q[3], q[3]], pre: true };
+      if (q[4] != null) { it.fixed = true; it.ans = q[4]; }
       BANK.push(it); BYID[it.id] = it;
     });
   });
@@ -45,7 +54,9 @@
     });
   });
   var ALLQ = BANK.concat(SBANK);
-  var take = function (subj, n, topic) { return shuffle(BANK.filter(function (q) { return q.subj === subj && (!topic || q.topic === topic); })).slice(0, n); };
+  /* least-seen questions first, so mocks do not repeat until the bank is used up */
+  var fewest = function (list) { return shuffle(list).map(function (q, i) { return [S.seen[q.id] ? S.seen[q.id][0] : 0, i, q]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (r) { return r[2]; }); };
+  var take = function (subj, n, topic) { return shuffle(fewest(BANK.filter(function (q) { return q.subj === subj && (!topic || q.topic === topic); })).slice(0, n)); };
   var bankCount = function (subj) { return BANK.filter(function (q) { return q.subj === subj; }).length; };
   var gens = function (n, key) { var out = [], types = shuffle(GEN.types); for (var i = 0; i < n; i++) out.push(GEN.make(key || types[i % types.length])); return out; };
 
@@ -81,7 +92,7 @@
     for (var i = 0; i < cells; i++) { var k = dkey(d), n = S.days[k] ? S.days[k][0] : 0, lv = n >= 40 ? 4 : n >= 20 ? 3 : n >= 10 ? 2 : n ? 1 : 0; out += '<i class="l' + lv + (k === t ? " today" : "") + '" title="' + k + ": " + n + '"></i>'; d.setDate(d.getDate() + 1); }
     return '<div class="scroll"><div class="heat">' + out + '</div></div><div class="legend"><span>' + x("Each square is one day; darker means more questions.", "ప్రతి గడి ఒక రోజు; ముదురు రంగు అంటే ఎక్కువ ప్రశ్నలు.") + "</span></div>";
   }
-  var ICON = { home: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>', learn: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h7M8 11h7"/>', tests: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12l2 2 4-4M9 18h6"/>', revise: '<rect x="3" y="7" width="14" height="13" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v10"/>', progress: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>' };
+  var ICON = { plan: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>', home: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>', learn: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h7M8 11h7"/>', tests: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12l2 2 4-4M9 18h6"/>', revise: '<rect x="3" y="7" width="14" height="13" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v10"/>', progress: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>' };
 
   /* ---------- test engine ---------- */
   var X = null, RES = null, timerId = null, CUR = "home";
@@ -132,7 +143,7 @@
     h += '<div class="row" style="margin-bottom:6px"><span class="tag wrap">' + esc(tr(s.name)) + " · " + esc(tr(src.sec && SECN[src.sec] ? SECN[src.sec] : TOPIC[src.topic].t.t)) + '</span><span class="grow"></span>' +
       (review ? (it.pick < 0 ? '<span class="tag warn">' + x("Skipped", "వదిలేశారు") + "</span>" : it.pick === it.ans ? '<span class="tag good">' + x("Correct", "సరైనది") + "</span>" : '<span class="tag bad">' + x("Wrong", "తప్పు") + "</span>") : "") +
       (src.id ? '<button class="chip' + (S.marks[src.id] ? " on" : "") + '" data-act="mark" data-id="' + src.id + '" aria-label="' + x("Bookmark", "బుక్‌మార్క్") + '">' + (S.marks[src.id] ? "★" : "☆") + "</button>" : "") + "</div>";
-    h += '<p class="q' + (src.paper ? " pre" : "") + '">' + (num ? num + ". " : "") + esc(tr(src.q)) + "</p>" + qParts(src);
+    h += '<p class="q' + (src.paper || src.pre ? " pre" : "") + '">' + (num ? num + ". " : "") + esc(tr(src.q)) + "</p>" + qParts(src);
     if (src.viz && src.viz.pre) h += GEN.viz(src.viz, L);
     for (var k = 0; k < 4; k++) {
       var cls = locked ? (k === it.ans ? " ok" : k === it.pick ? " no" : "") : (k === it.pick ? " sel" : "");
@@ -184,18 +195,20 @@
   }
 
   /* ---------- mock tests ---------- */
+  var AP_H = { h4: 1, h5: 1, h6: 1, h7: 1 };
   var rules = function () { return x("Each correct answer: +1. Each wrong answer: −⅓. Unanswered: 0. The test submits itself when the time ends.", "ప్రతి సరైన జవాబుకు +1. ప్రతి తప్పు జవాబుకు −⅓. జవాబివ్వని వాటికి 0. సమయం ముగియగానే పరీక్ష దానంతట అదే సమర్పించబడుతుంది."); };
   var lastTry = function (T) { return S.tests.filter(function (r) { return T.name.indexOf(r.name) >= 0; })[0]; };
   function mockList() {
     return [
-      { id: "pre", gold: true, name: x("Prelims pattern mock", "ప్రిలిమ్స్ నమూనా మాక్ టెస్ట్"), meta: x("120 questions · 120 minutes", "120 ప్రశ్నలు · 120 నిమిషాలు"), desc: x("History 30, Geography 30, Indian Society 30, Mental Ability 30. The Current Affairs section is not included.", "చరిత్ర 30, భూగోళం 30, భారతీయ సమాజం 30, మానసిక సామర్థ్యం 30. కరెంట్ అఫైర్స్ విభాగం ఇందులో లేదు."), mins: 120, build: function () { return take("history", 30).concat(take("geography", 30), take("society", 30), gens(30)); } },
-      { id: "mini", name: x("Mini prelims", "మినీ ప్రిలిమ్స్"), meta: x("40 questions · 40 minutes", "40 ప్రశ్నలు · 40 నిమిషాలు"), desc: x("10 questions from each of the four prelims sections.", "నాలుగు ప్రిలిమ్స్ విభాగాల నుండి 10 చొప్పున ప్రశ్నలు."), mins: 40, build: function () { return take("history", 10).concat(take("geography", 10), take("society", 10), gens(10)); } },
-      { id: "m1", name: x("Mains Paper I practice", "మెయిన్స్ పేపర్ I అభ్యాసం"), meta: x("50 questions · 50 minutes", "50 ప్రశ్నలు · 50 నిమిషాలు"), desc: x("Andhra history and culture first, then the Indian Constitution.", "ముందు ఆంధ్ర చరిత్ర, సంస్కృతి; తర్వాత భారత రాజ్యాంగం."), mins: 50, build: function () { var ap = shuffle(BANK.filter(function (q) { return q.topic === "h4" || q.topic === "h5"; })), rest = shuffle(BANK.filter(function (q) { return q.subj === "history" && q.topic !== "h4" && q.topic !== "h5"; })); return ap.concat(rest).slice(0, 25).concat(take("polity", 25)); } },
+      { id: "pre", gold: true, name: x("Prelims pattern mock", "ప్రిలిమ్స్ నమూనా మాక్ టెస్ట్"), meta: x("150 questions · 150 minutes", "150 ప్రశ్నలు · 150 నిమిషాలు"), desc: x("The real Screening Test pattern: History 30, Geography 30, Indian Society 30, Current Affairs 30, Mental Ability 30. Questions you have not seen come first.", "అసలు స్క్రీనింగ్ టెస్ట్ నమూనా: చరిత్ర 30, భూగోళం 30, భారతీయ సమాజం 30, కరెంట్ అఫైర్స్ 30, మానసిక సామర్థ్యం 30. మీరు చూడని ప్రశ్నలు ముందు వస్తాయి."), mins: 150, build: function () { return take("history", 30).concat(take("geography", 30), take("society", 30), take("current", 30), gens(30)); } },
+      { id: "mini", name: x("Mini prelims", "మినీ ప్రిలిమ్స్"), meta: x("50 questions · 50 minutes", "50 ప్రశ్నలు · 50 నిమిషాలు"), desc: x("10 questions from each of the five Screening Test sections.", "ఐదు స్క్రీనింగ్ టెస్ట్ విభాగాల నుండి 10 చొప్పున ప్రశ్నలు."), mins: 50, build: function () { return take("history", 10).concat(take("geography", 10), take("society", 10), take("current", 10), gens(10)); } },
+      { id: "m1", name: x("Mains Paper I practice", "మెయిన్స్ పేపర్ I అభ్యాసం"), meta: x("50 questions · 50 minutes", "50 ప్రశ్నలు · 50 నిమిషాలు"), desc: x("Andhra history and culture first, then the Indian Constitution.", "ముందు ఆంధ్ర చరిత్ర, సంస్కృతి; తర్వాత భారత రాజ్యాంగం."), mins: 50, build: function () { var ap = shuffle(BANK.filter(function (q) { return AP_H[q.topic]; })), rest = shuffle(BANK.filter(function (q) { return q.subj === "history" && !AP_H[q.topic]; })); return ap.concat(rest).slice(0, 25).concat(take("polity", 25)); } },
       { id: "m2", name: x("Mains Paper II practice", "మెయిన్స్ పేపర్ II అభ్యాసం"), meta: x("50 questions · 50 minutes", "50 ప్రశ్నలు · 50 నిమిషాలు"), desc: x("Indian and AP economy, then Science and Technology.", "భారత, ఏపీ ఆర్థిక వ్యవస్థ; తర్వాత శాస్త్ర, సాంకేతికత."), mins: 50, build: function () { return take("economy", 25).concat(take("science", 25)); } }
     ];
   }
 
   /* ---------- screens ---------- */
+  var NTOP = D.subjects.reduce(function (n, s) { return n + s.topics.length; }, 0);
   function nextTopic() {
     var best = null; D.subjects.forEach(function (s) { var un = s.topics.filter(function (t) { return !S.read[t.id]; }); if (!un.length) return; var ratio = 1 - un.length / s.topics.length; if (!best || ratio < best.r) best = { r: ratio, t: un[0], s: s }; }); return best;
   }
@@ -206,36 +219,109 @@
       '<div class="tags"><span>' + x("Objective type (MCQ)", "ఆబ్జెక్టివ్ (MCQ)") + "</span><span>" + x("Negative marking ⅓", "నెగటివ్ మార్కింగ్ ⅓") + "</span><span>English + తెలుగు</span><span>© @Raghuslogiclab</span></div>" +
       '<div class="stats"><div class="stat"><b>' + streak() + "</b><span>" + x("Day streak", "వరుస రోజులు") + '</span></div><div class="stat"><b>' + level() + "</b><span>" + x("Level", "స్థాయి") + '</span></div><div class="stat"><b>' + S.xp + '</b><span>XP</span></div><div class="stat"><b>' + pct(all[1], all[0]) + "%</b><span>" + x("Accuracy", "ఖచ్చితత్వం") + "</span></div></div></div>";
     if (X) h += '<a class="card tap gold row" href="#/test"><div class="grow"><b>' + x("Test in progress", "పరీక్ష కొనసాగుతోంది") + '</b><div class="small muted">' + esc(X.name) + '</div></div><span class="btn pri">' + x("Resume", "కొనసాగించు") + "</span></a>";
-    var days = S.exam ? Math.ceil((new Date(S.exam + "T00:00:00") - new Date(today() + "T00:00:00")) / 86400000) : null;
+    var days = daysLeft();
     h += sec(x("Today's plan", "నేటి ప్రణాళిక")) + '<div class="card"><div class="row"><svg class="ring" viewBox="0 0 76 76" role="img" aria-label="' + goalP + '%"><circle class="bg" cx="38" cy="38" r="30"/><circle class="fg" cx="38" cy="38" r="30" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - goalP / 100)).toFixed(1) + '"/><text x="38" y="45">' + dy[0] + '</text></svg><div class="grow"><b>' + x(dy[0] + " questions today · goal " + S.goal, "నేడు " + dy[0] + " ప్రశ్నలు · లక్ష్యం " + S.goal) + '</b><div class="small muted">' +
-      (dy[0] >= S.goal ? x("Daily goal reached. Well done.", "నేటి లక్ష్యం పూర్తయింది. భేష్.") : x("Answer " + (S.goal - dy[0]) + " more to keep your streak strong.", "మీ స్ట్రీక్ నిలబడాలంటే ఇంకా " + (S.goal - dy[0]) + " ప్రశ్నలు చేయండి.")) + (days != null && days >= 0 ? " · " + x(days + " days to the exam", "పరీక్షకు " + days + " రోజులు") : "") + "</div></div></div>";
-    var nt = nextTopic(), ws = weakSubject(), mis = mistakes().length, plan = [];
-    if (nt) plan.push(['#/topic/' + nt.t.id, x("Read: ", "చదవండి: ") + tr(nt.t.t), tr(nt.s.name) + " · +15 XP"]);
-    plan.push(ws ? ["act:quick:" + ws.id, x("Quick test: ", "క్విక్ టెస్ట్: ") + tr(ws.name), x("Your weakest subject so far", "ఇప్పటివరకు మీ బలహీన సబ్జెక్ట్")] : ["act:quick:mix", x("Mixed quick test", "మిశ్రమ క్విక్ టెస్ట్"), x("10 questions from all subjects", "అన్ని సబ్జెక్టుల నుండి 10 ప్రశ్నలు")]);
-    plan.push(mis >= 5 ? ["act:mistakes", x("Revise your mistakes", "మీ తప్పులను పునశ్చరణ చేయండి"), x(mis + " questions waiting", mis + " ప్రశ్నలు ఉన్నాయి")] : ["act:lab:", x("Mental ability: 10 questions", "మానసిక సామర్థ్యం: 10 ప్రశ్నలు"), x("With step-by-step visual solutions", "దశలవారీ దృశ్య పరిష్కారాలతో")]);
-    h += '<ul class="plan">' + plan.map(function (p, i) { var act = p[0].indexOf("act:") === 0 ? p[0].split(":") : null; return "<li>" + '<span class="n">' + (i + 1) + '</span><div class="grow"><b>' + esc(p[1]) + '</b><div class="small muted">' + esc(p[2]) + "</div></div>" + (act ? '<button class="btn" data-act="' + act[1] + '" data-id="' + (act[2] || "") + '">' : '<a class="btn" href="' + p[0] + '">') + x("Start", "మొదలు") + (act ? "</button>" : "</a>") + "</li>"; }).join("") + "</ul></div>";
+      (dy[0] >= S.goal ? x("Daily goal reached. Well done.", "నేటి లక్ష్యం పూర్తయింది. భేష్.") : x("Answer " + (S.goal - dy[0]) + " more to keep your streak strong.", "మీ స్ట్రీక్ నిలబడాలంటే ఇంకా " + (S.goal - dy[0]) + " ప్రశ్నలు చేయండి.")) + (days != null && days >= 0 ? " · " + x(days + (days === 1 ? " day" : " days") + " to the exam", "పరీక్షకు " + days + " రోజులు") : "") + "</div></div></div>";
+    h += taskList(planIndex()) + '<div class="btns" style="margin:12px 0 0"><a class="btn pri" href="#/plan">' + x("Full plan and strategy", "పూర్తి ప్రణాళిక, వ్యూహం") + " →</a></div></div>";
     h += sec(x("Jump in", "నేరుగా మొదలుపెట్టండి")) + '<div class="grid">' +
-      '<button class="card tap gold" data-act="mock" data-id="pre" style="text-align:left"><span class="eyebrow">' + x("Full mock", "పూర్తి మాక్") + "</span><h3>" + x("Prelims pattern mock", "ప్రిలిమ్స్ నమూనా మాక్") + '</h3><p class="small muted">' + x("120 questions, 120 minutes, ⅓ negative", "120 ప్రశ్నలు, 120 నిమిషాలు, ⅓ నెగటివ్") + "</p></button>" +
+      '<button class="card tap gold" data-act="mock" data-id="pre" style="text-align:left"><span class="eyebrow">' + x("Full mock", "పూర్తి మాక్") + "</span><h3>" + x("Prelims pattern mock", "ప్రిలిమ్స్ నమూనా మాక్") + '</h3><p class="small muted">' + x("150 questions, 150 minutes, ⅓ negative", "150 ప్రశ్నలు, 150 నిమిషాలు, ⅓ నెగటివ్") + "</p></button>" +
       (SAMPLES.length ? '<button class="card tap gold" data-act="sample" data-id="' + SAMPLES[0].id + '" style="text-align:left"><span class="eyebrow">' + x("New · sample test", "కొత్తది · నమూనా పరీక్ష") + "</span><h3>" + esc(tr(SAMPLES[0].name)) + '</h3><p class="small muted">' + esc(tr(SAMPLES[0].meta)) + "</p></button>" : "") +
-      '<a class="card tap" href="#/learn"><span class="eyebrow">' + x("Syllabus", "సిలబస్") + "</span><h3>" + x("Topic-wise notes", "అంశాల వారీ నోట్స్") + '</h3><p class="small muted">' + x("30 topics in 6 subjects", "6 సబ్జెక్టుల్లో 30 అంశాలు") + "</p></a>" +
+      '<a class="card tap" href="#/learn"><span class="eyebrow">' + x("Syllabus", "సిలబస్") + "</span><h3>" + x("Topic-wise notes", "అంశాల వారీ నోట్స్") + '</h3><p class="small muted">' + x(NTOP + " topics in " + D.subjects.length + " subjects", D.subjects.length + " సబ్జెక్టుల్లో " + NTOP + " అంశాలు") + "</p></a>" +
       '<a class="card tap" href="#/subject/mental"><span class="eyebrow">' + x("Unlimited", "అపరిమితం") + "</span><h3>" + x("Mental ability lab", "మానసిక సామర్థ్య ల్యాబ్") + '</h3><p class="small muted">' + x("Clocks, calendars, directions and more", "గడియారాలు, క్యాలెండర్లు, దిశలు, మరిన్ని") + "</p></a>" +
       '<a class="card tap" href="#/revise"><span class="eyebrow">' + x("Fast revision", "వేగవంతమైన పునశ్చరణ") + "</span><h3>" + x("Flashcards and timeline", "ఫ్లాష్‌కార్డులు, కాలరేఖ") + '</h3><p class="small muted">' + x("10-card sprints, story cards", "10 కార్డుల స్ప్రింట్లు, కథా కార్డులు") + "</p></a></div>";
     h += sec(x("Study heatmap", "అధ్యయన హీట్‌మ్యాప్")) + '<div class="card">' + heat(16) + "</div>";
     h += '<p class="small muted center" style="margin-top:18px">' + x("Independent practice tool by RaghusLogicLab. Not affiliated with APPSC. Always check the official notification and syllabus at psc.ap.gov.in.", "ఇది రఘూస్ లాజిక్ ల్యాబ్ రూపొందించిన స్వతంత్ర అభ్యాస సాధనం. APPSCతో సంబంధం లేదు. అధికారిక నోటిఫికేషన్, సిలబస్ కోసం psc.ap.gov.in చూడండి.") + "</p>";
     return h;
   }
+  /* ---------- plan and strategy ---------- */
+  var P = window.APPSC_PLAN, PDAYS = [];
+  P.phases.forEach(function (ph, pi) { ph.days.forEach(function (d, i) { PDAYS.push({ ph: pi, i: i, k: d[0], v: d[1] }); }); });
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], MONT = ["జన", "ఫిబ్ర", "మార్చి", "ఏప్రి", "మే", "జూన్", "జులై", "ఆగ", "సెప్టెం", "అక్టో", "నవం", "డిసెం"];
+  var toDate = function (k) { var a = k.split("-"); return new Date(+a[0], a[1] - 1, +a[2]); };
+  var fmtDay = function (k) { var d = toDate(k); return d.getDate() + " " + (L ? MONT : MON)[d.getMonth()] + " " + d.getFullYear(); };
+  var examDate = function () { return S.exam || P.exam; };
+  var daysLeft = function () { return Math.round((toDate(examDate()) - toDate(today())) / 86400000); };
+  var planIndex = function () { return PDAYS.length - daysLeft(); };
+  var planDate = function (i) { var d = toDate(examDate()); d.setDate(d.getDate() - PDAYS.length + i); return dkey(d); };
+  var labKey = function (i) { var n = GEN.topics.length; return GEN.topics[((i % n) + n) % n]; };
+  function dayTitle(d) {
+    if (d.k === "t") return tr(TOPIC[d.v].t.t);
+    if (d.k === "s") return x("Subject test: ", "సబ్జెక్ట్ టెస్ట్: ") + tr(SUBJ[d.v].name);
+    if (d.k === "m") return x("Full mock (150 questions)", "పూర్తి మాక్ (150 ప్రశ్నలు)");
+    if (d.k === "n") return x("Mini mock (50 questions)", "మినీ మాక్ (50 ప్రశ్నలు)");
+    if (d.k === "r") return x("Revise: ", "పునశ్చరణ: ") + tr(SUBJ[d.v].name);
+    return d.v === "rest" ? x("Rest, hall ticket and photo ID", "విశ్రాంతి, హాల్ టికెట్, గుర్తింపు కార్డు") : d.v === "current" ? x("Current affairs notes only", "కరెంట్ అఫైర్స్ నోట్స్ మాత్రమే") : x("Flashcards and short notes", "ఫ్లాష్‌కార్డులు, చిన్న నోట్స్");
+  }
+  /* tasks of one day: [title, note, action or link, id] */
+  function dayTasks(i) {
+    var out = [], lab = labKey(i), mis = mistakes().length, d = PDAYS[i];
+    var read = function (id) { out.push([x("Read: ", "చదవండి: ") + tr(TOPIC[id].t.t), tr(SUBJ[TOPIC[id].subj].name), "#/topic/" + id]); out.push([x("Test yourself on it", "దానిపై పరీక్ష రాయండి"), x("Answers explained at once", "వెంటనే వివరణతో"), "ttest", id]); };
+    var labT = function () { out.push([x("Mental Ability: ", "మెంటల్ ఎబిలిటీ: ") + tr(lab.t), x("10 new questions", "10 కొత్త ప్రశ్నలు"), "lab", lab.key]); };
+    var ca = function () { out.push([x("Current affairs quick test", "కరెంట్ అఫైర్స్ క్విక్ టెస్ట్"), x("Then read today's newspaper for 30 minutes", "తర్వాత 30 నిమిషాలు నేటి వార్తాపత్రిక"), "quick", "current"]); };
+    var fix = function () { out.push([x("Mistake notebook", "తప్పుల నోట్‌బుక్"), mis ? x(mis + (mis === 1 ? " question" : " questions") + " waiting", mis + " ప్రశ్నలు ఉన్నాయి") : x("Nothing to fix yet", "ప్రస్తుతం ఏమీ లేవు"), "mistakes", ""]); };
+    if (!d) {
+      if (i > PDAYS.length) { var m = P.mains, j = (i - PDAYS.length - 1) * 2; read(m[j % m.length]); read(m[(j + 1) % m.length]); fix(); return out; }
+      if (i === PDAYS.length) return [[x("Exam day. Read each question fully. All the best!", "పరీక్ష రోజు. ప్రతి ప్రశ్న పూర్తిగా చదవండి. ఆల్ ది బెస్ట్!"), x("Carry the hall ticket, photo ID and a pen", "హాల్ టికెట్, ఫోటో గుర్తింపు కార్డు, పెన్ను తీసుకెళ్లండి"), "", ""]];
+      var nt = nextTopic(); if (nt) read(nt.t.id); labT(); ca(); return out;
+    }
+    if (d.k === "t") { read(d.v); labT(); if (TOPIC[d.v].subj !== "current") ca(); fix(); }
+    else if (d.k === "s") { out.push([dayTitle(d), x("30 questions, 30 minutes, ⅓ negative", "30 ప్రశ్నలు, 30 నిమిషాలు, ⅓ నెగటివ్"), "stest", d.v]); if (d.v !== "current") ca(); labT(); fix(); }
+    else if (d.k === "m") { out.push([dayTitle(d), x("150 minutes in one sitting, with no phone calls", "150 నిమిషాలు ఒకేసారి, ఫోన్ లేకుండా"), "mock", "pre"]); out.push([x("Go through every wrong answer", "ప్రతి తప్పు జవాబును చూడండి"), x("One hour: not known, misread or guessed?", "ఒక గంట: తెలియదా, తప్పుగా చదివారా, ఊహించారా?"), "mistakes", ""]); var ws = weakSubject(); if (ws) out.push([x("Weakest subject: ", "బలహీన సబ్జెక్ట్: ") + tr(ws.name), x("Quick test of 10", "10 ప్రశ్నల క్విక్ టెస్ట్"), "quick", ws.id]); else ca(); }
+    else if (d.k === "n") { out.push([dayTitle(d), x("50 minutes, ⅓ negative", "50 నిమిషాలు, ⅓ నెగటివ్"), "mock", "mini"]); fix(); labT(); }
+    else if (d.k === "r") { out.push([dayTitle(d), x("Your own notes first, then the key points here", "ముందు మీ నోట్స్, తర్వాత ఇక్కడి ముఖ్యాంశాలు"), "#/subject/" + d.v]); if (d.v !== "mental") out.push([x("Flashcards: ", "ఫ్లాష్‌కార్డులు: ") + tr(SUBJ[d.v].name), x("Two sprints of 10", "10 చొప్పున రెండు స్ప్రింట్లు"), "cards", d.v]); labT(); if (d.v !== "current") ca(); fix(); }
+    else if (d.v === "cards") { out.push([dayTitle(d), x("All subjects, 10 at a time", "అన్ని సబ్జెక్టులు, 10 చొప్పున"), "cards", "mix"]); fix(); }
+    else if (d.v === "current") { out.push([dayTitle(d), x("AP Budget figures and appointments", "ఏపీ బడ్జెట్ అంకెలు, నియామకాలు"), "#/subject/current"]); ca(); }
+    else out.push([dayTitle(d), x("Check the exam centre and leave early tomorrow", "పరీక్ష కేంద్రం చూసుకోండి; రేపు ముందుగా బయలుదేరండి"), "", ""]);
+    return out;
+  }
+  function taskList(i) {
+    var key = today();
+    return '<ul class="plan">' + dayTasks(i).map(function (t, n) {
+      var id = key + ":" + n, on = S.plan[id], go = t[2] ? (t[2].charAt(0) === "#" ? '<a class="btn" href="' + t[2] + '">' + x("Start", "మొదలు") + "</a>" : '<button class="btn" data-act="' + t[2] + '" data-id="' + esc(t[3] || "") + '">' + x("Start", "మొదలు") + "</button>") : "";
+      return '<li class="' + (on ? "done" : "") + '"><button class="n" data-act="tick" data-id="' + id + '" aria-pressed="' + !!on + '" aria-label="' + x("Mark as done: ", "పూర్తయినట్లు గుర్తించు: ") + esc(t[0]) + '">' + (on ? "✓" : n + 1) + '</button><div class="grow"><b>' + esc(t[0]) + '</b><div class="small muted">' + esc(t[1]) + "</div></div>" + go + "</li>";
+    }).join("") + "</ul>";
+  }
+  /* expected Screening marks from practice accuracy; needs 10 answers in a section */
+  function expected() {
+    var tot = 0, ok = true, rows = P.target.map(function (t) { var st = subjStat(t[0]), a = st[0] ? st[1] / st[0] : 0, m = st[0] >= 10 ? Math.max(0, Math.round(30 * (a - (1 - a) / 3))) : null; if (m == null) ok = false; else tot += m; return { id: t[0], goal: t[1], why: t[2], m: m, n: st[0] }; });
+    return { rows: rows, total: ok ? tot : null };
+  }
+  function calcShow() {
+    var r = +$("cR").value || 0, w = +$("cW").value || 0, out = $("cOut");
+    if (r < 0 || w < 0 || r + w > 150) { out.textContent = x("Right and wrong together cannot be more than 150.", "సరైనవి, తప్పులు కలిపి 150 దాటకూడదు."); return; }
+    var m = Math.round((r - w / 3) * 100) / 100;
+    out.innerHTML = "<b>" + m + " / 150</b> · " + x("lost to wrong answers: ", "తప్పుల వల్ల కోల్పోయినవి: ") + Math.round(w / 3 * 100) / 100 + " · " + x("left blank: ", "వదిలేసినవి: ") + (150 - r - w);
+  }
+  function vPlan() {
+    var dl = daysLeft(), i = planIndex(), d = PDAYS[i], ph = d ? P.phases[d.ph] : null, E = expected(), goal = P.target.reduce(function (n, t) { return n + t[1]; }, 0), h = "";
+    h += '<div class="card hero"><span class="eyebrow">' + x("Plan to crack Group 2", "గ్రూప్ 2 విజయ ప్రణాళిక") + "</span><h1>" + (dl > 0 ? x(dl + (dl === 1 ? " day" : " days") + " to the Screening Test", "స్క్రీనింగ్ టెస్ట్‌కు " + dl + " రోజులు") : dl === 0 ? x("The Screening Test is today", "ఈ రోజే స్క్రీనింగ్ టెస్ట్") : x("Now prepare for Mains", "ఇప్పుడు మెయిన్స్‌కు సిద్ధం కండి")) + '</h1><p class="it">' + fmtDay(examDate()) + " · " + x("150 questions, 150 minutes, ⅓ negative", "150 ప్రశ్నలు, 150 నిమిషాలు, ⅓ నెగటివ్") + "</p>" + (d ? '<div style="margin-top:12px">' + bar(pct(i, PDAYS.length)) + '<div class="small" style="margin-top:6px">' + x("Day " + (i + 1) + " of " + PDAYS.length + ": ", PDAYS.length + " రోజులలో " + (i + 1) + "వ రోజు: ") + esc(tr(ph.name)) + "</div></div>" : "") + "</div>";
+    h += sec(x("Do this today", "ఈ రోజు చేయాల్సినవి")) + '<div class="card">' + (ph ? '<p class="small muted">' + esc(tr(ph.tip)) + "</p>" : dl > PDAYS.length ? '<p class="small muted">' + x("The day-by-day plan starts on " + fmtDay(planDate(0)) + ". Until then, read one topic a day.", "రోజువారీ ప్రణాళిక " + fmtDay(planDate(0)) + "న మొదలవుతుంది. అప్పటివరకు రోజుకు ఒక అంశం చదవండి.") + "</p>" : "") + taskList(i) + '<p class="small muted" style="margin-top:6px">' + x("Tap a number when that task is done.", "పని పూర్తయ్యాక దాని సంఖ్యను నొక్కండి.") + "</p></div>";
+    h += sec(x("Your marks and the target", "మీ మార్కులు, లక్ష్యం")) + '<div class="card scroll"><table class="tgt"><tr><th>' + x("Section (30 each)", "విభాగం (30 చొప్పున)") + "</th><th>" + x("Target", "లక్ష్యం") + "</th><th>" + x("You now", "ప్రస్తుతం") + "</th></tr>" + E.rows.map(function (r) { return "<tr><td>" + esc(tr(SUBJ[r.id].name)) + '<div class="small muted">' + esc(tr(r.why)) + "</div></td><td>" + r.goal + "</td><td>" + (r.m == null ? "—" : '<b style="color:var(--' + (r.m >= r.goal ? "good" : "bad") + ')">' + r.m + "</b>") + "</td></tr>"; }).join("") + "<tr><td><b>" + x("Total (150)", "మొత్తం (150)") + "</b></td><td><b>" + goal + "</b></td><td><b>" + (E.total == null ? "—" : E.total) + '</b></td></tr></table><p class="small muted" style="margin-top:8px">' + x("'You now' is an estimate from your practice accuracy after ⅓ negative marking. It needs 10 answers in a section. The target is a working goal, not an official cut-off.", "'ప్రస్తుతం' అనేది మీ అభ్యాస ఖచ్చితత్వం నుండి ⅓ నెగటివ్ తర్వాత వేసిన అంచనా. ఒక్కో విభాగంలో 10 జవాబులు కావాలి. లక్ష్యం అభ్యాసం కోసమే, అధికారిక కటాఫ్ కాదు.") + "</p></div>";
+    h += sec(x("Should I guess?", "ఊహించి రాయాలా?")) + '<div class="card scroll"><table><tr><th>' + x("Options you can remove", "తొలగించగలిగే ఆప్షన్లు") + "</th><th>" + x("Average gain", "సగటు లాభం") + "</th><th>" + x("Do this", "ఇలా చేయండి") + "</th></tr><tr><td>0</td><td>0</td><td>" + x("Leave it", "వదిలేయండి") + "</td></tr><tr><td>1</td><td>+0.11</td><td>" + x("Only if you have a hint", "ఆధారం ఉంటేనే") + "</td></tr><tr><td>2</td><td>+0.33</td><td><b>" + x("Answer it", "రాయండి") + '</b></td></tr></table><div class="set" style="margin-top:12px"><label>' + x("Right", "సరైనవి") + ' <input id="cR" type="number" inputmode="numeric" min="0" max="150" value="90"></label><label>' + x("Wrong", "తప్పులు") + ' <input id="cW" type="number" inputmode="numeric" min="0" max="150" value="30"></label><button class="btn" data-act="calc">' + x("Work out marks", "మార్కులు లెక్కించు") + '</button></div><p id="cOut" class="small" aria-live="polite" style="margin-top:6px"><b>80 / 150</b> · ' + x("lost to wrong answers: ", "తప్పుల వల్ల కోల్పోయినవి: ") + "10 · " + x("left blank: ", "వదిలేసినవి: ") + "30</p></div>";
+    h += sec(x("Strategy", "వ్యూహం")) + P.guide.map(function (g, n) { return '<details class="story"' + (n ? "" : " open") + "><summary>" + esc(tr(g.t)) + '</summary><div class="in"><ul class="tips">' + g.p.map(function (p) { return "<li>" + esc(tr(p)) + "</li>"; }).join("") + "</ul></div></details>"; }).join("");
+    h += sec(x("The full " + PDAYS.length + "-day plan", "పూర్తి " + PDAYS.length + " రోజుల ప్రణాళిక"));
+    var k = 0;
+    P.phases.forEach(function (p, pi) {
+      var from = k, rows = ""; p.days.forEach(function () { rows += '<li class="' + (k === i ? "now" : k < i ? "past" : "") + '"><span>' + fmtDay(planDate(k)).replace(/ \d{4}$/, "") + "</span><b>" + esc(dayTitle(PDAYS[k])) + "</b></li>"; k++; });
+      h += '<details class="story"' + (d && d.ph === pi ? " open" : "") + "><summary><span>" + esc(tr(p.name)) + '<br><small class="muted">' + fmtDay(planDate(from)) + " – " + fmtDay(planDate(k - 1)) + '</small></span></summary><div class="in"><p class="small muted">' + esc(tr(p.tip)) + '</p><ul class="days">' + rows + "</ul></div></details>";
+    });
+    h += sec(x("Free official sources", "ఉచిత అధికారిక వనరులు")) + '<div class="card">' + P.books.map(function (b) { return '<a class="topic" href="' + b[1] + '" target="_blank" rel="noopener"><div class="grow"><b>' + esc(b[0]) + '</b></div><span class="muted">↗</span></a>'; }).join("") + "</div>";
+    h += '<p class="small muted center">' + x("Exam date from APPSC Notification 37/2026. Confirm it on psc.ap.gov.in. You can change the date in Progress → Settings and the plan moves with it.", "పరీక్ష తేదీ APPSC నోటిఫికేషన్ 37/2026 ప్రకారం. psc.ap.gov.inలో నిర్ధారించుకోండి. ప్రగతి → సెట్టింగులులో తేదీ మార్చితే ప్రణాళిక కూడా మారుతుంది.") + "</p>";
+    return h;
+  }
+
   function vLearn() {
     var h = '<span class="eyebrow">' + x("Syllabus first", "ముందు సిలబస్") + "</span><h1>" + x("Learn", "నేర్చుకోండి") + '</h1><p class="muted" style="margin:4px 0 14px">' + x("Read the key points of a topic, then test yourself on it.", "ఒక అంశం ముఖ్యాంశాలు చదివి, వెంటనే దానిపై పరీక్ష రాయండి.") + "</p>";
     SUBJECTS.forEach(function (s) {
       var st = subjStat(s.id), rd = s.topics.filter(function (t) { return S.read[t.id]; }).length;
-      h += '<a class="card tap" href="#/subject/' + s.id + '"><div class="row"><div class="ico">' + s.icon + '</div><div class="grow"><h3>' + esc(tr(s.name)) + '</h3><div class="small muted">' + esc(tr(s.sub)) + '</div></div><span class="tag' + (st[0] ? (pct(st[1], st[0]) >= 70 ? " good" : " warn") : "") + '">' + (st[0] ? pct(st[1], st[0]) + "%" : x("New", "కొత్త")) + '</span></div><div style="margin-top:12px">' + bar(pct(rd, s.topics.length)) + '<div class="small muted" style="margin-top:4px">' + x(rd + " of " + s.topics.length + " topics read", s.topics.length + " అంశాలలో " + rd + " చదివారు") + (s.q.length ? " · " + x(bankCount(s.id) + " questions", bankCount(s.id) + " ప్రశ్నలు") : " · " + x("unlimited questions", "అపరిమిత ప్రశ్నలు")) + "</div></div></a>";
+      h += '<a class="card tap" href="#/subject/' + s.id + '"><div class="row"><div class="ico">' + s.icon + '</div><div class="grow"><h3>' + esc(tr(s.name)) + '</h3><div class="small muted">' + esc(tr(s.sub)) + '</div></div><span class="tag' + (st[0] ? (pct(st[1], st[0]) >= 70 ? " good" : " warn") : "") + '">' + (st[0] ? pct(st[1], st[0]) + "%" : x("New", "కొత్త")) + '</span></div><div style="margin-top:12px">' + bar(pct(rd, s.topics.length)) + '<div class="small muted" style="margin-top:4px">' + x(rd + " of " + s.topics.length + " topics read", s.topics.length + " అంశాలలో " + rd + " చదివారు") + (s.id !== "mental" ? " · " + x(bankCount(s.id) + " questions", bankCount(s.id) + " ప్రశ్నలు") : " · " + x("unlimited questions", "అపరిమిత ప్రశ్నలు")) + "</div></div></a>";
     });
     return h;
   }
   function vSubject(id) {
     var s = SUBJ[id]; if (!s) return vLearn();
     var h = '<a class="small muted" href="#/learn">← ' + x("All subjects", "అన్ని సబ్జెక్టులు") + '</a><div class="row" style="margin:8px 0 14px"><div class="ico">' + s.icon + '</div><div class="grow"><h1>' + esc(tr(s.name)) + '</h1><div class="small muted">' + esc(tr(s.sub)) + "</div></div></div>";
-    h += '<div class="btns" style="margin-bottom:14px"><button class="btn pri" data-act="quick" data-id="' + id + '">' + x("Quick test · 10 questions", "క్విక్ టెస్ట్ · 10 ప్రశ్నలు") + "</button>" + (s.q.length ? '<button class="btn" data-act="cards" data-id="' + id + '">' + x("Flashcards", "ఫ్లాష్‌కార్డులు") + "</button>" : "") + "</div><div class=\"card\">";
+    h += '<div class="btns" style="margin-bottom:14px"><button class="btn pri" data-act="quick" data-id="' + id + '">' + x("Quick test · 10 questions", "క్విక్ టెస్ట్ · 10 ప్రశ్నలు") + "</button>" + (s.id !== "mental" ? '<button class="btn" data-act="cards" data-id="' + id + '">' + x("Flashcards", "ఫ్లాష్‌కార్డులు") + "</button>" : "") + "</div><div class=\"card\">";
     s.topics.forEach(function (t) { var st = S.st[t.id]; h += '<a class="topic" href="#/topic/' + t.id + '"><span class="tick' + (S.read[t.id] ? " on" : "") + '">✓</span><div class="grow"><b>' + (t.icon ? t.icon + " " : "") + esc(tr(t.t)) + '</b><div class="small muted">' + (st ? x(st[0] + " answered · " + pct(st[1], st[0]) + "% correct", st[0] + " జవాబులు · " + pct(st[1], st[0]) + "% సరైనవి") : x("Not practised yet", "ఇంకా అభ్యాసం చేయలేదు")) + '</div></div><span class="muted">›</span></a>'; });
     return h + "</div>";
   }
@@ -243,7 +329,7 @@
     var T = TOPIC[id]; if (!T) return vLearn();
     var s = SUBJ[T.subj], t = T.t, gen = T.subj === "mental", n = BANK.filter(function (q) { return q.topic === id; }).length, prev = s.topics[T.i - 1], next = s.topics[T.i + 1];
     var h = '<a class="small muted" href="#/subject/' + s.id + '">← ' + esc(tr(s.name)) + '</a><h1 style="margin:8px 0 12px">' + esc(tr(t.t)) + "</h1>";
-    h += '<div class="card"><span class="eyebrow">' + (gen ? x("How to solve", "ఎలా చేయాలి") : x("Key points", "ముఖ్యాంశాలు")) + '</span><ol class="notes">' + t.p.map(function (p) { return "<li>" + esc(tr(p)) + "</li>"; }).join("") + "</ol></div>";
+    h += '<div class="card"><span class="eyebrow">' + (gen ? x("How to solve", "ఎలా చేయాలి") : x("Key points", "ముఖ్యాంశాలు")) + "</span>" + (t.en && L ? '<p class="small muted">ఈ అంశం ప్రస్తుతం ఇంగ్లీష్‌లో మాత్రమే ఉంది.</p>' : "") + '<ol class="notes">' + t.p.map(function (p) { return "<li>" + esc(tr(p)) + "</li>"; }).join("") + "</ol>" + (T.subj === "current" ? '<p class="small muted" style="margin-top:8px">' + x("Facts checked on ", "వివరాలు సరిచూసిన తేదీ: ") + fmtDay(D.currentAsOf) + "</p>" : "") + "</div>";
     h += '<div class="btns" style="margin-bottom:14px"><button class="btn' + (S.read[id] ? "" : " pri") + '" data-act="read" data-id="' + id + '">' + (S.read[id] ? "✓ " + x("Read", "చదివారు") : x("Mark as read · +15 XP", "చదివినట్లు గుర్తించు · +15 XP")) + '</button><button class="btn' + (S.read[id] ? " pri" : "") + '" data-act="' + (gen ? "lab" : "ttest") + '" data-id="' + (gen ? t.key : id) + '">' + (gen ? x("Practise 10 questions", "10 ప్రశ్నలు అభ్యసించండి") : x("Test this topic · " + n + " questions", "ఈ అంశంపై పరీక్ష · " + n + " ప్రశ్నలు")) + "</button></div>";
     h += '<div class="btns end">' + (prev ? '<a class="btn ghost" href="#/topic/' + prev.id + '">← ' + esc(tr(prev.t)) + "</a>" : "<span></span>") + (next ? '<a class="btn ghost" href="#/topic/' + next.id + '">' + esc(tr(next.t)) + " →</a>" : "") + "</div>";
     return h;
@@ -300,15 +386,15 @@
     h += sec(x("Topics to strengthen", "మెరుగుపరచుకోవాల్సిన అంశాలు")) + '<div class="card">' + (weak.length ? weak.map(function (w) { var T = TOPIC[w[0]]; return '<a class="topic" href="#/topic/' + w[0] + '"><div class="grow"><b>' + esc(tr(T.t.t)) + '</b><div class="small muted">' + esc(tr(SUBJ[T.subj].name)) + '</div></div><span class="tag bad">' + Math.round(w[1] * 100) + "%</span></a>"; }).join("") : '<p class="muted">' + x("Nothing weak yet. Topics below 70% after 3 or more answers will show here.", "ప్రస్తుతానికి బలహీన అంశాలు లేవు. 3 లేదా అంతకంటే ఎక్కువ జవాబుల తర్వాత 70% కంటే తక్కువ ఉన్న అంశాలు ఇక్కడ కనిపిస్తాయి.") + "</p>") + "</div>";
     h += sec(x("Study heatmap", "అధ్యయన హీట్‌మ్యాప్")) + '<div class="card">' + heat(20) + "</div>";
     h += sec(x("Recent tests", "ఇటీవలి పరీక్షలు")) + '<div class="card scroll">' + (S.tests.length ? "<table><tr><th>" + x("Test", "పరీక్ష") + "</th><th>" + x("Date", "తేదీ") + "</th><th>✓</th><th>✗</th><th>" + x("Marks", "మార్కులు") + "</th></tr>" + S.tests.slice(0, 12).map(function (t) { var d = new Date(t.d); return "<tr><td>" + esc(t.name) + "</td><td>" + d.getDate() + "/" + (d.getMonth() + 1) + "</td><td>" + t.c + "</td><td>" + t.w + "</td><td>" + t.s + "/" + t.n + "</td></tr>"; }).join("") + "</table>" : '<p class="muted">' + x("No tests yet.", "ఇంకా పరీక్షలు రాయలేదు.") + "</p>") + "</div>";
-    h += sec(x("Settings", "సెట్టింగులు")) + '<div class="card"><div class="set"><span>' + x("Daily goal (questions)", "రోజువారీ లక్ష్యం (ప్రశ్నలు)") + '</span><select data-chg="goal">' + [10, 20, 30, 50, 100].map(function (g) { return "<option" + (S.goal === g ? " selected" : "") + ">" + g + "</option>"; }).join("") + '</select></div><div class="set"><span>' + x("Exam date (for the countdown)", "పరీక్ష తేదీ (కౌంట్‌డౌన్ కోసం)") + '</span><input type="date" data-chg="exam" value="' + esc(S.exam) + '"></div>' +
+    h += sec(x("Settings", "సెట్టింగులు")) + '<div class="card"><div class="set"><span>' + x("Daily goal (questions)", "రోజువారీ లక్ష్యం (ప్రశ్నలు)") + '</span><select data-chg="goal">' + [10, 20, 30, 50, 100].map(function (g) { return "<option" + (S.goal === g ? " selected" : "") + ">" + g + "</option>"; }).join("") + '</select></div><div class="set"><span>' + x("Exam date (for the countdown)", "పరీక్ష తేదీ (కౌంట్‌డౌన్ కోసం)") + '</span><input type="date" data-chg="exam" value="' + esc(examDate()) + '"></div>' +
       '<div class="set"><span>' + x("Backup: save your progress as a file, or bring it to another phone", "బ్యాకప్: మీ ప్రగతిని ఫైల్‌గా సేవ్ చేయండి లేదా మరో ఫోన్‌కు తీసుకెళ్లండి") + '</span><span class="btns"><button class="btn" data-act="export">' + x("Download backup", "బ్యాకప్ డౌన్‌లోడ్") + '</button><button class="btn" data-act="import">' + x("Restore", "పునరుద్ధరించు") + '</button></span></div><div class="set"><span>' + x("Erase all progress on this device", "ఈ పరికరంలోని ప్రగతి అంతా తొలగించు") + '</span><button class="btn bad" data-act="reset">' + x("Reset", "రీసెట్") + '</button></div></div><input type="file" id="importFile" accept="application/json,.json" hidden>';
     h += '<p class="small muted center">' + x("Your progress is stored only in this browser. Nothing is sent to any server.", "మీ ప్రగతి ఈ బ్రౌజర్‌లో మాత్రమే నిల్వ ఉంటుంది. ఏ సర్వర్‌కూ ఏమీ పంపబడదు.") + "</p>";
     return h;
   }
 
   /* ---------- router ---------- */
-  var VIEWS = { home: vHome, learn: vLearn, subject: vSubject, topic: vTopic, tests: vTests, test: vTest, result: vResult, revise: vRevise, cards: vCards, stories: vStories, timeline: vTimeline, progress: vProgress };
-  var TABOF = { home: "home", learn: "learn", subject: "learn", topic: "learn", tests: "tests", test: "tests", result: "tests", revise: "revise", cards: "revise", stories: "revise", timeline: "revise", progress: "progress" };
+  var VIEWS = { home: vHome, learn: vLearn, subject: vSubject, topic: vTopic, tests: vTests, test: vTest, result: vResult, plan: vPlan, revise: vRevise, cards: vCards, stories: vStories, timeline: vTimeline, progress: vProgress };
+  var TABOF = { home: "home", plan: "plan", learn: "learn", subject: "learn", topic: "learn", tests: "tests", test: "tests", result: "tests", revise: "revise", cards: "revise", stories: "revise", timeline: "revise", progress: "progress" };
   function route(keepScroll) {
     var parts = (location.hash || "#/home").replace(/^#\/?/, "").split("/"), page = VIEWS[parts[0]] ? parts[0] : "home";
     CUR = page;
@@ -316,7 +402,7 @@
     document.body.classList.toggle("te", !!L);
     document.documentElement.lang = L ? "te" : "en";
     $("app").innerHTML = VIEWS[page](parts[1]);
-    var tabs = [["home", x("Home", "హోమ్")], ["learn", x("Learn", "నేర్చుకో")], ["tests", x("Tests", "పరీక్షలు")], ["revise", x("Revise", "పునశ్చరణ")], ["progress", x("Progress", "ప్రగతి")]];
+    var tabs = [["home", x("Home", "హోమ్")], ["plan", x("Plan", "ప్లాన్")], ["learn", x("Learn", "నేర్చుకో")], ["tests", x("Tests", "పరీక్షలు")], ["revise", x("Revise", "పునశ్చరణ")], ["progress", x("Progress", "ప్రగతి")]];
     $("tabs").innerHTML = tabs.map(function (t) { return '<a href="#/' + t[0] + '"' + (TABOF[page] === t[0] ? ' class="on" aria-current="page"' : "") + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[t[0]] + "</svg>" + t[1] + "</a>"; }).join("");
     $("langBtn").textContent = L ? "English" : "తెలుగు";
     $("themeBtn").textContent = S.theme === "dark" ? "☀" : "☾";
@@ -347,6 +433,9 @@
     quick: function (d) { var id = d.id || "mix", items = id === "mental" ? gens(10) : id === "mix" ? shuffle(shuffle(BANK).slice(0, 8).concat(gens(2))) : take(id, 10); startTest({ name: id === "mix" ? x("Mixed quick test", "మిశ్రమ క్విక్ టెస్ట్") : x("Quick test: ", "క్విక్ టెస్ట్: ") + tr(SUBJ[id].name), items: items, instant: true }); },
     ttest: function (d) { startTest({ name: tr(TOPIC[d.id].t.t), items: take(TOPIC[d.id].subj, 99, d.id), instant: true }); },
     lab: function (d) { var t = GEN.topics.filter(function (z) { return z.key === d.id; })[0]; startTest({ name: t ? tr(t.t) : tr(MENTAL.name), items: gens(10, d.id || null), instant: true }); },
+    stest: function (d) { startTest({ name: x("Subject test: ", "సబ్జెక్ట్ టెస్ట్: ") + tr(SUBJ[d.id].name), items: d.id === "mental" ? gens(30) : take(d.id, 30), mins: 30, neg: true }); },
+    tick: function (d) { if (S.plan[d.id]) delete S.plan[d.id]; else S.plan[d.id] = 1; save(); route(true); },
+    calc: function () { calcShow(); },
     mistakes: function () { startTest({ name: x("Mistake notebook", "తప్పుల నోట్‌బుక్"), items: shuffle(mistakes()).slice(0, 20), instant: true }); },
     marked: function () { startTest({ name: x("Bookmarks", "బుక్‌మార్కులు"), items: shuffle(marked()).slice(0, 30), instant: true }); },
     read: function (d) { if (!S.read[d.id]) { S.read[d.id] = 1; S.xp += 15; save(); toast("+15 XP"); } route(true); },
