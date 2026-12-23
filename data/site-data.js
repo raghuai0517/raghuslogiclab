@@ -34,6 +34,14 @@ window.RLL_DATA = {
   ],
   "updates": [
     {
+      "id": "u-rll-application-forms",
+      "date": "2026-12-23",
+      "type": "launch",
+      "title": "New: 69 application forms in Telugu and English",
+      "body": "A new tool in SWSG RELATED: A4 application forms for Swarna Gramam / Swarna Wardu services in one clear @RLL layout, each in Telugu + English and in English only. Search a form, print it blank, or type the details and print. Free; nothing you type leaves your browser.",
+      "project": "raghuslogiclab-main"
+    },
+    {
       "id": "u-appsc-plan60",
       "date": "2026-12-23",
       "type": "update",
@@ -631,6 +639,19 @@ window.RLL_DATA = {
       "color": "#f97316",
       "visibility": "public",
       "added": "2026-11-03"
+    },
+    {
+      "id": "t-rll-application-forms",
+      "slug": "rll-application-forms",
+      "name": "Application Forms (Telugu + English)",
+      "tagline": "69 A4 application forms for Swarna Gramam / Ward services, ready to print in Telugu + English or English only.",
+      "description": "Rice card, pension and SADAREM, caste, income, OBC and EWS, land and mutation, birth, death and marriage, household mapping, Chandranna Bima, house site, licences and grievance forms in a clear @RLL layout. Search a form, print it blank, or type the details first and then print. Free; what you type stays in your browser.",
+      "category": "SWSG",
+      "badge": "Free tool",
+      "url": "tools/rll-application-forms.html",
+      "color": "#d4a017",
+      "visibility": "public",
+      "added": "2026-12-23"
     },
     {
       "id": "t-sadarem-security-print",
