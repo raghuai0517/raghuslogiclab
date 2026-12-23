@@ -34,6 +34,14 @@ window.RLL_DATA = {
   ],
   "updates": [
     {
+      "id": "u-rll-forms-filling",
+      "date": "2026-12-24",
+      "type": "feature",
+      "title": "Application Forms: fill all 69 forms on screen",
+      "body": "Every form now has a filling tool. Press Fill this form, answer the questions and watch the A4 form fill itself. It checks Aadhaar, mobile, PIN and dates, adds the photo, copies the permanent address, reuses the same applicant's details in the next form, and can save the work to a file. Nothing typed is sent anywhere.",
+      "project": "raghuslogiclab-main"
+    },
+    {
       "id": "u-rll-application-forms",
       "date": "2026-12-23",
       "type": "launch",
@@ -644,8 +652,8 @@ window.RLL_DATA = {
       "id": "t-rll-application-forms",
       "slug": "rll-application-forms",
       "name": "Application Forms (Telugu + English)",
-      "tagline": "69 A4 application forms for Swarna Gramam / Ward services, ready to print in Telugu + English or English only.",
-      "description": "Rice card, pension and SADAREM, caste, income, OBC and EWS, land and mutation, birth, death and marriage, household mapping, Chandranna Bima, house site, licences and grievance forms in a clear @RLL layout. Search a form, print it blank, or type the details first and then print. Free; what you type stays in your browser.",
+      "tagline": "69 A4 application forms for Swarna Gramam / Ward services, ready to fill on screen or print, in Telugu + English or English only.",
+      "description": "Rice card, pension and SADAREM, caste, income, OBC and EWS, land and mutation, birth, death and marriage, household mapping, Chandranna Bima, house site, licences and grievance forms in a clear @RLL layout. Search a form and print it blank, or press Fill this form: answer simple questions and the A4 form fills itself, with Aadhaar, mobile and date checks, photo, and the same applicant's details reused in the next form. Print or save as PDF. Free; what you type stays in your browser.",
       "category": "SWSG",
       "badge": "Free tool",
       "url": "tools/rll-application-forms.html",
