@@ -386,7 +386,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:.85rem;margin-top:8p
   /* ---------- Tool prices: price and the Free on/off switch, one card per tool ---------- */
   var PRICED = [
     { id: "tif", api: "/tif", name: "TIF to CAD Converter", unit: "drawing", secret: "TIF_KEY", setup: "SETUP-TIF.md", url: "tools/tif-to-cad/index.html" },
-    { id: "p3d", api: "/plan3d", name: "Plan to 3D Home", unit: "home", secret: "PLAN3D_KEY", setup: "SETUP-PLAN3D.md", url: "apps/plan-to-3d/index.html" }
+    { id: "p3d", api: "/plan3d", name: "Plan to 3D Home", unit: "home", secret: "PLAN3D_KEY", setup: "SETUP-PLAN3D.md", url: "apps/plan-to-3d/index.html" },
+    { id: "ntc", api: "/ntc", name: "9(2) Notice Maker (landproofap.com)", unit: "village", secret: "NTC_KEY", setup: "SETUP-NOTICES.md", url: "https://landproofap.com/notices/" }
   ];
   function prices() {
     $("#view").innerHTML = PRICED.map(function (t) { return '<div class="card" id="pc-' + t.id + '" style="max-width:560px;margin-bottom:16px"><h2>' + esc(t.name) + '</h2><p class="muted">Loading…</p></div>'; }).join("");

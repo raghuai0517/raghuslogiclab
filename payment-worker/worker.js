@@ -66,6 +66,16 @@
  *   GET  /tif/admin                                  -> admin: price, FREE switch + unlock key (admin downloads free)
  *   POST /tif/admin/config {price?, free?}           -> admin: set the price and / or switch FREE on or off
  *
+ * 3g) 9(2) notice maker on landproofap.com (/notices/) — paid PDF, one price per village, with a FREE on/off switch:
+ *   GET  /ntc/config                                 -> public: price (₹ per village) and whether the PDF is free now
+ *   POST /ntc/free                                   -> returns the PDF unlock key, only while FREE is switched on
+ *   POST /ntc/order  {village, fp, notices}          -> Razorpay order for one village (default ₹10)
+ *   POST /ntc/verify {orderId, paymentId, signature} -> confirms payment, returns the unlock key
+ *   GET  /ntc/status?order=order_xxx                 -> paid yet? returns the key while fresh (24 h, 100 unlocks)
+ *   GET  /ntc/admin                                  -> admin: price, FREE switch + unlock key (admin prints free)
+ *   POST /ntc/admin/config {price?, free?}           -> admin: set the price and / or switch FREE on or off
+ *   FREE is ON until the admin switches it off the first time.
+ *
  * 3f) Plan to 3D Home (apps/plan-to-3d/) — free preview, paid downloads, one price per home, with a FREE on/off switch:
  *   GET  /plan3d/config                              -> public: price (₹ per home) and whether downloads are free now
  *   POST /plan3d/free                                -> returns the download unlock key, only while FREE is switched on
@@ -126,6 +136,7 @@ export default {
       if (p.startsWith("/fmb/")) return json(await fmb(p, req, url, env), cors);
       if (p.startsWith("/rs/")) return json(await rs(p, req, url, env), cors);
       if (p.startsWith("/tif/")) return json(await tif(p, req, url, env), cors);
+      if (p.startsWith("/ntc/")) return json(await ntc(p, req, url, env), cors);
       if (p.startsWith("/plan3d/")) return json(await plan3d(p, req, url, env), cors);
       if (p.startsWith("/coupon/")) return json(await coupon(p, req, url, env), cors);
       if (p === "/t" && req.method === "POST") return json(await siteHit(req, env), cors);
@@ -173,7 +184,7 @@ async function status(orderId, env) {
 async function consume(b, env) {
   const rec = await load(env, b.orderId);
   if (!rec) return { ok: false, error: "unknown_order" };
-  if (rec.kind === "dsc" || rec.kind === "pahani" || rec.kind === "fmb" || rec.kind === "rs" || rec.kind === "tif" || rec.kind === "p3d") return { ok: false, error: "not_a_pdf_order" };
+  if (rec.kind === "dsc" || rec.kind === "pahani" || rec.kind === "fmb" || rec.kind === "rs" || rec.kind === "tif" || rec.kind === "p3d" || rec.kind === "ntc") return { ok: false, error: "not_a_pdf_order" };
   if (rec.status === "delivered") return { ok: false, error: "already_used", deliveredAt: rec.delivered };
   if (rec.status !== "paid") return { ok: false, error: "not_paid" };
   rec.status = "delivered"; rec.delivered = now();
@@ -504,6 +515,83 @@ async function tif(p, req, url, env) {
     if (b.free !== undefined && typeof b.free !== "boolean") return { ok: false, error: "bad_free" };
     const free = b.free === undefined ? c.free : b.free;
     await env.ORDERS.put("tif:cfg", JSON.stringify({ pricePaise: price, free, updated: now(), by: email }));
+    return { ok: true, price: price / 100, free };
+  }
+  return { ok: false, error: "not_found" };
+}
+
+/* ================= 9(2) notice maker (landproofap.com) ================= */
+const NTC_FRESH = DAY; // after payment the same village can be printed again (corrections included) for 24 hours
+async function ntcCfg(env) {
+  const c = (await env.ORDERS.get("ntc:cfg", "json")) || {};
+  return { pricePaise: Number(c.pricePaise) || Number(env.NTC_PRICE_PAISE) || 1000, free: c.free !== false, updated: c.updated || "", by: c.by || "" };
+}
+async function ntcKey(env) { return env.NTC_KEY ? await hmacHex(env.NTC_KEY, "notice-92") : null; }
+async function ntcUnlock(env, orderId, rec) {
+  const paidAt = Date.parse(rec.paid || 0);
+  if (!(paidAt && Date.now() - paidAt < NTC_FRESH)) return { ok: true, status: "expired" };
+  if ((rec.unlocks || 0) > 99) return { ok: true, status: "used_up" };
+  const key = await ntcKey(env);
+  if (!key) return { ok: false, error: "not_set" };
+  rec.unlocks = (rec.unlocks || 0) + 1;
+  await save(env, orderId, rec);
+  return { ok: true, status: "paid", key, fp: rec.fp || "", until: new Date(paidAt + NTC_FRESH).toISOString() };
+}
+async function ntc(p, req, url, env) {
+  if (p === "/ntc/config") { const c = await ntcCfg(env); return { ok: true, price: c.pricePaise / 100, free: c.free, ready: !!env.NTC_KEY }; }
+  if (p === "/ntc/free" && req.method === "POST") {
+    const c = await ntcCfg(env);
+    if (!c.free) return { ok: false, error: "not_free", price: c.pricePaise / 100 };
+    const key = await ntcKey(env);
+    return key ? { ok: true, free: true, key } : { ok: false, error: "not_set" };
+  }
+  if (p === "/ntc/order" && req.method === "POST") {
+    if (!env.NTC_KEY) return { ok: false, error: "not_set" };
+    const b = await body(req), c = await ntcCfg(env);
+    if (c.free) return { ok: false, error: "free_now" }; // never charge while the FREE switch is on
+    const fp = clip(b.fp, 40).replace(/[^a-z0-9]/gi, "");
+    if (!fp) return { ok: false, error: "no_file" };
+    const village = clip(b.village, 60), notices = Math.max(0, Math.min(99999, Math.round(Number(b.notices)) || 0));
+    const r = await rzp(env, "/orders", {
+      method: "POST",
+      body: JSON.stringify({ amount: c.pricePaise, currency: "INR", receipt: "ntc_" + Date.now(), notes: { tool: "landproof-9-2-notices", item: "9(2) notices PDF", village: village || "-" } }),
+    });
+    if (!r.id) return { ok: false, error: "order_failed" };
+    await save(env, r.id, { kind: "ntc", status: "created", amount: c.pricePaise, fp, village, notices, created: now() });
+    return { ok: true, orderId: r.id, amount: c.pricePaise, currency: "INR", keyId: env.RZP_KEY_ID };
+  }
+  if (p === "/ntc/verify" && req.method === "POST") {
+    const b = await body(req);
+    const rec = await load(env, b.orderId);
+    if (!rec || rec.kind !== "ntc") return { ok: false, error: "unknown_order" };
+    const r = await verify(b, env);
+    if (!(r.ok && r.status === "paid")) return r;
+    return await ntcUnlock(env, b.orderId, await load(env, b.orderId));
+  }
+  if (p === "/ntc/status") {
+    const id = url.searchParams.get("order");
+    const rec = await load(env, id);
+    if (!rec || rec.kind !== "ntc") return { ok: false, error: "unknown_order" };
+    if (rec.status === "created") {
+      const r = await status(id, env);
+      if (!(r.ok && r.status === "paid")) return r;
+    }
+    return await ntcUnlock(env, id, await load(env, id));
+  }
+  const email = await sessionEmail(req, env);
+  if (!email) return { ok: false, error: "signed_out" };
+  if (!isAdmin(email, env)) return { ok: false, error: "not_admin" };
+  if (p === "/ntc/admin") {
+    const c = await ntcCfg(env), key = await ntcKey(env);
+    return { ok: true, admin: true, email, price: c.pricePaise / 100, free: c.free, updated: c.updated, by: c.by, ready: !!key, key: key || "" };
+  }
+  if (p === "/ntc/admin/config" && req.method === "POST") {
+    const b = await body(req), c = await ntcCfg(env);
+    let price = c.pricePaise;
+    if (b.price !== undefined) { price = Math.round(Number(b.price) * 100); if (!(price >= 100 && price <= 10000000)) return { ok: false, error: "bad_price" }; }
+    if (b.free !== undefined && typeof b.free !== "boolean") return { ok: false, error: "bad_free" };
+    const free = b.free === undefined ? c.free : b.free;
+    await env.ORDERS.put("ntc:cfg", JSON.stringify({ pricePaise: price, free, updated: now(), by: email }));
     return { ok: true, price: price / 100, free };
   }
   return { ok: false, error: "not_found" };
@@ -987,6 +1075,10 @@ async function sitePaid(env, orderId, rec) {
     return siteRow(env, null, { vid: rec.vid || "", ev: "paid", path: "/tools/tif-to-cad/", title: "TIF to CAD Converter",
       item: "CAD files · " + (rec.name || "drawing"), email: rec.payerEmail || "", pay: rec.paymentId || orderId, amount: rec.amount / 100, contact: rec.payerPhone || "" });
   }
+  if (rec.kind === "ntc") {
+    return siteRow(env, null, { vid: "", ev: "paid", path: "landproofap.com/notices/", title: "9(2) Notice Maker (LandProof)",
+      item: "Notices PDF · " + (rec.village || "village") + (rec.notices ? " · " + rec.notices + " notices" : ""), email: rec.payerEmail || "", pay: rec.paymentId || orderId, amount: rec.amount / 100, contact: rec.payerPhone || "" });
+  }
   if (rec.kind === "p3d") {
     return siteRow(env, null, { vid: rec.vid || "", ev: "paid", path: "/apps/plan-to-3d/", title: "Plan to 3D Home",
       item: "3D home" + (rec.sqft ? " · " + rec.sqft + " sq ft" : ""), email: rec.payerEmail || "", pay: rec.paymentId || orderId, amount: rec.amount / 100, contact: rec.payerPhone || "" });
@@ -1132,6 +1224,9 @@ const clip = (v, n) => String(v == null ? "" : v).slice(0, n);
 const now = () => new Date().toISOString();
 function corsHeaders(req, env) {
   const allowed = String(env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim());
+  // landproofap.com may use only the 9(2) notice maker and the admin login
+  const path = new URL(req.url).pathname;
+  if (path.startsWith("/ntc/") || path === "/dsc/admin/login") allowed.push("https://landproofap.com", "https://www.landproofap.com");
   const origin = req.headers.get("Origin") || "";
   return {
     "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : allowed[0] || "",
