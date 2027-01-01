@@ -35,6 +35,7 @@ var FLATS = ["G1", "G2", "G3", "G4", "G5", "G6",
   "F301", "F302", "F303", "F304", "F305", "F306",
   "F401", "F402", "F403", "F404", "F405", "F406"];
 var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+var START_YEAR = 2026;   // maintenance is counted from January of this year (same as the app)
 var LABEL = { approved: "Paid", pending: "Pending", rejected: "Rejected", open: "Open", "in-progress": "In progress", resolved: "Resolved" };
 var TEAL = "#0A8C80";
 var RUPEE = '"₹"#,##,##0;[Red]-"₹"#,##,##0';
@@ -321,8 +322,9 @@ function writeSheets_(ss, d) {
     ["Receipt no.", "Flat", "For month", "Amount (₹)", "Paid by", "Mobile", "UPI ref", "Submitted on", "Status", "Approved / rejected on"],
     pRows, { money: [4], stamp: [8, 10], widths: [95, 60, 85, 90, 160, 120, 140, 130, 80, 150] });
 
-  /* Dues per year (current year + any earlier year with payments, newest first, at most 3) */
+  /* Dues per year (every year since dues started, newest first, at most 3) */
   var years = {};
+  for (var yy = START_YEAR; yy <= year; yy++) years[yy] = true;
   years[year] = true;
   payments.forEach(function (p) { var y = +String(p.month).slice(0, 4); if (y && y <= year) years[y] = true; });
   var yList = Object.keys(years).map(Number).sort(function (a, b) { return b - a; }).slice(0, 3);
@@ -356,10 +358,12 @@ function writeSheets_(ss, d) {
   if (lRows.length) lsh.getRange(lRows.length + 1, 1, 1, 11).setFontWeight("bold").setBackground("#F2F6F7");
 
   /* Owners */
-  writeTab_(ss, "Owners", pos++, ["Flat", "Owner", "Mobile", "Registered in the app", "Outstanding " + year + " (₹)"],
+  writeTab_(ss, "Owners", pos++, ["Flat", "Owner", "Mobile", "Registered in the app", "Outstanding, all years (₹)"],
     FLATS.map(function (f) {
       var owed = 0;
-      MONTHS.forEach(function (m, i) { if (i <= curMonth && statusOf(f, year + "-" + ("0" + (i + 1)).slice(-2)) !== "approved") owed += monthly; });
+      for (var y = Math.min(START_YEAR, year); y <= year; y++) {
+        MONTHS.forEach(function (m, i) { if ((y < year || i <= curMonth) && statusOf(f, y + "-" + ("0" + (i + 1)).slice(-2)) !== "approved") owed += monthly; });
+      }
       return [f, ownerOf(f), owners[f] && owners[f].phone ? "+91 " + owners[f].phone : "", residentsOf(f), owed];
     }), { money: [5], widths: [60, 190, 130, 220, 140] });
 

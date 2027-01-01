@@ -68,7 +68,12 @@ const DEFAULT_CONTACTS = [
   { name: "Fire", detail: "24×7", phone: "101" },
 ];
 
-const monthKey = (i) => `${YEAR}-${String(i + 1).padStart(2, "0")}`;
+const START_YEAR = 2026;   // maintenance is counted from January of this year; unpaid months carry forward into later years
+const YEARS = Array.from({ length: Math.max(1, YEAR - START_YEAR + 1) }, (_, i) => YEAR - i);   // newest first
+const monthKey = (i, year = YEAR) => `${year}-${String(i + 1).padStart(2, "0")}`;
+const isDue = (i, year = YEAR) => year < YEAR || (year === YEAR && i <= NOW_MONTH);
+// Every month that has fallen due since START_YEAR, oldest first.
+const DUE_MONTHS = [...YEARS].reverse().flatMap((y) => MONTHS.map((_, i) => i).filter((i) => isDue(i, y)).map((i) => monthKey(i, y)));
 const inr = (n) => "₹" + new Intl.NumberFormat("en-IN").format(n || 0);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const code4 = () => String(Math.floor(1000 + Math.random() * 9000));
@@ -252,20 +257,19 @@ function backupSheets(d) {
   const users = Object.values(d.users || {}).sort((a, b) => ALL_FLATS.indexOf(a.flat) - ALL_FLATS.indexOf(b.flat));
   const byFlat = {};
   (d.payments || []).forEach((p) => { (byFlat[p.flat] = byFlat[p.flat] || []).push(p); });
-  const dues = ALL_FLATS.map((f) => {
+  const dues = (year) => ALL_FLATS.map((f) => {
     const row = { Flat: f, Residents: users.filter((u) => u.flat === f).map((u) => u.name).join(", ") };
-    let owed = 0;
     MONTHS.forEach((m, i) => {
-      const s = statusOf(d.payments || [], f, monthKey(i));
-      row[m] = i > NOW_MONTH && s === "none" ? "" : STATUS_LABEL[s] || s;
-      if (i <= NOW_MONTH && s !== "approved") owed += d.cfg.monthlyAmount;
+      const s = statusOf(d.payments || [], f, monthKey(i, year));
+      row[m] = !isDue(i, year) && s === "none" ? "" : STATUS_LABEL[s] || s;
     });
-    row["Outstanding (₹)"] = owed;
+    row[`Outstanding ${year} (₹)`] = owedBy(d.payments || [], f, d.cfg, year);
+    row["Outstanding all years (₹)"] = owedBy(d.payments || [], f, d.cfg);
     return row;
   });
   return [
     ["Residents", users.map((u) => ({ Flat: u.flat, Name: u.name, Mobile: u.phone, Role: u.role, Joined: stamp(u.createdAt), "Last login": stamp(u.lastLogin) }))],
-    [`Dues ${YEAR}`, dues],
+    ...YEARS.map((y) => [`Dues ${y}`, dues(y)]),
     ["Payments", (d.payments || []).slice().sort((a, b) => a.submittedAt - b.submittedAt).map((p) => ({ Flat: p.flat, Month: monthName(p.month), "Amount (₹)": p.amount, Payer: p.payer, Mobile: p.phone || "", "UPI ref": p.ref, Submitted: stamp(p.submittedAt), Status: STATUS_LABEL[p.status] || p.status, Decided: stamp(p.decidedAt) }))],
     ["Complaints", (d.tickets || []).slice().sort((a, b) => a.at - b.at).map((t) => ({ Flat: t.flat, "Raised by": t.by || "", Mobile: t.phone || "", Category: t.cat, Title: t.title, Details: t.desc || "", Raised: stamp(t.at), Status: STATUS_LABEL[t.status] || t.status }))],
     ["Notices", (d.notices || []).slice().sort((a, b) => a.at - b.at).map((n) => ({ Date: stamp(n.at), Category: n.cat, Title: n.title, Message: n.body }))],
@@ -474,6 +478,19 @@ table.mx.ledger-t td,table.mx.ledger-t th{padding:8px 10px;text-align:right}
 function statusOf(payments, flat, mKey) {
   const p = payments.filter((x) => x.flat === flat && x.month === mKey).sort((a, b) => b.submittedAt - a.submittedAt)[0];
   return p ? p.status : "none";
+}
+// Months still to be paid by a flat (all years, or one year), oldest first.
+const unpaidMonths = (payments, flat, year) => DUE_MONTHS.filter((k) => (!year || k.slice(0, 4) === String(year)) && statusOf(payments, flat, k) !== "approved");
+const owedBy = (payments, flat, cfg, year) => unpaidMonths(payments, flat, year).length * cfg.monthlyAmount;
+// Dues from years before this one.
+const arrearsOf = (payments, flat, cfg) => owedBy(payments, flat, cfg) - owedBy(payments, flat, cfg, YEAR);
+function YearPick({ year, setYear, style }) {
+  if (YEARS.length < 2) return null;
+  return (
+    <div className="seg" style={style}>
+      {YEARS.slice().reverse().map((y) => <button key={y} type="button" className={"btn sm " + (y === year ? "" : "ghost")} aria-pressed={y === year} onClick={() => setYear(y)}>{y}</button>)}
+    </div>
+  );
 }
 function Pill({ s }) {
   const map = { approved: ["p-ok", "Paid"], pending: ["p-pend", "Pending"], rejected: ["p-rej", "Rejected"],
@@ -1027,7 +1044,8 @@ function Profile({ user, logout }) {
 /* ------------------------------ HOME ------------------------------ */
 function Home({ user, cfg, payments, notices, tickets, visitors, go, showAccounts, installed, install }) {
   const myFlat = user.flat;
-  const owed = MONTHS.reduce((s, _, i) => (i > NOW_MONTH ? s : statusOf(payments, myFlat, monthKey(i)) === "approved" ? s : s + cfg.monthlyAmount), 0);
+  const owed = owedBy(payments, myFlat, cfg);
+  const arrears = arrearsOf(payments, myFlat, cfg);
   const myTix = tickets.filter((t) => t.flat === myFlat && t.status !== "resolved").length;
   const myVis = visitors.filter((v) => v.flat === myFlat && v.status === "expected").length;
   const latest = [...notices].sort((a, b) => b.at - a.at)[0];
@@ -1048,8 +1066,9 @@ function Home({ user, cfg, payments, notices, tickets, visitors, go, showAccount
       <div className="greet">Hello, {user.name.split(" ")[0]} 👋<small>Flat {myFlat} · Welcome to your Sunshine Homes community.</small></div>
 
       <div className="card dues-hero" style={{ marginTop: 12 }} onClick={() => go("dues")}>
-        <div className="lab">Maintenance outstanding · {YEAR}</div>
+        <div className="lab">Maintenance outstanding</div>
         <div className="big">{inr(owed)}</div>
+        {arrears > 0 && <div className="sub">Includes {inr(arrears)} from before {YEAR}</div>}
         <div className="sub">{owed > 0 ? "Tap to pay via UPI →" : "You're all paid up ✓"}</div>
       </div>
 
@@ -1082,11 +1101,13 @@ function Home({ user, cfg, payments, notices, tickets, visitors, go, showAccount
 /* ------------------------------ DUES ------------------------------ */
 function Dues({ flat, user, cfg, payments, save, flash }) {
   const [paying, setPaying] = useState(false);
+  const [year, setYear] = useState(YEAR);
   if (paying) return <PayForm flat={flat} user={user} cfg={cfg} payments={payments} save={save} flash={flash} done={() => setPaying(false)} />;
 
   const mine = payments.filter((p) => p.flat === flat).sort((a, b) => b.submittedAt - a.submittedAt);
-  const paidMonths = MONTHS.filter((_, i) => statusOf(payments, flat, monthKey(i)) === "approved").length;
-  const owed = MONTHS.reduce((s, _, i) => (i > NOW_MONTH ? s : statusOf(payments, flat, monthKey(i)) === "approved" ? s : s + cfg.monthlyAmount), 0);
+  const paidMonths = MONTHS.filter((_, i) => statusOf(payments, flat, monthKey(i, year)) === "approved").length;
+  const owed = owedBy(payments, flat, cfg);
+  const arrears = arrearsOf(payments, flat, cfg);
 
   return (
     <div className="fade">
@@ -1094,17 +1115,19 @@ function Dues({ flat, user, cfg, payments, save, flash }) {
       <div className="card dues-hero" style={{ marginTop: 12 }}>
         <div className="lab">Outstanding</div>
         <div className="big" style={{ color: owed ? "#FF8A7E" : "#7DE0C8" }}>{inr(owed)}</div>
-        <div className="sub">{paidMonths}/12 months cleared this year</div>
+        {arrears > 0 && <div className="sub">{inr(arrears)} from before {YEAR} + {inr(owed - arrears)} for {YEAR}</div>}
+        <div className="sub">{paidMonths}/12 months cleared in {year}</div>
         <button className="btn coral" style={{ marginTop: 14 }} onClick={() => setPaying(true)}>Pay via UPI</button>
       </div>
 
       <div className="card">
-        <p className="label">{YEAR} payment status</p>
+        <p className="label">{year} payment status</p>
+        <YearPick year={year} setYear={setYear} />
         <div className="monthgrid">
           {MONTHS.map((m, i) => {
-            const s = statusOf(payments, flat, monthKey(i));
+            const s = statusOf(payments, flat, monthKey(i, year));
             const cls = s === "approved" ? "ok" : s === "pending" ? "pend" : s === "rejected" ? "rej" : "";
-            const lbl = s === "approved" ? "PAID" : s === "pending" ? "PENDING" : s === "rejected" ? "REJECT" : i > NOW_MONTH ? "—" : "DUE";
+            const lbl = s === "approved" ? "PAID" : s === "pending" ? "PENDING" : s === "rejected" ? "REJECT" : isDue(i, year) ? "DUE" : "—";
             return <div key={m} className={"mchip " + cls} style={{ cursor: "default" }}>{m}<small>{lbl}</small></div>;
           })}
         </div>
@@ -1128,8 +1151,8 @@ function Dues({ flat, user, cfg, payments, save, flash }) {
 }
 
 function PayForm({ flat, user, cfg, payments, save, flash, done }) {
-  const open = MONTHS.map((m, i) => ({ m, i, key: monthKey(i) })).filter((x) => x.i <= NOW_MONTH && !["approved", "pending"].includes(statusOf(payments, flat, x.key)));
-  const [month, setMonth] = useState(open[0]?.key || monthKey(NOW_MONTH));
+  const open = DUE_MONTHS.filter((k) => !["approved", "pending"].includes(statusOf(payments, flat, k)));   // oldest first
+  const [month, setMonth] = useState(open[0] || monthKey(NOW_MONTH));
   const [amount, setAmount] = useState(String(cfg.monthlyAmount));
   const [name, setName] = useState(user?.name || "");
   const [ref, setRef] = useState("");
@@ -1159,7 +1182,7 @@ function PayForm({ flat, user, cfg, payments, save, flash, done }) {
         <p className="label">For month</p>
         <select className="input" value={month} onChange={(e) => setMonth(e.target.value)}>
           {open.length === 0 && <option value={monthKey(NOW_MONTH)}>No dues — all paid ✓</option>}
-          {open.map((x) => <option key={x.key} value={x.key}>{x.m} {YEAR}</option>)}
+          {open.map((k) => <option key={k} value={k}>{monthName(k)}</option>)}
         </select>
         <p className="label" style={{ marginTop: 13 }}>Amount</p>
         <input className="input" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} />
@@ -1436,7 +1459,9 @@ function AdminPanel({ cfg, saveCfg, payments, savePayments, decide, notices, sav
   const pending = payments.filter((p) => p.status === "pending").sort((a, b) => a.submittedAt - b.submittedAt);
   const openTix = tickets.filter((t) => t.status !== "resolved");
   const act = (id, status) => decide([{ id, status }]);
-  const collected = approved.reduce((s, p) => s + p.amount, 0);
+  const collected = approved.filter((p) => p.month.slice(0, 4) === String(YEAR)).reduce((s, p) => s + p.amount, 0);
+  const arrears = ALL_FLATS.reduce((s, f) => s + arrearsOf(payments, f, cfg), 0);
+  const arrearFlats = ALL_FLATS.filter((f) => arrearsOf(payments, f, cfg) > 0).length;
   const expectedSoFar = ALL_FLATS.length * (NOW_MONTH + 1) * cfg.monthlyAmount;
   const rate = expectedSoFar ? Math.round((collected / expectedSoFar) * 100) : 0;
   const residents = Object.values(users);
@@ -1481,7 +1506,7 @@ function AdminPanel({ cfg, saveCfg, payments, savePayments, decide, notices, sav
           <div className="stat">
             <div className="statbox"><div className="n">{inr(collected)}</div><div className="l">Collected {YEAR}</div></div>
             <div className="statbox"><div className="n">{pending.length}</div><div className="l">Pending approval</div></div>
-            <div className="statbox"><div className="n">{rate}%</div><div className="l">Collection rate</div></div>
+            <div className="statbox"><div className="n">{rate}%</div><div className="l">Collection rate {YEAR}</div></div>
             <div className="statbox"><div className="n">{openTix.length}</div><div className="l">Open complaints</div></div>
             <div className="statbox"><div className="n" style={{ color: acc.balance < 0 ? "var(--red)" : "var(--teal-d)" }}>{acc.balance < 0 ? "−" : ""}{inr(Math.abs(acc.balance))}</div><div className="l">Balance in hand</div></div>
             <div className="statbox"><div className="n">{inr(spentMonth)}</div><div className="l">Spent this month</div></div>
@@ -1492,10 +1517,16 @@ function AdminPanel({ cfg, saveCfg, payments, savePayments, decide, notices, sav
               <div className="lc-meta">Tap to check name, flat and mobile, then approve.</div>
             </div>
           )}
+          {arrears > 0 && (
+            <div className="card" style={{ marginTop: 13 }} onClick={() => setTab("reports")}>
+              <div className="lc-title">{inr(arrears)} still due from before {YEAR}</div>
+              <div className="lc-meta">{arrearFlats} flat{arrearFlats > 1 ? "s" : ""} · tap to see who owes what.</div>
+            </div>
+          )}
           <SheetCard sheetSync={sheetSync} flash={flash} compact />
           <div className="card" style={{ marginTop: 13 }}>
             <p className="label">Summary</p>
-            <p className="note" style={{ marginTop: 0 }}>{ALL_FLATS.length} flats · {residents.length} registered resident(s) across {flatsReg} flat(s) · maintenance {inr(cfg.monthlyAmount)}/mo · expected so far {inr(expectedSoFar)}. {pending.length ? `${pending.length} payment(s) await approval.` : "No payments awaiting approval."}</p>
+            <p className="note" style={{ marginTop: 0 }}>{ALL_FLATS.length} flats · {residents.length} registered resident(s) across {flatsReg} flat(s) · maintenance {inr(cfg.monthlyAmount)}/mo · expected so far in {YEAR} {inr(expectedSoFar)}. {pending.length ? `${pending.length} payment(s) await approval.` : "No payments awaiting approval."}</p>
           </div>
         </>
       )}
@@ -1603,7 +1634,7 @@ function Owners({ owners, save, users, payments, cfg, flash }) {
     if (name.trim()) next[edit] = { name: name.trim(), phone: ph }; else delete next[edit];
     save(next); setEdit(null); flash(edit + " saved");
   };
-  const owed = (f) => MONTHS.reduce((s, _, i) => (i <= NOW_MONTH && statusOf(payments, f, monthKey(i)) !== "approved" ? s + cfg.monthlyAmount : s), 0);
+  const owed = (f) => owedBy(payments, f, cfg);
   const ql = q.trim().toLowerCase();
   const known = ALL_FLATS.filter((f) => owners[f]).length;
   const byOwner = {};
@@ -1747,19 +1778,22 @@ function Expenses({ ledger, save, flash }) {
 /* --------------------------- MARK PAID ---------------------------- */
 function MarkPaid({ cfg, payments, save, decide, flash, owners }) {
   const [target, setTarget] = useState("ALL");
-  const [sel, setSel] = useState(() => { const s = {}; MONTHS.forEach((_, i) => { if (i <= NOW_MONTH) s[i] = true; }); return s; });
+  const [year, setYear] = useState(YEAR);
+  const dueSel = (y) => Object.fromEntries(MONTHS.map((_, i) => [i, isDue(i, y)]));
+  const [sel, setSel] = useState(() => dueSel(YEAR));
+  const pickYear = (y) => { setYear(y); setSel(y === YEAR ? dueSel(y) : {}); };   // earlier years: tap the months yourself
   const [amt, setAmt] = useState(String(cfg.monthlyAmount));
   const toggle = (i) => setSel((s) => ({ ...s, [i]: !s[i] }));
   const chosen = MONTHS.map((_, i) => i).filter((i) => sel[i]);
   const flats = target === "ALL" ? ALL_FLATS : [target];
   const toCreate = [];
-  flats.forEach((f) => chosen.forEach((i) => { if (statusOf(payments, f, monthKey(i)) !== "approved") toCreate.push({ f, i }); }));
+  flats.forEach((f) => chosen.forEach((i) => { if (statusOf(payments, f, monthKey(i, year)) !== "approved") toCreate.push({ f, i }); }));
   const apply = () => {
     if (chosen.length === 0) return flash("Pick at least one month");
     if (!amt || +amt <= 0) return flash("Enter a valid amount");
     if (toCreate.length === 0) return flash("Nothing to mark — already paid");
     const stamp = Date.now();
-    const fresh = toCreate.map(({ f, i }, n) => ({ id: uid(), flat: f, month: monthKey(i), amount: +amt, payer: "Committee entry", ref: "Manual", submittedAt: stamp + n }));
+    const fresh = toCreate.map(({ f, i }, n) => ({ id: uid(), flat: f, month: monthKey(i, year), amount: +amt, payer: "Committee entry", ref: "Manual", submittedAt: stamp + n }));
     save([...payments, ...fresh]); decide(fresh.map((x) => ({ id: x.id, status: "approved" }))); flash(`Marked ${fresh.length} payment(s) as paid`);
   };
   return (
@@ -1770,7 +1804,8 @@ function MarkPaid({ cfg, payments, save, decide, flash, owners }) {
         <option value="ALL">All 30 flats</option>
         {FLOORS.map((fl) => <optgroup key={fl.name} label={fl.name}>{fl.flats.map((f) => <option key={f} value={f}>{f}{owners[f] ? " · " + owners[f].name : ""}</option>)}</optgroup>)}
       </select>
-      <p className="label" style={{ marginTop: 13 }}>Months to mark paid</p>
+      <p className="label" style={{ marginTop: 13 }}>Months to mark paid · {year}</p>
+      <YearPick year={year} setYear={pickYear} />
       <div className="monthgrid">
         {MONTHS.map((m, i) => <div key={m} className={"mchip " + (sel[i] ? "ok" : "")} onClick={() => toggle(i)}>{m}<small>{sel[i] ? "✓ SEL" : "tap"}</small></div>)}
       </div>
@@ -1780,7 +1815,7 @@ function MarkPaid({ cfg, payments, save, decide, flash, owners }) {
       </div>
       <p className="label" style={{ marginTop: 13 }}>Amount per month</p>
       <input className="input" type="number" value={amt} onChange={(e) => setAmt(e.target.value)} />
-      <p className="note">Will create <b>{toCreate.length}</b> approved payment(s){target === "ALL" ? " across all flats" : " for " + target}. Total ≈ <b>{inr(toCreate.length * (+amt || 0))}</b>. Already-paid months are skipped.</p>
+      <p className="note">Will create <b>{toCreate.length}</b> approved payment(s){target === "ALL" ? " across all flats" : " for " + target} in {year}. Total ≈ <b>{inr(toCreate.length * (+amt || 0))}</b>. Already-paid months are skipped.</p>
       <button className="btn" style={{ marginTop: 8 }} onClick={apply}>Mark as Paid</button>
     </div>
   );
@@ -1788,16 +1823,18 @@ function MarkPaid({ cfg, payments, save, decide, flash, owners }) {
 
 /* --------------------------- ACCOUNTS ----------------------------- */
 function Accounts({ payments }) {
+  const [year, setYear] = useState(YEAR);
   return (
     <div className="card">
-      <p className="label">Account monitoring · every flat × month</p>
+      <p className="label">Account monitoring · every flat × month · {year}</p>
+      <YearPick year={year} setYear={setYear} />
       <div className="matrix-wrap">
         <table className="mx">
           <thead><tr><th className="fc">Flat</th>{MONTHS.map((m) => <th key={m}>{m}</th>)}</tr></thead>
           <tbody>
             {ALL_FLATS.map((f) => (
               <tr key={f}><td className="fc">{f}</td>
-                {MONTHS.map((_, i) => { const s = statusOf(payments, f, monthKey(i)); const c = s === "approved" ? "c-ok" : s === "pending" ? "c-pend" : s === "rejected" ? "c-rej" : "c-no"; return <td key={i}><span className={"cell " + c} /></td>; })}
+                {MONTHS.map((_, i) => { const s = statusOf(payments, f, monthKey(i, year)); const c = s === "approved" ? "c-ok" : s === "pending" ? "c-pend" : s === "rejected" ? "c-rej" : "c-no"; return <td key={i}><span className={"cell " + c} /></td>; })}
               </tr>
             ))}
           </tbody>
@@ -1813,28 +1850,29 @@ function Accounts({ payments }) {
 
 /* ---------------------------- REPORTS ----------------------------- */
 function Reports({ payments, cfg, ledger, owners }) {
-  const approved = payments.filter((p) => p.status === "approved");
-  const byMonth = MONTHS.map((_, i) => approved.filter((p) => p.month === monthKey(i)).reduce((s, p) => s + p.amount, 0));
+  const [year, setYear] = useState(YEAR);
+  const approved = payments.filter((p) => p.status === "approved" && p.month.slice(0, 4) === String(year));
+  const byMonth = MONTHS.map((_, i) => approved.filter((p) => p.month === monthKey(i, year)).reduce((s, p) => s + p.amount, 0));
   const maxM = Math.max(1, ...byMonth);
   const total = byMonth.reduce((a, b) => a + b, 0);
   const byFloor = FLOORS.map((fl) => ({ name: fl.name, total: approved.filter((p) => fl.flats.includes(p.flat)).reduce((s, p) => s + p.amount, 0) }));
-  const defaulters = ALL_FLATS.filter((f) => MONTHS.some((_, i) => i <= NOW_MONTH && statusOf(payments, f, monthKey(i)) !== "approved"));
-  const owedBy = (f) => MONTHS.reduce((s, _, i) => (i <= NOW_MONTH && statusOf(payments, f, monthKey(i)) !== "approved" ? s + cfg.monthlyAmount : s), 0);
-  const acc = accountTotals(payments, ledger, cfg, YEAR);
-  const outByMonth = MONTHS.map((_, i) => ledger.filter((e) => e.kind === "expense" && e.date.slice(0, 7) === monthKey(i)).reduce((s, e) => s + (+e.amount || 0), 0));
+  const defaulters = ALL_FLATS.filter((f) => unpaidMonths(payments, f).length > 0);   // all years
+  const acc = accountTotals(payments, ledger, cfg, year);
+  const outByMonth = MONTHS.map((_, i) => ledger.filter((e) => e.kind === "expense" && e.date.slice(0, 7) === monthKey(i, year)).reduce((s, e) => s + (+e.amount || 0), 0));
   return (
     <div>
+      <YearPick year={year} setYear={setYear} />
       <div className="card">
-        <p className="label">Yearly report · {YEAR}</p>
+        <p className="label">Yearly report · {year}</p>
         <div style={{ fontFamily: "Sora", fontSize: 28, fontWeight: 700, color: "var(--teal-d)" }}>{inr(total)}</div>
         <div className="label" style={{ marginTop: 2 }}>Total approved collection</div>
         <div className="kv" style={{ marginTop: 8 }}><span>Other income</span><span className="amt-in">{inr(acc.income)}</span></div>
         <div className="kv"><span>Expenses</span><span className="amt-out">{inr(acc.spent)}</span></div>
-        <div className="kv"><span>Surplus / deficit {YEAR}</span><span style={{ fontWeight: 700, color: acc.maint + acc.income - acc.spent < 0 ? "var(--red)" : "var(--green)" }}>{inr(acc.maint + acc.income - acc.spent)}</span></div>
+        <div className="kv"><span>Surplus / deficit {year}</span><span style={{ fontWeight: 700, color: acc.maint + acc.income - acc.spent < 0 ? "var(--red)" : "var(--green)" }}>{inr(acc.maint + acc.income - acc.spent)}</span></div>
         <div className="kv"><span>Balance in hand</span><span style={{ fontWeight: 700 }}>{acc.balance < 0 ? "−" : ""}{inr(Math.abs(acc.balance))}</span></div>
       </div>
       <div className="card">
-        <p className="label">Monthly expenses</p>
+        <p className="label">Monthly expenses · {year}</p>
         {MONTHS.map((m, i) => (
           <div className="bar-row" key={m}><span className="lab">{m}</span>
             <span className="bar-track"><span className="bar-fill" style={{ width: (outByMonth[i] / Math.max(1, ...outByMonth)) * 100 + "%", background: "var(--coral)" }} /></span>
@@ -1842,7 +1880,7 @@ function Reports({ payments, cfg, ledger, owners }) {
         ))}
       </div>
       <div className="card">
-        <p className="label">Monthly collection</p>
+        <p className="label">Monthly collection · {year}</p>
         {MONTHS.map((m, i) => (
           <div className="bar-row" key={m}><span className="lab">{m}</span>
             <span className="bar-track"><span className="bar-fill" style={{ width: (byMonth[i] / maxM) * 100 + "%" }} /></span>
@@ -1850,16 +1888,17 @@ function Reports({ payments, cfg, ledger, owners }) {
         ))}
       </div>
       <div className="card">
-        <p className="label">By floor</p>
+        <p className="label">By floor · {year}</p>
         {byFloor.map((fl) => (
           <div key={fl.name} style={{ display: "flex", justifyContent: "space-between", padding: "9px 0", borderBottom: "1px solid var(--line)" }}>
             <span style={{ fontWeight: 600, fontSize: 14 }}>{fl.name}</span><span style={{ fontWeight: 700, fontFamily: "Sora" }}>{inr(fl.total)}</span></div>
         ))}
       </div>
       <div className="card">
-        <p className="label">Defaulters · {defaulters.length} flat(s)</p>
+        <p className="label">Defaulters · {defaulters.length} flat(s) · all unpaid months</p>
         {defaulters.length === 0 && <div className="empty">Everyone is up to date 🎉</div>}
-        {defaulters.map((f) => <div key={f} className="kv"><span>{f}{owners[f] ? " · " + owners[f].name : ""}</span><span className="amt-out">{inr(owedBy(f))}</span></div>)}
+        {defaulters.map((f) => { const n = unpaidMonths(payments, f).length; const a = arrearsOf(payments, f, cfg); return (
+          <div key={f} className="kv"><span>{f}{owners[f] ? " · " + owners[f].name : ""}<div className="mini">{n} month{n > 1 ? "s" : ""}{a > 0 ? ` · ${inr(a)} from before ${YEAR}` : ""}</div></span><span className="amt-out">{inr(owedBy(payments, f, cfg))}</span></div>); })}
       </div>
     </div>
   );

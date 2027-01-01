@@ -34,6 +34,14 @@ window.RLL_DATA = {
   ],
   "updates": [
     {
+      "id": "u-sunshine-year-carry",
+      "date": "2027-01-02",
+      "type": "fix",
+      "title": "Sunshine Homes: unpaid 2026 months carry into 2027",
+      "body": "Unpaid maintenance from 2026 stays in each flat's outstanding amount and can still be paid in the app. Residents and the committee can switch between years in dues, mark paid, the dues grid and reports.",
+      "project": "raghuslogiclab-main"
+    },
+    {
       "id": "u-rll-forms-filling",
       "date": "2026-12-24",
       "type": "feature",
