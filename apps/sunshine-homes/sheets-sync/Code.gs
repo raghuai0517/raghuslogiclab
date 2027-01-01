@@ -146,20 +146,60 @@ function firestore_(path, opts) {
   }
 }
 
-// All app data: { config, payments, approvals, users, ledger, ... }, plus the raw text for change detection.
-function readAll_() {
-  var j = firestore_(COLL + "?pageSize=100");
-  var data = {}, raw = [];
-  (j.documents || []).forEach(function (d) {
-    var key = d.name.split("/").pop();
-    if (key === "sheetSync") return;
-    var v = d.fields && d.fields.v && d.fields.v.stringValue;
+// Turns one Firestore value into an ordinary one.
+function value_(v) {
+  if (!v) return null;
+  if ("stringValue" in v) return v.stringValue;
+  if ("integerValue" in v) return +v.integerValue;
+  if ("doubleValue" in v) return v.doubleValue;
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("arrayValue" in v) return (v.arrayValue.values || []).map(value_);
+  if ("mapValue" in v) return fields_(v.mapValue.fields);
+  return null;
+}
+function fields_(f) { var o = {}; Object.keys(f || {}).forEach(function (k) { o[k] = value_(f[k]); }); return o; }
+
+// Every record of one kind, page by page.
+function collection_(name) {
+  var out = [], token = "";
+  do {
+    var j = firestore_(name + "?pageSize=300" + (token ? "&pageToken=" + encodeURIComponent(token) : ""));
+    (j.documents || []).forEach(function (d) { var o = fields_(d.fields); o.id = d.name.split("/").pop(); out.push(o); });
+    token = j.nextPageToken || "";
+  } while (token);
+  return out;
+}
+
+// Changes with every save in the app. Reading this one small record every 5 minutes, instead of every payment,
+// keeps the free Firebase plan's daily limit safe.
+function rev_() {
+  try { return String(fields_(firestore_("meta/rev").fields).at || ""); } catch (e) { if (/answered 404/.test(e.message)) return ""; throw e; }
+}
+var KEYS = ["config", "notices", "ledger", "owners"];
+// The settings, notices, cashbook and owners documents, plus the raw text for change detection.
+function readDocs_() {
+  var data = {}, raw = ["rev=" + rev_()];
+  KEYS.forEach(function (key) {
+    var j;
+    try { j = firestore_(COLL + "/" + key); } catch (e) { if (/answered 404/.test(e.message)) return; throw e; }
+    var v = j.fields && j.fields.v && j.fields.v.stringValue;
     if (!v) return;
     raw.push(key + "=" + v);
-    try { data[key] = JSON.parse(v); } catch (e) {}
+    data[key] = JSON.parse(v);
   });
-  raw.sort();
   return { data: data, raw: raw.join("\n") };
+}
+// Payments, complaints, visitors, bookings and logins, in the form writeSheets_ uses.
+function readRecords_(data) {
+  data.approvals = {}; data.ticketStatus = {}; data.users = {};
+  data.payments = collection_("payments");
+  data.payments.forEach(function (p) { data.approvals[p.id] = { status: p.status, at: p.decidedAt }; });
+  data.tickets = collection_("tickets");
+  data.tickets.forEach(function (t) { data.ticketStatus[t.id] = t.status; });
+  data.visitors = collection_("visitors");
+  data.bookings = collection_("bookings");
+  collection_("members").forEach(function (m) { data.users[m.phone] = m; data.approvals["member:" + m.phone] = { status: "approved" }; });
+  return data;
 }
 
 function writeStatus_(status) {
@@ -178,7 +218,7 @@ function sync_(force) {
   try {
     var id = props.getProperty("SHEET_ID");
     ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
-    var all = readAll_();
+    var all = readDocs_();
     var hash = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, all.raw));
     var now = Date.now();
     var lastFull = +props.getProperty("LAST_FULL") || 0;
@@ -188,7 +228,7 @@ function sync_(force) {
       if (now - lastStatus > 30 * 60000) { writeStatus_(statusObj_(ss, props, null)); props.setProperty("LAST_STATUS", String(now)); }
       return { ok: true, skipped: true };
     }
-    var counts = writeSheets_(ss, all.data);
+    var counts = writeSheets_(ss, readRecords_(all.data));
     props.setProperties({ LAST_HASH: hash, LAST_FULL: String(now), LAST_STATUS: String(now), LAST_SYNC: new Date(now).toISOString(), LAST_COUNTS: JSON.stringify(counts) });
     try { writeStatus_(statusObj_(ss, props, null)); } catch (e) { /* the sheet is still up to date */ }
     return { ok: true, counts: counts.payments + " payments, " + counts.ledger + " expense/income entries, " + counts.residents + " residents" };
@@ -239,7 +279,7 @@ function writeSheets_(ss, d) {
   var curMonth = +Utilities.formatDate(new Date(), TZ, "M") - 1;
   var residentsOf = function (flat) {
     return Object.keys(users).map(function (k) { return users[k]; })
-      .filter(function (u) { return u.flat === flat && memberStatus(u.phone) === "approved"; })
+      .filter(function (u) { return (u.flats || [u.flat]).indexOf(flat) >= 0 && memberStatus(u.phone) === "approved"; })
       .map(function (u) { return u.name; }).join(", ");
   };
   var statusOf = function (flat, key) {
@@ -314,8 +354,8 @@ function writeSheets_(ss, d) {
   sum.setColumnWidth(1, 300); sum.setColumnWidths(2, 5, 140);
 
   /* Maintenance Payments */
-  var pRows = payments.map(function (p, i) {
-    return ["RCPT-" + ("000" + (i + 1)).slice(-4), p.flat, monthName_(p.month), +p.amount || 0, p.payer || "", p.phone ? "+91 " + p.phone : "",
+  var pRows = payments.map(function (p) {
+    return [p.no ? "RCPT-" + ("000" + p.no).slice(-Math.max(4, String(p.no).length)) : "", p.flat, monthName_(p.month), +p.amount || 0, p.payer || "", p.phone ? "+91 " + p.phone : "",
       p.ref || "", date_(p.submittedAt), LABEL[p.status] || p.status, date_(p.decidedAt)];
   });
   writeTab_(ss, "Maintenance Payments", 1,

@@ -1,0 +1,120 @@
+rules_version = '2';
+// Sunshine Homes: who can read and change what. Paste all of this into
+// Firebase console → Firestore Database → Rules, then Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // The committee: the admin address AND the account registered at the first committee login.
+    function adminAddress() {
+      return request.auth != null && request.auth.token.email == "admin@sunshine-homes-d5e7b.firebaseapp.com";
+    }
+    function admin() {
+      return adminAddress() && get(/databases/$(database)/documents/roles/admin).data.uid == request.auth.uid;
+    }
+    // A resident: has a member record made by the committee.
+    function me() {
+      return get(/databases/$(database)/documents/members/$(request.auth.uid)).data;
+    }
+    function resident() {
+      return request.auth != null && me().active == true;
+    }
+    function mine(flat) {
+      return resident() && flat in me().flats;
+    }
+
+    match /roles/admin {
+      allow get: if adminAddress();
+      allow create: if adminAddress() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'at']);
+    }
+
+    // Settings, notices, cashbook, totals: residents can only read. Owners list and old data: committee only.
+    match /sunshine/{key} {
+      allow read, write: if admin();
+      allow get: if key in ['config', 'notices', 'ledger', 'summary'] && resident();
+    }
+
+    match /meta/rev {
+      allow read: if admin();
+      allow create, update: if (admin() || resident())
+        && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at is int;
+    }
+
+    match /meta/receipts {
+      allow read, write: if admin();
+    }
+
+    // Needed before login, to know which password is the present one. Holds only a counter.
+    match /logins/{phone} {
+      allow get: if true;
+      allow list, write: if admin();
+    }
+
+    match /members/{uid} {
+      allow read, write: if admin();
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow update: if request.auth != null && request.auth.uid == uid && resource.data.active == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastLogin'])
+        && request.resource.data.lastLogin is int;
+    }
+
+    // A used UPI reference number. A resident can add one but never change or remove it, so it works only once.
+    match /refs/{ref} {
+      allow read, write: if admin();
+      allow create: if ref.matches('^[0-9]{12}$')
+        && request.resource.data.keys().hasOnly(['uid', 'flat', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && mine(request.resource.data.flat);
+    }
+
+    // A resident can add a payment for their own flat, always "pending". Only the committee approves, changes or removes.
+    match /payments/{id} {
+      allow read, write: if admin();
+      allow read: if mine(resource.data.flat);
+      allow create: if mine(request.resource.data.flat)
+        && request.resource.data.keys().hasOnly(['batch', 'flat', 'month', 'amount', 'payer', 'phone', 'ref', 'submittedAt', 'uid', 'status'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.amount is number && request.resource.data.amount > 0 && request.resource.data.amount <= 100000
+        && request.resource.data.month.matches('^20[0-9][0-9]-(0[1-9]|1[0-2])$')
+        && request.resource.data.ref.matches('^[0-9]{12}$')
+        && request.resource.data.payer is string && request.resource.data.payer.size() <= 80
+        && request.resource.data.submittedAt is int
+        && getAfter(/databases/$(database)/documents/refs/$(request.resource.data.ref)).data.uid == request.auth.uid;
+    }
+
+    match /tickets/{id} {
+      allow read, write: if admin();
+      allow read: if mine(resource.data.flat);
+      allow create: if mine(request.resource.data.flat)
+        && request.resource.data.keys().hasOnly(['flat', 'by', 'phone', 'cat', 'title', 'desc', 'at', 'uid', 'status'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'open'
+        && request.resource.data.title is string && request.resource.data.title.size() <= 200
+        && request.resource.data.desc is string && request.resource.data.desc.size() <= 2000;
+    }
+
+    match /visitors/{id} {
+      allow read, write: if admin();
+      allow read: if mine(resource.data.flat);
+      allow create: if mine(request.resource.data.flat)
+        && request.resource.data.keys().hasOnly(['flat', 'name', 'purpose', 'code', 'status', 'at', 'uid'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 100;
+      allow update: if mine(resource.data.flat)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status == 'arrived';
+    }
+
+    // Every resident sees which slots are taken. The address is date_slot_place, so a slot can be booked once.
+    match /bookings/{id} {
+      allow read: if admin() || resident();
+      allow write: if admin();
+      allow create: if mine(request.resource.data.flat)
+        && request.resource.data.keys().hasOnly(['flat', 'fac', 'fk', 'date', 'slot', 's', 'at', 'uid'])
+        && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.date + '_' + string(request.resource.data.s) + '_' + request.resource.data.fk;
+      allow delete: if mine(resource.data.flat);
+    }
+  }
+}

@@ -10,21 +10,10 @@ import TE from "./te.js";                          // Telugu words for the resid
 /* ================================================================== */
 
 /* --------------------- FIREBASE (LOGIN + DATA) -------------------- */
-/*  With FIREBASE_CONFIG filled in, the app:                            */
-/*   • logs residents in with their mobile number + the society         */
-/*     password. Firebase checks the password against ONE login account */
-/*     (SOCIETY_LOGIN_EMAIL below), so the password is never in this   */
-/*     code. To change it: Authentication → Users → delete that user,  */
-/*     then Add user again with the same email and the new password.    */
-/*   • keeps all society data in Firestore, shared live between every   */
-/*     resident's phone and the committee.                             */
-/*   • gives the committee its own login (ADMIN_LOGIN_EMAIL + its own   */
-/*     password). Only that login sees and runs the admin panel.        */
-/*  Firebase console setup: Authentication → Email/Password ON, users   */
-/*  for SOCIETY_LOGIN_EMAIL and ADMIN_LOGIN_EMAIL · Firestore rules: see */
-/*  the README (residents: read all, write submissions; committee: all).*/
-/*  If FIREBASE_CONFIG is null the app runs in DEMO mode: any password  */
-/*  of 4+ characters works and data stays in this browser.             */
+/*  Every person has a personal login: mobile number + their own password. The committee makes the logins in
+    Admin → Logins. The committee has one login of its own. Who may read and change what is enforced by
+    firestore.rules in the database itself, not by this code.
+    If FIREBASE_CONFIG is null the app runs in DEMO mode: data stays in this browser. */
 const FIREBASE_CONFIG = {
   // Firebase project "sunshine-homes" (web app "Sunshine Homes web"). These values are public by design;
   // access is protected by Firestore rules + phone sign-in, not by keeping this secret.
@@ -37,11 +26,8 @@ const FIREBASE_CONFIG = {
 };
 /* Set FIREBASE_CONFIG = null to switch back to DEMO mode. */
 const FIREBASE_VERSION = "13.1.0";
-/* The one Firebase account every resident logs in through (its password = the society password). */
-const SOCIETY_LOGIN_EMAIL = "residents@sunshine-homes-d5e7b.firebaseapp.com";
-/* The committee's separate login (its own password). Only this account can approve payments,
-   update complaints, post notices, change settings and remove residents. */
-const ADMIN_LOGIN_EMAIL = "admin@sunshine-homes-d5e7b.firebaseapp.com";
+const LOGIN_DOMAIN = "sunshine-homes-d5e7b.firebaseapp.com";   // personal logins are p<mobile>.<n>@this
+const ADMIN_LOGIN_EMAIL = "admin@" + LOGIN_DOMAIN;               // the committee's own login
 const ADMIN_USER = { role: "admin", phone: "admin", name: "Committee", flat: "Committee" };
 const SESSION_DAYS = 30;
 const ADMIN_SESSION_DAYS = 7;    // the committee logs in again every week
@@ -122,7 +108,6 @@ function useBusy() {
   };
   return [busy, run];
 }
-const memberKey = (phone) => "member:" + phone;
 // Owner register: { F101: { name, phone } }. A mobile number is 10 digits without +91.
 const cleanPhone = (p) => String(p || "").replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "").slice(-10);
 const flatsOfPhone = (owners, phone) => ALL_FLATS.filter((f) => owners[f] && owners[f].phone && owners[f].phone === phone);
@@ -148,14 +133,27 @@ const nextVoucher = (ledger, kind) => {
   return pre + String(max + 1).padStart(4, "0");
 };
 // Money in and out. Maintenance counts once the committee has approved it.
-function accountTotals(payments, ledger, cfg, year) {
+// The committee's app works out the maintenance totals and saves them in "summary", so residents see the
+// society's accounts without being able to read other flats' payments.
+function maintSummary(payments, cfg) {
+  const from = cfg.openingDate || "", months = {};
+  let sinceOpening = 0;
+  payments.forEach((p) => {
+    if (p.status !== "approved") return;
+    months[p.month] = (months[p.month] || 0) + (+p.amount || 0);
+    if (ymd(p.decidedAt || p.submittedAt) >= from) sinceOpening += +p.amount || 0;
+  });
+  return { months, sinceOpening };
+}
+const sameSummary = (a, b) => !!a && a.sinceOpening === b.sinceOpening && Object.keys(a.months).length === Object.keys(b.months).length && Object.keys(b.months).every((k) => a.months[k] === b.months[k]);
+function accountTotals(sum, ledger, cfg, year) {
   const inYear = (d) => !year || String(d).slice(0, 4) === String(year);
-  const maint = payments.filter((p) => p.status === "approved" && inYear(p.month)).reduce((s, p) => s + (+p.amount || 0), 0);
+  const maint = Object.keys(sum.months).filter(inYear).reduce((s, k) => s + sum.months[k], 0);
   const income = ledger.filter((e) => e.kind === "income" && inYear(e.date)).reduce((s, e) => s + (+e.amount || 0), 0);
   const spent = ledger.filter((e) => e.kind === "expense" && inYear(e.date)).reduce((s, e) => s + (+e.amount || 0), 0);
   // Balance in hand = opening balance + money received on/after the opening date − money spent on/after it.
   const from = cfg.openingDate || "";
-  const allMaint = payments.filter((p) => p.status === "approved" && ymd(p.decidedAt || p.submittedAt) >= from).reduce((s, p) => s + (+p.amount || 0), 0);
+  const allMaint = sum.sinceOpening;
   const allIn = ledger.filter((e) => e.kind === "income" && e.date >= from).reduce((s, e) => s + (+e.amount || 0), 0);
   const allOut = ledger.filter((e) => e.kind === "expense" && e.date >= from).reduce((s, e) => s + (+e.amount || 0), 0);
   return { maint, income, spent, balance: (+cfg.openingBalance || 0) + allMaint + allIn - allOut };
@@ -166,66 +164,136 @@ const withDefaults = (c) => { const { adminPin, adminPinHash, ...rest } = c || {
 const LS_PREFIX = "sunshine-homes:";
 const MODE = FIREBASE_CONFIG ? "online" : "demo";    // online = Firebase: password check + shared online data
 const COLL = "sunshine";                              // Firestore collection that holds the app's data
-const hasClaudeStorage = () => typeof window !== "undefined" && !!window.storage;
-let onSaveError = () => {};
-
 const mem = {};   // used when the browser doesn't allow saving (private windows, previews)
+/* Small things kept on this phone only: login session, language, text size, unfinished payment. */
 const local = {
-  key: (k, shared) => LS_PREFIX + (shared ? "s:" : "p:") + k,
-  get(k, shared) { try { const v = localStorage.getItem(local.key(k, shared)); if (v) return JSON.parse(v); } catch (e) {} const m = mem[local.key(k, shared)]; return m ? JSON.parse(m) : null; },
-  set(k, v, shared) { const s = JSON.stringify(v); try { localStorage.setItem(local.key(k, shared), s); } catch (e) { mem[local.key(k, shared)] = s; } },
-  del(k, shared) { delete mem[local.key(k, shared)]; try { localStorage.removeItem(local.key(k, shared)); } catch (e) {} },
+  get(k) { try { const v = localStorage.getItem(LS_PREFIX + "p:" + k); if (v) return JSON.parse(v); } catch (e) {} const m = mem[k]; return m ? JSON.parse(m) : null; },
+  set(k, v) { const s = JSON.stringify(v); try { localStorage.setItem(LS_PREFIX + "p:" + k, s); } catch (e) { mem[k] = s; } },
+  del(k) { delete mem[k]; try { localStorage.removeItem(LS_PREFIX + "p:" + k); } catch (e) {} },
 };
 
-/* storage: shared=true → visible to every resident (Firestore when Firebase is set up);
-   shared=false → this device only (the login session). */
-const store = {
-  // Returns null when a key doesn't exist yet. With strict=true, connection or
-  // permission errors are thrown instead of being treated as "no data".
-  async get(k, shared = true, strict = false) {
-    if (shared && MODE === "online") {
-      try { return await remoteGet(k); } catch (e) { if (strict) throw e; return null; }
-    }
-    if (hasClaudeStorage()) {
-      try { const r = await window.storage.get(k, shared); return r ? JSON.parse(r.value) : null; } catch (e) { return null; }
-    }
-    return local.get(k, shared);
+/* ---------------------------- DATABASE ----------------------------- */
+/* Where things are kept (who may read and write what is enforced by firestore.rules):
+     sunshine/<key>  config, notices, ledger, owners, summary, sheetSync — one document each: { v: "<json>", at }
+     members/<uid>   one per personal login: { phone, name, role, flat, flats, active, createdAt, lastLogin }
+     logins/<phone>  { n } — which login a mobile number uses now (goes up when the committee gives a new password)
+     payments/<id>   one per flat and month, with its own status, reason and decidedAt (only the committee can set those)
+     refs/<12 digits>  a UPI reference number that has been used
+     tickets/<id> · visitors/<id> · bookings/<date_slot_place>
+     meta/receipts   { n } — the last receipt number given (ops marked num: true take the next one)
+     meta/rev        changes with every save, so the Google Sheet script only copies when something is new
+     roles/admin     { uid } — the one committee account
+   api: get(path) · list(coll, where) · watch(path, cb, err) · watchAll(coll, where, cb, err) · commit(ops) · updateDoc(key, fn) */
+const clean = (o) => { const r = {}; Object.keys(o).forEach((k) => { if (o[k] !== undefined) r[k] = o[k]; }); return r; };
+const splitUp = (list, n) => { const out = []; for (let i = 0; i < list.length; i += n) out.push(list.slice(i, i + n)); return out; };
+const isDenied = (e) => !!e && (e.code === "permission-denied" || e.code === "already-exists");
+
+// If the internet drops in the middle, tell the person instead of waiting for ever.
+function inTime(work) {
+  const slow = new Promise((_, no) => setTimeout(() => { const e = new Error("timeout"); e.slow = true; no(e); }, 25000));
+  return Promise.race([work, slow]);
+}
+const needNet = () => { if (typeof navigator !== "undefined" && navigator.onLine === false) throw new Error("offline"); };
+
+const onlineApi = {
+  async get(path) {
+    const { fs, db } = await loadFirebase();
+    const s = await fs.getDoc(fs.doc(db, path));
+    return s.exists() ? s.data() : null;
   },
-  async set(k, v, shared = true) {
-    if (shared && MODE === "online") {
-      try { await remoteSet(k, v); } catch (e) { onSaveError(e); }
-      return;
-    }
-    if (hasClaudeStorage()) { try { await window.storage.set(k, JSON.stringify(v), shared); } catch (e) {} return; }
-    local.set(k, v, shared);
+  async list(coll, where) {
+    const { fs, db } = await loadFirebase();
+    const base = fs.collection(db, coll);
+    const s = await fs.getDocsFromServer(where ? fs.query(base, fs.where(where[0], where[1], where[2])) : base);
+    return s.docs.map((d) => ({ ...d.data(), id: d.id }));
   },
-  // The safe way to change shared data: reads the newest copy, applies fn(current) and saves, all in one step.
-  // If two people save at the same moment, both changes are kept. Throws if it couldn't be saved.
-  async update(k, fn) {
-    if (MODE === "online") return remoteUpdate(k, fn);
-    const next = fn(await store.get(k));
-    await store.set(k, next);
+  async watch(path, cb, err) {
+    const { fs, db } = await loadFirebase();
+    return fs.onSnapshot(fs.doc(db, path), (s) => cb(s.exists() ? s.data() : null), err);
+  },
+  async watchAll(coll, where, cb, err) {
+    const { fs, db } = await loadFirebase();
+    const base = fs.collection(db, coll);
+    return fs.onSnapshot(where ? fs.query(base, fs.where(where[0], where[1], where[2])) : base, (s) => cb(s.docs.map((d) => ({ ...d.data(), id: d.id }))), err);
+  },
+  // All of these changes are saved together, or none of them. A transaction always waits for the server,
+  // so nothing looks saved when it isn't.
+  async commit(ops) {
+    needNet();
+    const { fs, db } = await loadFirebase();
+    await inTime(fs.runTransaction(db, async (tx) => {
+      const counter = fs.doc(db, "meta/receipts"), numbered = ops.some((o) => o.num);
+      let n = 0;
+      if (numbered) { const s = await tx.get(counter); n = s.exists() ? s.data().n : 0; }
+      ops.forEach((o) => {
+        const ref = fs.doc(db, o.path), data = o.num ? { ...o.data, no: ++n } : o.data;
+        if (o.op === "delete") tx.delete(ref);
+        else if (o.op === "update") tx.update(ref, clean(data));
+        else tx.set(ref, clean(data));
+      });
+      if (numbered) tx.set(counter, { n });
+      tx.set(fs.doc(db, "meta/rev"), { at: Date.now() });
+    }));
+  },
+  async updateDoc(key, fn) {
+    needNet();
+    const { fs, db } = await loadFirebase();
+    const ref = fs.doc(db, COLL + "/" + key);
+    return inTime(fs.runTransaction(db, async (tx) => {
+      const s = await tx.get(ref);
+      const next = fn(s.exists() ? JSON.parse(s.data().v) : null);
+      tx.set(ref, { v: JSON.stringify(next), at: Date.now() });
+      return next;
+    }));
+  },
+};
+
+/* Demo: the same things kept in this browser only. */
+const demo = { docs: null, subs: new Set() };
+const demoDocs = () => { if (!demo.docs) demo.docs = local.get("db") || (typeof window !== "undefined" && window.__demoDocs) || {}; return demo.docs; };
+const demoSave = (docs) => { demo.docs = docs; local.set("db", docs); demo.subs.forEach((f) => f()); };
+const demoApi = {
+  async get(path) { return demoDocs()[path] || null; },
+  async list(coll, where) { let out = []; const un = await demoApi.watchAll(coll, where, (rows) => { out = rows; }); un(); return out; },
+  async watch(path, cb) { const f = () => cb(demoDocs()[path] || null); demo.subs.add(f); f(); return () => demo.subs.delete(f); },
+  async watchAll(coll, where, cb) {
+    const ok = (d) => !where || (where[1] === "==" ? d[where[0]] === where[2] : d[where[0]] >= where[2]);
+    const f = () => cb(Object.entries(demoDocs()).filter(([p, d]) => p.startsWith(coll + "/") && ok(d)).map(([p, d]) => ({ ...d, id: p.slice(coll.length + 1) })));
+    demo.subs.add(f); f(); return () => demo.subs.delete(f);
+  },
+  async commit(ops) {
+    await sleep(150);
+    const next = { ...demoDocs() };
+    let n = (next["meta/receipts"] || { n: 0 }).n;
+    ops.map((o) => (o.num ? { ...o, data: { ...o.data, no: ++n } } : o)).forEach((o) => {
+      if (o.op === "create" && next[o.path]) { const e = new Error("exists"); e.code = "already-exists"; throw e; }
+      if (o.op === "delete") delete next[o.path];
+      else next[o.path] = o.op === "update" ? { ...next[o.path], ...clean(o.data) } : clean(o.data);
+    });
+    demoSave({ ...next, "meta/receipts": { n } });
+  },
+  async updateDoc(key, fn) {
+    const d = demoDocs()[COLL + "/" + key];
+    const next = fn(d ? JSON.parse(d.v) : null);
+    demoSave({ ...demoDocs(), [COLL + "/" + key]: { v: JSON.stringify(next), at: Date.now() } });
     return next;
   },
-  async del(k, shared = true) {
-    if (hasClaudeStorage()) { try { await window.storage.delete(k, shared); } catch (e) {} return; }
-    local.del(k, shared);
-  },
 };
+const api = MODE === "online" ? onlineApi : demoApi;
 
 /* ------------------------- FIREBASE + LOGIN ------------------------ */
-let fb = null;                 // { auth, mod, fs, db }
+let fb = null;                 // { appMod, auth, mod, fs, db }
 const dynImport = (u) => new Function("u", "return import(u)")(u);
 const FB_ERR = {
   "auth/invalid-credential": "Incorrect password.",
   "auth/invalid-login-credentials": "Incorrect password.",
   "auth/wrong-password": "Incorrect password.",
-  "auth/user-not-found": "This login isn't set up yet. Please contact the committee.",
+  "auth/user-not-found": "Incorrect password.",
   "auth/too-many-requests": "Too many wrong attempts. Please wait a few minutes and try again.",
   "auth/network-request-failed": "Network error. Check your internet connection.",
-  "auth/operation-not-allowed": "Password login isn't switched on yet. Please contact the committee.",
   "auth/user-disabled": "This login has been turned off. Please contact the committee.",
 };
+const loginError = (e) => FB_ERR[e && e.code] || "Couldn't log in. Please try again.";
 
 async function loadFirebase() {
   if (fb) return fb;
@@ -236,38 +304,8 @@ async function loadFirebase() {
   const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(FIREBASE_CONFIG);
   const auth = mod.getAuth(app);
   auth.languageCode = "en";
-  fb = { auth, mod, fs, db: fs.getFirestore(app) };
+  fb = { appMod, auth, mod, fs, db: fs.getFirestore(app) };
   return fb;
-}
-
-/* Each key (payments, notices, users…) is one Firestore document: sunshine/<key> = { v: "<json>" } */
-async function remoteGet(k) {
-  const { fs, db } = await loadFirebase();
-  const snap = await fs.getDoc(fs.doc(db, COLL, k));
-  return snap.exists() ? JSON.parse(snap.data().v) : null;
-}
-async function remoteSet(k, v) {
-  const { fs, db } = await loadFirebase();
-  await fs.setDoc(fs.doc(db, COLL, k), { v: JSON.stringify(v), at: Date.now() });
-}
-async function remoteUpdate(k, fn) {
-  if (typeof navigator !== "undefined" && navigator.onLine === false) throw new Error("offline");
-  const { fs, db } = await loadFirebase();
-  const ref = fs.doc(db, COLL, k);
-  const work = fs.runTransaction(db, async (tx) => {
-    const snap = await tx.get(ref);
-    const next = fn(snap.exists() ? JSON.parse(snap.data().v) : null);
-    tx.set(ref, { v: JSON.stringify(next), at: Date.now() });
-    return next;
-  });
-  const slow = new Promise((_, no) => setTimeout(() => { const e = new Error("timeout"); e.slow = true; no(e); }, 25000));
-  return Promise.race([work, slow]);
-}
-async function remoteWatch(k, cb) {
-  const { fs, db } = await loadFirebase();
-  return fs.onSnapshot(fs.doc(db, COLL, k), (snap) => {
-    try { cb(snap.exists() ? JSON.parse(snap.data().v) : null); } catch (e) {}
-  }, () => {});
 }
 async function firebaseUser() {
   const { auth, mod } = await loadFirebase();
@@ -277,24 +315,134 @@ async function firebaseUser() {
   });
   return auth.currentUser;
 }
-
-// Checks a password with Firebase (who = "resident" or "admin"). The passwords are never stored in this code.
-async function checkPassword(password, who = "resident") {
-  if (MODE === "demo") {
-    await sleep(400);
-    return password.length >= 4 ? { ok: true } : { error: "Incorrect password." };
-  }
-  try {
-    const { auth, mod } = await loadFirebase();
-    await mod.signInWithEmailAndPassword(auth, who === "admin" ? ADMIN_LOGIN_EMAIL : SOCIETY_LOGIN_EMAIL, password);
-    return { ok: true };
-  } catch (e) {
-    return { error: FB_ERR[e?.code] || "Couldn't log in. Please try again." };
-  }
-}
-
 async function firebaseSignOut() {
   try { if (fb) await fb.mod.signOut(fb.auth); } catch (e) {}
+}
+// Each personal login is a Firebase account with a made-up address built from the mobile number. No e-mail is ever sent.
+const loginEmail = (phone, n) => `p${phone}.${n}@${LOGIN_DOMAIN}`;
+// Passwords made by the app are 8 digits, shown as "4829 1736". Spaces typed in a number don't matter.
+const tidyPassword = (pw) => (/^[\d\s]+$/.test(pw) ? pw.replace(/\s/g, "") : pw);
+function newPassword() {
+  const a = new Uint32Array(8); crypto.getRandomValues(a);
+  return Array.from(a, (x) => x % 10).join("");
+}
+
+// Resident login. Gives { member } or { error }.
+async function residentLogin(phone, password) {
+  try {
+    const entry = await api.get("logins/" + phone);
+    if (!entry) return { error: "This mobile number has no login yet. Please ask the committee." };
+    if (MODE === "demo") {
+      await sleep(300);
+      const all = demoDocs(); const p = Object.keys(all).find((x) => x.startsWith("members/") && all[x].phone === phone);
+      return password.length >= 4 && p ? { member: { ...all[p], uid: p.slice(8) } } : { error: "Incorrect password." };
+    }
+    const { auth, mod } = await loadFirebase();
+    const r = await mod.signInWithEmailAndPassword(auth, loginEmail(phone, entry.n), tidyPassword(password));
+    const m = await api.get("members/" + r.user.uid);
+    if (!m || !m.active) { await firebaseSignOut(); return { error: "This login has been turned off. Please contact the committee." }; }
+    return { member: { ...m, uid: r.user.uid } };
+  } catch (e) { return { error: e && /^auth\//.test(e.code || "") ? loginError(e) : "Couldn't reach the server. Please try again." }; }
+}
+
+// The first committee login registers its account as the committee. After that no other account is accepted,
+// even one made later with the same address.
+async function claimCommittee(uid) {
+  const r = await api.get("roles/admin");
+  if (r) return r.uid === uid;
+  const { fs, db } = await loadFirebase();
+  await fs.setDoc(fs.doc(db, "roles/admin"), { uid, at: Date.now() });
+  return true;
+}
+async function committeeLogin(password) {
+  if (MODE === "demo") { await sleep(300); return password.length >= 4 ? {} : { error: "Incorrect password." }; }
+  try {
+    const { auth, mod } = await loadFirebase();
+    const r = await mod.signInWithEmailAndPassword(auth, ADMIN_LOGIN_EMAIL, password);
+    if (await claimCommittee(r.user.uid)) return {};
+    await firebaseSignOut();
+    return { error: "This is not the registered committee account." };
+  } catch (e) { return { error: e && /^auth\//.test(e.code || "") ? loginError(e) : "Couldn't reach the server. Please try again." }; }
+}
+// Anyone can change their own password after typing the present one.
+async function changePassword(now, next) {
+  if (MODE === "demo") { await sleep(300); return {}; }
+  try {
+    const { auth, mod } = await loadFirebase();
+    await mod.signInWithEmailAndPassword(auth, auth.currentUser.email, tidyPassword(now));
+    await mod.updatePassword(auth.currentUser, tidyPassword(next));
+    return {};
+  } catch (e) { return { error: e && e.code === "auth/weak-password" ? "Choose a longer password." : loginError(e) }; }
+}
+
+// Committee: makes a login (or a new password) for one person. The old login of that number stops working at once.
+async function makeLogin(person) {
+  const password = newPassword();
+  const entry = await api.get("logins/" + person.phone);
+  let n = ((entry && entry.n) || 0) + 1, id = "";
+  if (MODE === "demo") id = "demo" + uid();
+  else {
+    needNet();
+    const { appMod, mod } = await loadFirebase();
+    // a second, separate connection, so the committee stays logged in
+    const maker = mod.getAuth(appMod.getApps().find((a) => a.name === "maker") || appMod.initializeApp(FIREBASE_CONFIG, "maker"));
+    for (let tries = 0; !id; tries++) {
+      try { id = (await mod.createUserWithEmailAndPassword(maker, loginEmail(person.phone, n), password)).user.uid; }
+      catch (e) {
+        if (e && e.code === "auth/email-already-in-use" && tries < 20) { n++; continue; }   // left over from an attempt that was cut off
+        if (e && /operation-not-allowed|admin-restricted/.test(e.code || "")) throw userError("Firebase doesn't allow new logins yet. Switch on “Enable create (sign-up)” in Authentication → Settings → User actions.");
+        if (e && e.code === "auth/too-many-requests") throw userError("Firebase is busy. Wait a few minutes and try again.");
+        throw e;
+      }
+    }
+    try { await mod.signOut(maker); } catch (e) {}
+  }
+  const before = await api.list("members", ["phone", "==", person.phone]);   // read fresh, so an earlier login can never be left working
+  const member = { phone: person.phone, name: person.name, role: person.role, flat: person.flat, flats: person.flats, active: true, createdAt: person.createdAt || Date.now(), lastLogin: 0 };
+  await api.commit([
+    ...before.map((m) => ({ op: "delete", path: "members/" + m.id })),
+    { op: "set", path: "members/" + id, data: member },
+    { op: "set", path: "logins/" + person.phone, data: { n } },
+  ]);
+  return { ...person, password: password.slice(0, 4) + " " + password.slice(4) };
+}
+
+/* ---------------------- MOVE FROM THE OLD APP ---------------------- */
+/* Before January 2027 all payments were in one document, and so on. This copies them, once, to the new places.
+   The old documents are left as they were. Safe to run again if it was cut off. */
+async function moveOldData(say) {
+  const old = {};
+  for (const k of ["payments", "approvals", "tickets", "ticketStatus", "visitors", "bookings"]) {
+    const d = await api.get(COLL + "/" + k); old[k] = d ? JSON.parse(d.v) : null;
+  }
+  const ap = old.approvals || {}, ts = old.ticketStatus || {};
+  const ops = [], seen = {};
+  const put = (path, data) => { if (seen[path]) return false; seen[path] = true; ops.push({ op: "set", path, data }); return true; };
+  // receipt numbers stay as they were: every old entry in the order it was submitted
+  const pays = [...(old.payments || [])].sort((a, b) => a.submittedAt - b.submittedAt).map((p, i) => { const a = ap[p.id] || {}; const { id, ...rest } = p; return { id, ...rest, amount: +p.amount || 0, status: a.status || "pending", decidedAt: a.at || null, reason: a.reason || null, no: i + 1 }; });
+  put("meta/receipts", { n: pays.length });
+  pays.forEach(({ id, ...p }) => {
+    if (!put("payments/" + id, p)) throw userError(`Two old payments have the same number (${id}). Nothing was moved.`);
+    if (/^\d{12}$/.test(p.ref || "") && p.status !== "rejected") put("refs/" + p.ref, { uid: "moved", flat: p.flat, at: p.submittedAt || 0 });
+  });
+  (old.tickets || []).forEach(({ id, ...x }) => put("tickets/" + id, { ...x, status: ts[id] || "open" }));
+  (old.visitors || []).forEach(({ id, ...x }) => put("visitors/" + id, x));
+  (old.bookings || []).forEach(({ id, ...x }) => { const b = bookingDoc(x); put("bookings/" + b.id, b.data); });
+  let done = 0;
+  for (const part of splitUp(ops, 200)) { await api.commit(part); done += part.length; say(`Moving… ${done} of ${ops.length}`); }
+  // read everything back and compare before saying it is finished
+  say("Checking…");
+  const now = await api.list("payments");
+  const byId = {}; now.forEach((p) => { byId[p.id] = p; });
+  const wrong = pays.filter((p) => { const q = byId[p.id]; return !q || q.amount !== p.amount || q.status !== p.status || q.flat !== p.flat || q.month !== p.month; });
+  if (wrong.length || now.length !== pays.length) throw userError(`The check failed: ${pays.length} payments before, ${now.length} now, ${wrong.length} different. Your old data is safe. Please try again.`);
+  return { payments: pays.length, approved: pays.filter((p) => p.status === "approved").reduce((s, p) => s + p.amount, 0) };
+}
+// A booking's address is its date, time and place, so the same slot can't be taken twice.
+function bookingDoc(b) {
+  const s = Math.max(0, SLOTS.indexOf(b.slot)), fk = encodeURIComponent(b.fac).replace(/[^A-Za-z0-9]/g, "-");
+  const { id, ...rest } = b;
+  return { id: `${b.date}_${s}_${fk}`, data: { ...rest, s, fk } };
 }
 
 /* ------------------------------ BACKUP ----------------------------- */
@@ -318,7 +466,7 @@ function backupSheets(d) {
   const byFlat = {};
   (d.payments || []).forEach((p) => { (byFlat[p.flat] = byFlat[p.flat] || []).push(p); });
   const dues = (year) => ALL_FLATS.map((f) => {
-    const row = { Flat: f, Residents: users.filter((u) => u.flat === f).map((u) => u.name).join(", ") };
+    const row = { Flat: f, Residents: users.filter((u) => u.flats.includes(f)).map((u) => u.name).join(", ") };
     MONTHS.forEach((m, i) => {
       const s = statusOf(d.payments || [], f, monthKey(i, year));
       row[m] = !isDue(i, year) && s === "none" ? "" : STATUS_LABEL[s] || s;
@@ -335,7 +483,7 @@ function backupSheets(d) {
     ["Notices", (d.notices || []).slice().sort((a, b) => a.at - b.at).map((n) => ({ Date: stamp(n.at), Category: n.cat, Title: n.title, Message: n.body }))],
     ["Visitors", (d.visitors || []).slice().sort((a, b) => a.at - b.at).map((v) => ({ Flat: v.flat, Visitor: v.name, Purpose: v.purpose, "Gate code": v.code, Status: v.status === "arrived" ? "Arrived" : "Expected", Created: stamp(v.at) }))],
     ["Bookings", (d.bookings || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1)).map((b) => ({ Flat: b.flat, Facility: b.fac, Date: b.date, Slot: b.slot, "Booked on": stamp(b.at) }))],
-    ["Owners", ALL_FLATS.map((f) => ({ Flat: f, Owner: (d.owners || {})[f]?.name || "", Mobile: (d.owners || {})[f]?.phone || "", "Registered in app": users.filter((u) => u.flat === f).map((u) => u.name).join(", ") }))],
+    ["Owners", ALL_FLATS.map((f) => ({ Flat: f, Owner: (d.owners || {})[f]?.name || "", Mobile: (d.owners || {})[f]?.phone || "", "Registered in app": users.filter((u) => u.flats.includes(f)).map((u) => u.name).join(", ") }))],
     ["Expenses & income", (d.ledger || []).slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.at - b.at)).map((e) => ({ Voucher: e.voucher, Date: e.date, Type: e.kind === "income" ? "Income" : "Expense", Category: e.cat, Description: e.desc || "", "Paid to / received from": e.party || "", Mode: e.mode, "Bill / ref": e.ref || "", "In (₹)": e.kind === "income" ? e.amount : "", "Out (₹)": e.kind === "expense" ? e.amount : "", "Entered": stamp(e.at) }))],
     ["Settings", [{ "UPI ID": d.cfg.upiId, "Monthly maintenance (₹)": d.cfg.monthlyAmount, "Backup taken": stamp(Date.now()) }]],
   ];
@@ -469,6 +617,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-align:center;t
 .mchip.pend{background:var(--amber-bg);border-color:#F1DDB2;color:var(--amber)}
 .mchip.rej{background:var(--red-bg);border-color:#EFC9C9;color:var(--red)}
 
+.dues-hero+.stat{margin-top:13px}
 .stat{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .statbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px}
 .statbox .n{font-family:'Sora','Noto Sans Telugu',sans-serif;font-size:22px;font-weight:700;line-height:1}
@@ -586,8 +735,8 @@ function monthList(items) {
   const run = keys.length > 2 && keys.every((k, i) => !i || n(k) === n(keys[i - 1]) + 1);
   return run ? monthName(keys[0]) + " – " + monthName(keys[keys.length - 1]) : keys.map(monthName).join(", ");
 }
-// Same numbering as the Google Sheet: every entry in the order it was submitted.
-const receiptNo = (payments, p) => "RCPT-" + String([...payments].sort((a, b) => a.submittedAt - b.submittedAt).findIndex((x) => x.id === p.id) + 1).padStart(4, "0");
+// Given once, when the committee approves. The Google Sheet shows the same number.
+const receiptNo = (p) => "RCPT-" + String(p.no || 0).padStart(4, "0");
 function YearPick({ year, setYear, style }) {
   if (YEARS.length < 2) return null;
   return (
@@ -607,14 +756,10 @@ function Pill({ s }) {
 /* ============================== APP =============================== */
 export default function App() {
   const [cfg, setCfg] = useState(DEFAULTS);
-  const [payRaw, setPayRaw] = useState([]);          // submissions (residents can write)
-  const [approvals, setApprovals] = useState({});    // paymentId → { status, at }   (committee only)
+  const [cols, setCols] = useState({});               // payments, tickets, visitors, bookings, members: { kind: { part: rows } }
   const [notices, setNotices] = useState([]);
-  const [tixRaw, setTixRaw] = useState([]);          // complaints (residents can write)
-  const [ticketStatus, setTicketStatusMap] = useState({}); // ticketId → status        (committee only)
-  const [visitors, setVisitors] = useState([]);
-  const [bookings, setBookings] = useState([]);
-  const [users, setUsers] = useState({});
+  const [oldUsers, setOldUsers] = useState({});       // people who used the old shared-password app (committee only)
+  const [summary, setSummary] = useState(null);       // maintenance totals residents may see
   const [ledger, setLedger] = useState([]);           // expenses & other income (committee only)
   const [owners, setOwners] = useState({});           // flat → { name, phone } (committee only)
   const [sheetSync, setSheetSync] = useState(null);   // written by the Google Sheets sync script
@@ -623,21 +768,21 @@ export default function App() {
   const [tab, setTab] = useState("home");
   const [toast, setToast] = useState("");
   const [loadErr, setLoadErr] = useState(false);
-  const [cfgLoaded, setCfgLoaded] = useState(false);  // true once the saved settings have been read
+  const [ready, setReady] = useState(false);          // true once everything has been read after login
 
-  const [lang, setLangState] = useState(() => local.get("lang", false) || "en");
-  const [size, setSizeState] = useState(() => local.get("size", false) || 1);
+  const [lang, setLangState] = useState(() => local.get("lang") || "en");
+  const [size, setSizeState] = useState(() => local.get("size") || 1);
   const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine !== false));
-  const [pickedFlat, setPickedFlat] = useState(() => local.get("flat", false));
-  const [draft, setDraftState] = useState(() => { const d = local.get("payDraft", false); return d && Date.now() - d.at < 3 * 86400000 ? d : null; });
+  const [pickedFlat, setPickedFlat] = useState(() => local.get("flat"));
+  const [draft, setDraftState] = useState(() => { const d = local.get("payDraft"); return d && Date.now() - d.at < 3 * 86400000 ? d : null; });
   const [paying, setPaying] = useState(false);
   LANG = user && user.role === "admin" ? "en" : lang;
-  const setLang = (v) => { local.set("lang", v, false); setLangState(v); };
-  const setSize = (v) => { local.set("size", v, false); setSizeState(v); };
-  const setDraft = (d) => { if (d) local.set("payDraft", d, false); else local.del("payDraft", false); setDraftState(d); };
+  const setLang = (v) => { local.set("lang", v); setLangState(v); };
+  const setSize = (v) => { local.set("size", v); setSizeState(v); };
+  const setDraft = (d) => { if (d) local.set("payDraft", d); else local.del("payDraft"); setDraftState(d); };
   const go = (to) => { setPaying(false); setTab(to); window.scrollTo(0, 0); };
   const goPay = () => { if (draft) pickFlat(draft.flat); setTab("dues"); setPaying(true); window.scrollTo(0, 0); };
-  const pickFlat = (f) => { local.set("flat", f, false); setPickedFlat(f); setPaying(false); };
+  const pickFlat = (f) => { local.set("flat", f); setPickedFlat(f); setPaying(false); };
   useEffect(() => { try { document.documentElement.lang = LANG; } catch (e) {} }, [lang, user?.role]);
   useEffect(() => {
     const on = () => setOnline(true), off = () => setOnline(false);
@@ -650,148 +795,131 @@ export default function App() {
   const toastTimer = useRef(0);
   const flash = (m) => { setToast(m); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(""), Math.max(2600, String(m).length * 75)); };
   const saveProblem = (e) => T(e && e.forUser ? e.message : e && e.slow ? "No reply from the server. Check whether it was saved before you try again." : "Not saved. Check your internet and try again.");
-  onSaveError = (e) => flash(saveProblem(e));
-
-  // Loads all shared data. Returns the users map, or null if the database couldn't be reached.
-  const loadShared = async (role) => {
-    try {
-      const keys = ["config", "payments", "approvals", "notices", "tickets", "ticketStatus", "visitors", "bookings", "users", "ledger", "sheetSync", "owners"];
-      const [c, p, ap, n, t, ts, v, b, u, lg, ss, ow] = await Promise.all(keys.map((k) => store.get(k, true, true)));
-      if (ow) setOwners(ow);
-      if (lg) setLedger(lg);
-      if (ss) setSheetSync(ss);
-      if (c) { setCfg(withDefaults(c)); setCfgLoaded(true); }
-      if (p) setPayRaw(p);
-      if (ap) setApprovals(ap);
-      if (n) setNotices(n); else if (MODE === "demo") seedNotices(setNotices);
-      if (t) setTixRaw(t);
-      if (ts) setTicketStatusMap(ts);
-      if (v) setVisitors(v);
-      if (b) setBookings(b);
-      const us = u || {};
-      setUsers(us);
-      setLoadErr(false);
-      return us;
-    } catch (e) {
-      setLoadErr(true);
-      return null;
-    }
-  };
 
   const boot = async () => {
-    setLoaded(false);
-    const sess = await store.get("session", false);
-    const asAdmin = !!(sess && sess.admin);
-    let valid = !!(sess && sess.exp > Date.now());
-    if (valid && MODE === "online") {
-      // the matching Firebase login must still be active on this device
-      try { const fu = await firebaseUser(); valid = !!fu && fu.email === (asAdmin ? ADMIN_LOGIN_EMAIL : SOCIETY_LOGIN_EMAIL); }
-      catch (e) { valid = false; }
-    }
-    if (MODE === "demo" || valid) {
-      const us = await loadShared(asAdmin ? "admin" : "resident");
-      if (valid && us && asAdmin) setUser(ADMIN_USER);
-      else if (valid && us && us[sess.phone]) setUser(us[sess.phone]);
-      else if (sess && us) store.del("session", false);
-    } else if (sess) {
-      store.del("session", false);
-    }
+    setLoaded(false); setLoadErr(false);
+    const sess = local.get("session");
+    try {
+      if (sess && sess.exp > Date.now()) {
+        const fu = MODE === "online" ? await firebaseUser() : null;
+        if (sess.admin) { if (MODE === "demo" || (fu && fu.email === ADMIN_LOGIN_EMAIL && (await claimCommittee(fu.uid)))) setUser(ADMIN_USER); else local.del("session"); }
+        else {
+          const id = MODE === "online" ? fu && fu.uid : sess.uid;
+          const m = id ? await api.get("members/" + id) : null;
+          if (m && m.active) setUser({ ...m, uid: id }); else local.del("session");
+        }
+      } else if (sess) local.del("session");
+    } catch (e) { if (isDenied(e)) local.del("session"); else setLoadErr(true); }
     setLoaded(true);
   };
   useEffect(() => { boot(); }, []);
 
-  // Firebase mode: keep everything in sync live while signed in
+  // A resident's own record: the committee can change their flats, or remove them.
+  const isAdmin = user?.role === "admin";
   useEffect(() => {
-    if (MODE !== "online" || !user) return;
-    const handlers = {
-      config: (v) => v && setCfg(withDefaults(v)),
-      payments: (v) => v && setPayRaw(v),
-      approvals: (v) => v && setApprovals(v),
-      notices: (v) => v && setNotices(v),
-      tickets: (v) => v && setTixRaw(v),
-      ticketStatus: (v) => v && setTicketStatusMap(v),
-      visitors: (v) => v && setVisitors(v),
-      bookings: (v) => v && setBookings(v),
-      users: (v) => { if (!v) return; setUsers(v); if (user.role !== "admin" && !v[user.phone]) signOut(true); },
-      ledger: (v) => v && setLedger(v),
-      owners: (v) => v && setOwners(v),
-      sheetSync: (v) => v && setSheetSync(v),
-    };
+    if (!user || isAdmin) return;
+    let alive = true, un = null;
+    api.watch("members/" + user.uid, (m) => { if (!alive) return; if (m && m.active) setUser((u) => (u && u.uid === user.uid ? { ...m, uid: user.uid } : u)); else signOut(true); }, () => {}).then((f) => { if (alive) un = f; else f(); }).catch(() => {});
+    return () => { alive = false; un && un(); };
+  }, [user?.uid, isAdmin]);
+
+  // Everything else stays in sync live while someone is logged in. A resident only ever receives their own flats' records.
+  const flatsKey = user && !isAdmin ? user.flats.join(",") : "";
+  useEffect(() => {
+    setReady(false); setLoadErr(false); setCols({});
+    if (!user) return;
     let alive = true;
-    const unsubs = [];
-    Object.entries(handlers).forEach(([k, h]) => {
-      remoteWatch(k, h).then((un) => { if (alive) unsubs.push(un); else un(); }).catch(() => {});
-    });
+    const unsubs = [], wait = new Set();
+    const track = (name, start) => {
+      wait.add(name);
+      start((fn) => (v) => { if (!alive) return; fn(v); if (wait.delete(name) && !wait.size) setReady(true); }, (e) => { if (alive) setLoadErr(true); })
+        .then((un) => { if (alive) unsubs.push(un); else un(); }).catch(() => alive && setLoadErr(true));
+    };
+    const json = (fn) => (d) => { try { fn(d ? JSON.parse(d.v) : null); } catch (e) {} };
+    const one = (key, fn) => track(key, (got, bad) => api.watch(COLL + "/" + key, got(json(fn)), bad));
+    const many = (kind, part, where) => track(kind + part, (got, bad) => api.watchAll(kind, where, got((rows) => setCols((c) => ({ ...c, [kind]: { ...c[kind], [part]: rows } }))), bad));
+    one("config", (v) => setCfg(withDefaults(v)));
+    one("notices", (v) => setNotices(v || []));
+    one("ledger", (v) => setLedger(v || []));
+    one("summary", (v) => setSummary(v));
+    if (isAdmin) {
+      one("owners", (v) => setOwners(v || {})); one("sheetSync", (v) => setSheetSync(v)); one("users", (v) => setOldUsers(v || {}));
+      ["payments", "tickets", "visitors", "bookings", "members"].forEach((k) => many(k, "all", null));
+    } else {
+      user.flats.forEach((f) => ["payments", "tickets", "visitors"].forEach((k) => many(k, f, ["flat", "==", f])));
+      many("bookings", "all", ["date", ">=", ymd(Date.now())]);
+    }
     return () => { alive = false; unsubs.forEach((un) => un()); };
-  }, [user?.phone]);
+  }, [user?.uid, user?.role === "admin", flatsKey]);
+  const col = (k) => Object.values(cols[k] || {}).flat();
+  const payments = col("payments"), tickets = col("tickets"), visitors = col("visitors"), bookings = col("bookings"), members = col("members").map((m) => ({ ...m, uid: m.id }));
+
   // save(fn) changes the newest saved copy and returns it, or false (with a message) if it couldn't be saved.
   // Nothing is shown as saved until the server has confirmed it.
   const mk = (setter, key, empty) => async (fn) => {
-    try { const next = await store.update(key, (cur) => fn(cur || empty)); setter(next); return next; }
+    try { const next = await api.updateDoc(key, (cur) => fn(cur || empty)); setter(next); return next; }
     catch (e) { flash(saveProblem(e)); return false; }
+  };
+  const commit = async (ops, denied) => {
+    try { await api.commit(ops); return true; }
+    catch (e) { flash(isDenied(e) && denied ? T(denied) : saveProblem(e)); return false; }
   };
   const changeCfg = mk((c) => setCfg(withDefaults(c)), "config", {});
   const saveCfg = (patch) => changeCfg((cur) => ({ ...cur, ...patch }));
-  // Status comes only from the committee's approvals / ticketStatus documents, never from what a resident submitted.
-  const payments = payRaw.map((p) => ({ ...p, status: (approvals[p.id] && approvals[p.id].status) || (MODE === "demo" && p.status) || "pending", decidedAt: approvals[p.id] && approvals[p.id].at, reason: approvals[p.id] && approvals[p.id].reason }));
-  const tickets = tixRaw.map((t) => ({ ...t, status: ticketStatus[t.id] || (MODE === "demo" && t.status) || "open" }));
-  const savePayments = mk(setPayRaw, "payments", []);
-  const saveTickets = mk(setTixRaw, "tickets", []);
-  const changeApprovals = mk(setApprovals, "approvals", {});
-  const decide = (entries) => changeApprovals((cur) => { const next = { ...cur }; entries.forEach(({ id, status, reason }) => { next[id] = { status, at: Date.now(), ...(reason ? { reason } : {}) }; }); return next; });
-  const changeTicketStatus = mk(setTicketStatusMap, "ticketStatus", {});
-  const setTicketStatus = (id, status) => changeTicketStatus((cur) => ({ ...cur, [id]: status }));
-  // A resident's UPI payment for one or more months. Checked against the newest data at the moment of saving.
+  const addRow = (kind, { id, ...data }) => commit([{ op: "create", path: kind + "/" + id, data: { ...data, uid: user.uid } }], "Not accepted by the server. Please tell the committee.");
+  // The committee's decision is written on the payment itself. A rejected payment frees its reference number, so it can be sent again.
+  const decide = async (entries) => {
+    const byId = {}; payments.forEach((p) => { byId[p.id] = p; });
+    const ids = new Set(entries.map((e) => e.id)), refs = {};
+    const ops = entries.map(({ id, status, reason }) => {
+      const p = byId[id];
+      if (p && /^\d{12}$/.test(p.ref || "")) refs[p.ref] = { op: status === "rejected" ? "delete" : "set", path: "refs/" + p.ref, data: { uid: p.uid || "committee", flat: p.flat, at: Date.now() } };
+      return { op: "update", num: status === "approved" && !(p && p.no), path: "payments/" + id, data: { status, reason: reason || null, decidedAt: status === "pending" ? null : Date.now() } };
+    });
+    Object.keys(refs).forEach((k) => { if (refs[k].op === "set" || !payments.some((p) => p.ref === k && !ids.has(p.id) && p.status !== "rejected")) ops.push(refs[k]); });
+    return commit(ops);
+  };
+  const markPaid = async (rows) => {
+    for (const part of splitUp(rows, 200)) if (!(await commit(part.map(({ id, ...data }) => ({ op: "create", num: true, path: "payments/" + id, data: { ...data, status: "approved", decidedAt: Date.now(), reason: null } }))))) return false;
+    return true;
+  };
+  const setTicketStatus = (id, status) => commit([{ op: "update", path: "tickets/" + id, data: { status } }]);
+  // A resident's UPI payment for one or more months. The months and the reference number are saved together or not at all.
   const submitPayment = async ({ flat, months, payer, phone, ref }) => {
     const batch = uid(), at = Date.now();
-    const rows = [...months].sort().map((month, n) => ({ id: uid(), batch, flat, month, amount: cfg.monthlyAmount, payer, phone, ref, submittedAt: at + n }));
-    const stOf = (p) => (approvals[p.id] && approvals[p.id].status) || "pending";
+    if (months.some((m) => ["approved", "pending"].includes(statusOf(payments, flat, m)))) return { error: "One of these months has already been sent or paid. Go back and check My Dues." };
     try {
-      const next = await store.update("payments", (cur) => {
-        const list = cur || [];
-        if (list.some((p) => p.ref === ref && stOf(p) !== "rejected")) throw userError("This reference number has already been used.");
-        if (months.some((m) => ["approved", "pending"].includes(statusOf(list.map((p) => ({ ...p, status: stOf(p) })), flat, m)))) throw userError("One of these months has already been sent or paid. Go back and check My Dues.");
-        return [...list, ...rows];
-      });
-      setPayRaw(next); return {};
-    } catch (e) { return { error: e && e.forUser ? e.message : e && e.slow ? "No reply from the server. Check whether it was saved before you try again." : "Not saved. Check your internet and try again." }; }
+      await api.commit([
+        { op: "create", path: "refs/" + ref, data: { uid: user.uid, flat, at } },
+        ...[...months].sort().map((month, n) => ({ op: "create", path: "payments/" + uid(), data: { batch, flat, month, amount: cfg.monthlyAmount, payer: payer.slice(0, 80), phone, ref, submittedAt: at + n, uid: user.uid, status: "pending" } })),
+      ]);
+      return {};
+    } catch (e) { return { error: isDenied(e) ? "This reference number has already been used." : e && e.slow ? "No reply from the server. Check whether it was saved before you try again." : "Not saved. Check your internet and try again." }; }
   };
   const saveNotices = mk(setNotices, "notices", []);
   const saveLedger = mk(setLedger, "ledger", []);
-  const saveOwners = mk(setOwners, "owners", {});
-  // New residents need the committee's OK. The decision lives in the committee-only "approvals" document.
-  // Until the committee has switched approvals on (cfg.memberApproval), everyone already registered counts as approved.
-  const memberStatus = (phone) => {
-    const a = approvals[memberKey(phone)];
-    if (a && a.status) return a.status;
-    // An owner who registers with the number in the owners list, for one of their own flats, is approved at once.
-    const u = users[phone];
-    if (u && owners[u.flat] && owners[u.flat].phone === phone) return "approved";
-    return cfg.memberApproval ? "pending" : "approved";
+  // When an owner's mobile changes, the flats that person's login can open change with it.
+  const saveOwners = async (fn) => {
+    const next = await mk(setOwners, "owners", {})(fn);
+    if (!next) return false;
+    const ops = members.filter((m) => m.role === "Owner").map((m) => { const f = flatsOfPhone(next, m.phone); return f.length && f.join() !== m.flats.join() ? { op: "update", path: "members/" + m.uid, data: { flats: f, flat: f.includes(m.flat) ? m.flat : f[0] } } : null; }).filter(Boolean);
+    if (ops.length) await commit(ops);
+    const gone = members.filter((m) => m.role === "Owner" && flatsOfPhone(owners, m.phone).length && !flatsOfPhone(next, m.phone).length);
+    if (gone.length) setTimeout(() => flash(`${gone[0].name} is no longer on the owners list. Remove the login in Logins if they have left.`), 2700);
+    return next;
   };
-  const decideMember = (phone, status) => decide([{ id: memberKey(phone), status }]);
-  // everything for backups: readable copy (with statuses) and the exact stored data
+  const users = {}; members.forEach((m) => { users[m.phone] = m; });
+  // everything for backups: a readable copy and the exact stored data
   const backupData = () => ({
     readable: { cfg, users, payments, tickets, notices, visitors, bookings, ledger, owners },
-    raw: { config: cfg, users, payments: payRaw, approvals, notices, tickets: tixRaw, ticketStatus, visitors, bookings, ledger, owners },
+    raw: { format: 2, config: cfg, members, payments, tickets, notices, visitors, bookings, ledger, owners },
   });
-
-  // First committee login after this update: approve everyone already registered, then switch approvals on.
+  // Keeps the totals residents see up to date whenever the committee's app is open.
   useEffect(() => {
-    if (!user || user.role !== "admin" || !cfgLoaded || cfg.memberApproval !== undefined) return;
-    changeApprovals((cur) => {
-      const next = { ...cur };
-      Object.keys(users).forEach((ph) => { if (!next[memberKey(ph)]) next[memberKey(ph)] = { status: "approved", at: Date.now() }; });
-      return next;
-    }).then((ok) => ok && saveCfg({ memberApproval: true }));
-  }, [user?.role, cfgLoaded, cfg.memberApproval]);
-
-  // Maintenance raised to ₹1000 a month (21 Nov 2026, applies to all months). Applied once on the next
-  // committee login; after that the committee can change it in Settings as usual.
-  useEffect(() => {
-    if (!user || user.role !== "admin" || !cfgLoaded || cfg.memberApproval === undefined || cfg.amount1000Applied) return;
-    saveCfg({ monthlyAmount: 1000, amount1000Applied: true });
-  }, [user?.role, cfgLoaded, cfg.amount1000Applied, cfg.memberApproval]);
+    if (!isAdmin || !ready || !cfg.movedAt) return;
+    const now = maintSummary(payments, cfg);
+    if (!sameSummary(summary, now)) mk(setSummary, "summary", {})(() => now);
+  }, [isAdmin, ready, cols.payments, cfg.openingDate, cfg.movedAt]);
 
   // "Install app" button (Android / desktop Chrome); iPhone users get Share → Add to Home Screen instructions.
   const [installEvt, setInstallEvt] = useState(() => (typeof window !== "undefined" && window.__shInstall) || null);
@@ -818,51 +946,35 @@ export default function App() {
     }
     setInstallHelp(true);
   };
-  const saveVisitors = mk(setVisitors, "visitors", []);
-  const saveBookings = mk(setBookings, "bookings", []);
-  const saveUsers = mk(setUsers, "users", {});
-
-  // called after the password is accepted (and registration done, for new numbers)
-  // returns false if the database couldn't be reached
-  const signIn = async (u, isNew) => {
-    let me;
-    try { setUsers(await store.update("users", (cur) => { const all = cur || {}; me = { ...(all[u.phone] || u), lastLogin: Date.now() }; return { ...all, [u.phone]: me }; })); }
-    catch (e) { flash(T("Couldn't reach the server — please try again")); return false; }
-    await store.set("session", { phone: u.phone, exp: Date.now() + SESSION_DAYS * 86400000 }, false);
-    if (MODE === "online") await loadShared("resident");
-    setUser(me); setTab("home");
-    flash(isNew ? T("Welcome to Sunshine Homes, {name}!", { name: me.name.split(" ")[0] }) : T("Logged in"));
-    return true;
+  const signIn = (member) => {
+    const at = Date.now();
+    local.set("session", { uid: member.uid, exp: at + SESSION_DAYS * 86400000 });
+    api.commit([{ op: "update", path: "members/" + member.uid, data: { lastLogin: at } }]).catch(() => {});
+    setUser({ ...member, lastLogin: at }); setTab("home");
+    flash(member.lastLogin ? T("Logged in") : T("Welcome to Sunshine Homes, {name}!", { name: member.name.split(" ")[0] }));
   };
-  // committee login (after its password is accepted)
-  const signInAdmin = async () => {
-    if (!(await loadShared("admin"))) { flash("Couldn't reach the server — please try again"); return false; }
-    await store.set("session", { admin: true, exp: Date.now() + ADMIN_SESSION_DAYS * 86400000 }, false);
-    setUser(ADMIN_USER); setTab("home");
-    flash("Logged in as committee");
-    return true;
+  const signInAdmin = () => {
+    local.set("session", { admin: true, exp: Date.now() + ADMIN_SESSION_DAYS * 86400000 });
+    setUser(ADMIN_USER); setTab("home"); flash("Logged in as committee");
   };
   const signOut = async (removed) => {
-    await store.del("session", false);
+    local.del("session");
+    setUser(null); setLoadErr(false);
     await firebaseSignOut();
-    setDraft(null); local.del("flat", false); setPickedFlat(null); setPaying(false);
-    setUser(null); setTab("home");
+    setDraft(null); local.del("flat"); setPickedFlat(null); setPaying(false);
+    setTab("home");
     flash(T(removed === true ? "Your account was removed by the committee" : "Logged out"));
   };
 
-  // An owner whose mobile is on several flats in the owners list can switch between them.
-  const myFlats = user && user.role !== "admin" ? [...new Set([user.flat, ...flatsOfPhone(owners, user.phone)])] : [];
+  // An owner with several flats can switch between them.
+  const myFlats = user && !isAdmin ? user.flats : [];
   const myFlat = myFlats.includes(pickedFlat) ? pickedFlat : user?.flat;
   const myDraft = draft && myFlats.includes(draft.flat) ? draft : null;
-  const isAdmin = user?.role === "admin";
-  const myStatus = user && !isAdmin ? memberStatus(user.phone) : "approved";
   const myOpenTix = tickets.filter((t) => t.flat === myFlat && t.status !== "resolved").length;
-  const inApp = loaded && user && !isAdmin && myStatus === "approved";   // resident screens
-  const waiting = loaded && user && !isAdmin && myStatus !== "approved"; // registered, awaiting committee
-  const inAdmin = loaded && user && isAdmin;    // committee screens
+  const inApp = loaded && user && !isAdmin && ready;   // resident screens
+  const inAdmin = loaded && user && isAdmin && ready;  // committee screens
   useEffect(() => { if (loaded && user && !isAdmin) clearOwnersImport(); }, [loaded, user?.phone]);
   const showAccounts = cfg.showAccounts !== false;
-  const pendingMembers = Object.values(users).filter((u) => memberStatus(u.phone) === "pending").length;
 
   return (
     <div className="wrap">
@@ -879,7 +991,7 @@ export default function App() {
             {inApp && myFlats.length > 1 && <select className="flatchip" aria-label={T("My flats")} value={myFlat} onChange={(e) => pickFlat(e.target.value)}>{myFlats.map((f) => <option key={f} value={f} style={{ color: "#16242E" }}>{f}</option>)}</select>}
             {inAdmin && <span className="flatchip" style={{ cursor: "default" }}>🛡️ Committee</span>}
           </div>
-          {!inAdmin && (!inApp || tab === "home") && (
+          {!isAdmin && (!inApp || tab === "home") && (
             <div className="prefs">
               <div role="group" aria-label="Language / భాష">
                 <button className={lang === "en" ? "on" : ""} aria-pressed={lang === "en"} lang="en" onClick={() => setLang("en")}>English</button>
@@ -894,50 +1006,48 @@ export default function App() {
         {!online && <div className="offline" role="status">📶 {T("No internet. You can look, but nothing can be saved now.")}</div>}
 
         <div className={"content" + (size > 1 && !inAdmin ? " big-text" : "")} style={size > 1 && !inAdmin ? { zoom: size } : undefined}>
-          {!loaded && <div className="empty">{T("Loading your community…")}</div>}
+          {(!loaded || (user && !ready && !loadErr)) && <div className="empty">{T("Loading your community…")}</div>}
 
-          {loaded && !user && loadErr && (
+          {loaded && loadErr && !ready && (
             <div className="card fade" style={{ marginTop: 20, textAlign: "center" }}>
               <div style={{ fontSize: 34 }}>📶</div>
               <h3 style={{ margin: "8px 0 4px" }}>{T("Can't reach Sunshine Homes")}</h3>
               <p className="note" style={{ marginTop: 0 }}>{T("Check your internet connection and try again.")}</p>
-              <button className="btn" style={{ marginTop: 12 }} onClick={boot}>{T("Try again")}</button>
+              <button className="btn" style={{ marginTop: 12 }} onClick={() => location.reload()}>{T("Try again")}</button>
             </div>
           )}
           {loaded && !user && !loadErr && <Auth onDone={signIn} onAdmin={signInAdmin} />}
           {loaded && !user && !installed && <button className="btn ghost" style={{ marginTop: 12 }} onClick={install}>📲 {T("Install app on this phone")}</button>}
 
-          {waiting && <Waiting user={user} status={myStatus} cfg={cfg} logout={signOut} />}
-
           {inAdmin && (
-            <AdminPanel cfg={cfg} saveCfg={saveCfg} payments={payments} savePayments={savePayments} decide={decide}
+            <AdminPanel cfg={cfg} saveCfg={saveCfg} payments={payments} markPaid={markPaid} decide={decide}
               notices={notices} saveNotices={saveNotices} tickets={tickets} setTicketStatus={setTicketStatus}
-              users={users} saveUsers={saveUsers} flash={flash} signOut={signOut} backupData={backupData}
-              ledger={ledger} saveLedger={saveLedger} memberStatus={memberStatus} decideMember={decideMember}
-              pendingMembers={pendingMembers} sheetSync={sheetSync} owners={owners} saveOwners={saveOwners} />
+              users={users} members={members} oldUsers={oldUsers} flash={flash} signOut={signOut} backupData={backupData}
+              ledger={ledger} saveLedger={saveLedger} sheetSync={sheetSync} owners={owners} saveOwners={saveOwners} />
           )}
 
           {inApp && tab === "home" && (
             <Home user={user} flat={myFlat} cfg={cfg} payments={payments} notices={notices} tickets={tickets} pay={goPay} draft={myDraft} dropDraft={() => setDraft(null)}
               visitors={visitors} go={go} showAccounts={showAccounts} installed={installed} install={install} />
           )}
-          {inApp && tab === "profile" && <Profile user={user} logout={signOut} myFlats={myFlats} />}
+          {inApp && tab === "profile" && <Profile user={user} logout={signOut} myFlats={myFlats} flash={flash} />}
           {inApp && tab === "dues" && (
             <Dues key={myFlat} flat={myFlat} user={user} cfg={cfg} payments={payments} submitPayment={submitPayment} flash={flash}
               paying={paying} setPaying={(v) => { setPaying(v); window.scrollTo(0, 0); }} draft={myDraft} setDraft={setDraft} />
           )}
           {inApp && tab === "notices" && <Notices notices={notices} />}
           {inApp && tab === "help" && (
-            <Helpdesk flat={myFlat} user={user} tickets={tickets} save={saveTickets} flash={flash} />
+            <Helpdesk flat={myFlat} user={user} tickets={tickets} save={(row) => addRow("tickets", row)} flash={flash} />
           )}
           {inApp && tab === "visitors" && (
-            <Visitors flat={myFlat} visitors={visitors} save={saveVisitors} flash={flash} />
+            <Visitors flat={myFlat} visitors={visitors} save={(row) => addRow("visitors", row)} arrived={(id) => commit([{ op: "update", path: "visitors/" + id, data: { status: "arrived" } }])} flash={flash} />
           )}
           {inApp && tab === "amenities" && (
-            <Amenities flat={myFlat} bookings={bookings} save={saveBookings} flash={flash} facilities={cfg.facilities || []} />
+            <Amenities flat={myFlat} bookings={bookings} save={(b) => { const d = bookingDoc(b); return commit([{ op: "create", path: "bookings/" + d.id, data: { ...d.data, uid: user.uid } }], "That time is already booked"); }}
+              cancel={(id) => commit([{ op: "delete", path: "bookings/" + id }])} flash={flash} facilities={cfg.facilities || []} />
           )}
           {inApp && tab === "directory" && <Directory contacts={cfg.contacts || DEFAULT_CONTACTS} />}
-          {inApp && tab === "accounts" && showAccounts && <SocietyAccounts payments={payments} ledger={ledger} cfg={cfg} />}
+          {inApp && tab === "accounts" && showAccounts && <SocietyAccounts summary={summary || { months: {}, sinceOpening: 0 }} ledger={ledger} cfg={cfg} />}
         </div>
 
         {inApp && (
@@ -959,96 +1069,42 @@ export default function App() {
   );
 }
 
-function seedNotices(setNotices) {
-  const base = [
-    { id: uid(), cat: "Notice", title: "Water tank cleaning — Sat 9 AM", body: "Annual overhead & underground tank cleaning this Saturday from 9 AM to 1 PM. Water supply will be paused during this window. Please store enough water.", at: Date.now() - 86400000 * 2 },
-    { id: uid(), cat: "Event", title: "Community Diwali get-together", body: "Join your neighbours for snacks, music and rangoli in the clubhouse. Families welcome!", at: Date.now() - 86400000 * 5 },
-  ];
-  setNotices(base); store.set("notices", base);
-}
-
 /* ---------------------- AUTH (MOBILE + PASSWORD) ------------------- */
 function Auth({ onDone, onAdmin }) {
   const [who, setWho] = useState("resident"); // resident | admin
-  const [step, setStep] = useState("login"); // login → (register | retry)
   const [phone, setPhone] = useState("");
   const [pw, setPw] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [name, setName] = useState("");
-  const [flat, setFlat] = useState("");
-  const [role, setRole] = useState(ROLES[0]);
-  const [ownFlats, setOwnFlats] = useState([]);   // flats the owners list gives for this mobile
-
   const validPhone = /^[6-9]\d{9}$/.test(phone);
 
   const login = async () => {
     if (who === "resident" && !validPhone) return setErr(T("Enter a valid 10-digit mobile number."));
     if (!pw) return setErr(T("Enter the password."));
     setBusy(true); setErr("");
-    const r = await checkPassword(pw, who);
+    const r = who === "admin" ? await committeeLogin(pw) : await residentLogin(phone, pw);
     if (r.error) { setBusy(false); return setErr(T(r.error)); }
-    setPw("");
-    if (who === "admin") { const ok = await onAdmin(); if (ok === false) setBusy(false); return; }
-    await lookup();
+    if (who === "admin") onAdmin(); else onDone(r.member);
   };
   const switchWho = (w) => { setWho(w); setErr(""); setPw(""); setShowPw(false); };
 
-  // after the password is accepted: existing resident → straight in, new number → register
-  const lookup = async () => {
-    setBusy(true); setErr("");
-    let users;
-    try { users = (await store.get("users", true, true)) || {}; }
-    catch (e) {
-      setBusy(false); setStep("retry");
-      return setErr(T("Couldn't reach the server. Check your internet and tap Try again."));
-    }
-    if (users[phone]) {
-      const ok = await onDone(users[phone], false);
-      if (ok === false) { setBusy(false); setStep("retry"); }
-    } else {
-      // Known owner? Fill in their name and flat from the committee's owners list.
-      let owners = {};
-      try { owners = (await store.get("owners", true, false)) || {}; } catch (e) {}
-      const mine = flatsOfPhone(owners, phone);
-      setOwnFlats(mine);
-      if (mine.length) { setName(owners[mine[0]].name); setFlat(mine[0]); setRole("Owner"); }
-      setBusy(false); setStep("register");
-    }
-  };
-
-  const register = async () => {
-    if (name.trim().length < 2) return setErr(T("Enter your full name."));
-    if (!flat) return setErr(T("Select your flat."));
-    setErr(""); setBusy(true);
-    const ok = await onDone({ phone, name: name.trim(), flat, role, createdAt: Date.now() }, true);
-    if (ok === false) { setBusy(false); setErr(T("Couldn't reach the server. Please try again.")); }
-  };
-
-  const head = {
-    login: who === "admin"
-      ? ["🛡️", "Committee login", "For the management committee only — enter the committee password."]
-      : ["🔐", "Login or Register", "Enter your mobile number and the Sunshine Homes password."],
-    register: ["📝", "Complete registration", ownFlats.length ? "We found you in the owners list — check and continue." : "Tell us who you are and which flat you live in."],
-    retry: ["📶", "Almost there", "Password accepted ✓"],
-  }[step];
+  const head = who === "admin"
+    ? ["🛡️", "Committee login", "For the management committee only — enter the committee password."]
+    : ["🔐", "Login", "Enter your mobile number and your own password."];
 
   return (
-    <div className="fade" key={step}>
+    <div className="fade">
       <div className="auth-hero">
         <div className="auth-ic">{head[0]}</div>
         <div className="greet">{T(head[1])}<small>{T(head[2])}</small></div>
       </div>
 
-      {step === "login" && (
         <div className="tabs" role="tablist" style={{ marginBottom: 12 }}>
           <button type="button" role="tab" aria-selected={who === "resident"} className={"tab" + (who === "resident" ? " on" : "")} style={{ flex: 1 }} onClick={() => switchWho("resident")}>🏠 {T("Resident")}</button>
           <button type="button" role="tab" aria-selected={who === "admin"} className={"tab" + (who === "admin" ? " on" : "")} style={{ flex: 1 }} onClick={() => switchWho("admin")}>🛡️ {T("Committee")}</button>
         </div>
-      )}
 
-      {step === "login" && (
         <form className="card" onSubmit={(e) => { e.preventDefault(); if (!busy) login(); }}>
           {who === "resident" && (<>
           <label className="label" htmlFor="sh-mobile">{T("Mobile number")}</label>
@@ -1063,7 +1119,7 @@ function Auth({ onDone, onAdmin }) {
           <label className="label" htmlFor="sh-pw" style={{ marginTop: who === "resident" ? 13 : 0 }}>{T(who === "admin" ? "Committee password" : "Password")}</label>
           <div className="pw-row">
             <input id="sh-pw" className="input" type={showPw ? "text" : "password"} autoComplete="current-password" name="password" autoCapitalize="none" autoCorrect="off" spellCheck={false}
-              value={pw} placeholder={T(who === "admin" ? "Committee password" : "Society password")}
+              value={pw} placeholder={T(who === "admin" ? "Committee password" : "Your password")}
               onChange={(e) => { setErr(""); setPw(e.target.value); }} />
             <button type="button" className="linkbtn" onClick={() => setShowPw((v) => !v)}>{T(showPw ? "Hide" : "Show")}</button>
           </div>
@@ -1072,48 +1128,11 @@ function Auth({ onDone, onAdmin }) {
             {T(busy ? "Checking…" : who === "admin" ? "Login as committee" : "Login")}
           </button>
           {who === "resident" && <>
-            <p className="note">{T("First time? Enter your number and the password given by the committee. Next, we ask your name and flat.")}</p>
-            <p className="note">{T("Forgot the password? Ask any committee member.")}</p>
+            <p className="note">{T("First time? The committee sends your password to you on WhatsApp.")}</p>
+            <p className="note">{T("Forgot your password? Ask the committee for a new one.")}</p>
           </>}
           {MODE === "demo" && <div className="demo-note"><b>Demo:</b> any password with 4 or more characters works. Nothing is sent anywhere.</div>}
         </form>
-      )}
-
-      {step === "retry" && (
-        <div className="card">
-          {err && <div className="err" role="alert" style={{ marginTop: 0 }}>{err}</div>}
-          <button className="btn" style={{ marginTop: 14 }} disabled={busy} onClick={lookup}>
-            {T(busy ? "Connecting…" : "Try again")}
-          </button>
-        </div>
-      )}
-
-      {step === "register" && (
-        <div className="card">
-          <p className="label">{T("Mobile number")}</p>
-          <div className="input lock">{fmtPhone(phone)}</div>
-          <label className="label" htmlFor="sh-name" style={{ marginTop: 13 }}>{T("Full name")}</label>
-          <input id="sh-name" className="input" value={name} autoComplete="name" placeholder="e.g. Priya Sharma"
-            onChange={(e) => { setErr(""); setName(e.target.value); }} />
-          {ownFlats.length > 0 && <div className="lockrow" style={{ marginTop: 10 }}>✓ {T("Owner of {flats} — you'll go straight in.", { flats: ownFlats.join(", ") })}</div>}
-          <label className="label" htmlFor="sh-flat" style={{ marginTop: 13 }}>{T("Your flat")}</label>
-          <select id="sh-flat" className="input" value={flat} onChange={(e) => { setErr(""); setFlat(e.target.value); }}>
-            <option value="">{T("Select flat…")}</option>
-            {FLOORS.map((fl) => <optgroup key={fl.name} label={T(fl.name)}>{fl.flats.map((f) => <option key={f} value={f}>{f}</option>)}</optgroup>)}
-          </select>
-          <p className="label" style={{ marginTop: 13 }}>{T("I am the")}</p>
-          <div className="row">
-            {ROLES.map((r) => (
-              <button key={r} type="button" aria-pressed={role === r} className={"btn sm " + (role === r ? "" : "ghost")} style={{ flex: 1, padding: "10px 4px" }}
-                onClick={() => setRole(r)}>{T(r)}</button>
-            ))}
-          </div>
-          {err && <div className="err" role="alert">{err}</div>}
-          <button className="btn" style={{ marginTop: 16 }} disabled={busy} onClick={register}>
-            {T(busy ? "Creating account…" : "Register")}
-          </button>
-        </div>
-      )}
 
       <div className="secure">🔒 {T("Your number is used only for login and society communication.")}</div>
     </div>
@@ -1154,37 +1173,6 @@ function InstallHelp({ onClose }) {
   );
 }
 
-/* ------------------------- WAITING FOR OK ------------------------- */
-function Waiting({ user, status, cfg, logout }) {
-  const rejected = status === "rejected";
-  const contacts = (cfg.contacts || []).filter((c) => c.phone && /committee/i.test(c.name));
-  return (
-    <div className="fade">
-      <div className="auth-hero">
-        <div className="auth-ic">{rejected ? "⛔" : "⏳"}</div>
-        <div className="greet">{T(rejected ? "Registration not approved" : "Waiting for committee approval")}
-          <small>{rejected ? T("The committee couldn't confirm this registration.") : T("Thanks, {name}! The committee will check your details and approve you.", { name: user.name.split(" ")[0] })}</small></div>
-      </div>
-      <div className="card">
-        <div className="kv"><span>{T("Name")}</span><span>{user.name}</span></div>
-        <div className="kv"><span>{T("Flat")}</span><span>{user.flat}</span></div>
-        <div className="kv"><span>{T("Mobile")}</span><span>{fmtPhone(user.phone)}</span></div>
-        <div className="kv"><span>{T("I am the")}</span><span>{T(user.role)}</span></div>
-        <p className="note">{T(rejected
-          ? "If this is a mistake, please speak to the committee. They can remove this registration so you can register again with the right flat."
-          : "The app opens by itself once you're approved. You can close it and come back later.")}</p>
-      </div>
-      {contacts.length > 0 && (
-        <div className="card">
-          <p className="label">{T("Contact the committee")}</p>
-          {contacts.map((c) => <div key={c.name} className="kv"><span>{c.name.replace(/^Committee\s*—\s*/, "")}</span><a href={"tel:" + c.phone.replace(/\s/g, "")}>📞 {c.phone}</a></div>)}
-        </div>
-      )}
-      <button className="btn ghost" style={{ marginTop: 14, color: "var(--red)" }} onClick={logout}>{T("Log out")}</button>
-    </div>
-  );
-}
-
 /* ------------------------ HOW TO USE + SAFETY ---------------------- */
 function Guide() {
   return (<>
@@ -1199,13 +1187,13 @@ function Guide() {
     </div>
     <div className="card">
       <p className="label">🔒 {T("Stay safe")}</p>
-      {["Don't share the society password outside the building.", "The committee never asks for your UPI PIN or OTP.", "Log out if this is someone else's phone."].map((s) => <p key={s} className="lc-body">• {T(s)}</p>)}
+      {["Don't share your password with anyone.", "The committee never asks for your UPI PIN or OTP.", "Log out if this is someone else's phone."].map((s) => <p key={s} className="lc-body">• {T(s)}</p>)}
     </div>
   </>);
 }
 
 /* ----------------------------- PROFILE ---------------------------- */
-function Profile({ user, logout, myFlats }) {
+function Profile({ user, logout, myFlats, flash }) {
   return (
     <div className="fade">
       <div className="greet">{T("My Profile")}</div>
@@ -1219,8 +1207,10 @@ function Profile({ user, logout, myFlats }) {
         <div className="kv"><span>{T(myFlats.length > 1 ? "My flats" : "Flat")}</span><span>{myFlats.join(", ")}</span></div>
         <div className="kv"><span>{T("Member since")}</span><span>{fmtDay(ymd(user.createdAt))}</span></div>
       </div>
+      <ChangePassword min={8} flash={flash} />
+      <div style={{ height: 13 }} />
       <Guide />
-      <p className="note" style={{ margin: "11px 4px 0" }}>{T("Changed your number or flat? Ask the committee to remove this account, then register again.")}</p>
+      <p className="note" style={{ margin: "11px 4px 0" }}>{T("Changed your number or flat? Tell the committee. They will give you a new login.")}</p>
       <button className="btn ghost" style={{ marginTop: 14, color: "var(--red)" }} onClick={logout}>{T("Log out")}</button>
     </div>
   );
@@ -1355,15 +1345,15 @@ function Dues({ flat, user, cfg, payments, submitPayment, flash, paying, setPayi
           </div>
         ))}
       </div>
-      {receipt && <Receipt g={receipt} payments={payments} onClose={() => setReceipt(null)} />}
+      {receipt && <Receipt g={receipt} onClose={() => setReceipt(null)} />}
     </div>
   );
 }
 
 /* ----------------------------- RECEIPT ---------------------------- */
-function Receipt({ g, payments, onClose }) {
+function Receipt({ g, onClose }) {
   const p = g.items[0];
-  const nos = g.items.map((x) => receiptNo(payments, x));
+  const nos = g.items.map(receiptNo);
   const inOrder = nos.every((x, i) => !i || +x.slice(5) === +nos[i - 1].slice(5) + 1);
   const no = nos.length > 2 && inOrder ? nos[0] + " – " + nos[nos.length - 1] : nos.join(", ");
   const rows = [["Receipt no.", no], ["Flat", p.flat], ["For", monthList(g.items)], ["Amount", inr(g.amount)], ["Paid by", p.payer === "Committee entry" ? T("Entered by the committee") : p.payer], ["Ref", p.ref || "—"], ["Approved on", fmtDay(ymd(g.decidedAt || g.at))]];
@@ -1495,8 +1485,8 @@ function Helpdesk({ flat, user, tickets, save, flash }) {
   const mine = tickets.filter((x) => x.flat === flat).sort((a, b) => b.at - a.at);
   const submit = () => run(async () => {
     if (!title.trim()) return flash(T("Write the problem in a few words"));
-    const row = { id: uid(), flat, by: user?.name, phone: user?.phone, cat, title: title.trim(), desc: desc.trim(), at: Date.now() };
-    if (!(await save((cur) => [...cur, row]))) return;
+    const row = { id: uid(), flat, by: user.name, phone: user.phone, cat, title: title.trim().slice(0, 200), desc: desc.trim().slice(0, 2000), status: "open", at: Date.now() };
+    if (!(await save(row))) return;
     flash(T("Complaint sent to the committee ✓")); setTitle(""); setDesc(""); setOpen(false);
   });
   return (
@@ -1534,7 +1524,7 @@ function Helpdesk({ flat, user, tickets, save, flash }) {
 }
 
 /* ---------------------------- VISITORS ---------------------------- */
-function Visitors({ flat, visitors, save, flash }) {
+function Visitors({ flat, visitors, save, arrived, flash }) {
   const [busy, run] = useBusy();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -1543,11 +1533,10 @@ function Visitors({ flat, visitors, save, flash }) {
   const add = () => run(async () => {
     if (!name.trim()) return flash(T("Enter visitor name"));
     const code = code4();
-    const row = { id: uid(), flat, name: name.trim(), purpose, code, status: "expected", at: Date.now() };
-    if (!(await save((cur) => [...cur, row]))) return;
+    const row = { id: uid(), flat, name: name.trim().slice(0, 100), purpose, code, status: "expected", at: Date.now() };
+    if (!(await save(row))) return;
     flash(T("Gate pass created: {code}", { code })); setName(""); setOpen(false);
   });
-  const arrived = (id) => save((cur) => cur.map((v) => (v.id === id ? { ...v, status: "arrived" } : v)));
   return (
     <div className="fade">
       <div className="greet">{T("Visitors")}<small>{T("Tell the gate who is coming and share the pass code.")}</small></div>
@@ -1583,7 +1572,7 @@ function Visitors({ flat, visitors, save, flash }) {
 }
 
 /* --------------------------- AMENITIES ---------------------------- */
-function Amenities({ flat, bookings, save, flash, facilities }) {
+function Amenities({ flat, bookings, save, cancel, flash, facilities }) {
   const [busy, run] = useBusy();
   const today = ymd(Date.now());
   const FACILITIES = facilities.length ? facilities : ["—"];
@@ -1593,13 +1582,11 @@ function Amenities({ flat, bookings, save, flash, facilities }) {
   const takenIn = (list, f, d, s) => list.some((b) => b.fac === f && b.date === d && b.slot === s);
   const book = () => run(async () => {
     if (!date) return flash(T("Pick a date"));
-    const row = { id: uid(), flat, fac, date, slot, at: Date.now() };
-    // checked again at the moment of saving, so two flats can't take the same slot
-    if (!(await save((cur) => { if (takenIn(cur, fac, date, slot)) throw userError("That time is already booked"); return [...cur, row]; }))) return;
+    if (!(await save({ flat, fac, date, slot, at: Date.now() }))) return;   // the database refuses a slot that is already taken
     flash(T("{fac} booked ✓", { fac: T(fac) }));
   });
   const mine = bookings.filter((b) => b.flat === flat).sort((a, b) => (a.date < b.date ? 1 : -1));
-  const cancel = async (id) => { if (await save((cur) => cur.filter((b) => b.id !== id))) flash(T("Booking cancelled")); };
+  const drop = async (id) => { if (await cancel(id)) flash(T("Booking cancelled")); };
   return (
     <div className="fade">
       <div className="greet">{T("Book")}<small>{T("Book common areas for your flat.")}</small></div>
@@ -1624,7 +1611,7 @@ function Amenities({ flat, bookings, save, flash, facilities }) {
           <div key={b.id} className="row-it">
             <div><div style={{ fontWeight: 700, fontSize: 14 }}>{T(b.fac)}</div>
               <div className="mini">{fmtDay(b.date)} · {slotName(b.slot)}</div></div>
-            {b.date >= today && <button className="btn ghost sm" style={{ color: "var(--red)" }} onClick={() => cancel(b.id)}>{T("Cancel")}</button>}
+            {b.date >= today && <button className="btn ghost sm" style={{ color: "var(--red)" }} onClick={() => drop(b.id)}>{T("Cancel")}</button>}
           </div>
         ))}
       </div>
@@ -1653,13 +1640,13 @@ function Directory({ contacts }) {
 
 /* ------------------------ SOCIETY ACCOUNTS ------------------------ */
 // What residents see: money in, money out and the balance — no personal details.
-function SocietyAccounts({ payments, ledger, cfg }) {
+function SocietyAccounts({ summary, ledger, cfg }) {
   const [year, setYear] = useState(YEAR);
-  const years = [...new Set([YEAR, ...ledger.map((e) => +e.date.slice(0, 4)), ...payments.map((p) => +p.month.slice(0, 4))])].filter(Boolean).sort((a, b) => b - a);
-  const tot = accountTotals(payments, ledger, cfg, year);
+  const years = [...new Set([YEAR, ...ledger.map((e) => +e.date.slice(0, 4)), ...Object.keys(summary.months).map((k) => +k.slice(0, 4))])].filter(Boolean).sort((a, b) => b - a);
+  const tot = accountTotals(summary, ledger, cfg, year);
   const rows = MONTHS.map((m, i) => {
     const k = `${year}-${pad2(i + 1)}`;
-    const maint = payments.filter((p) => p.status === "approved" && p.month === k).reduce((s, p) => s + (+p.amount || 0), 0);
+    const maint = summary.months[k] || 0;
     const inc = ledger.filter((e) => e.kind === "income" && e.date.slice(0, 7) === k).reduce((s, e) => s + (+e.amount || 0), 0);
     const out = ledger.filter((e) => e.kind === "expense" && e.date.slice(0, 7) === k).reduce((s, e) => s + (+e.amount || 0), 0);
     return { m, maint, inc, out };
@@ -1721,8 +1708,8 @@ function SocietyAccounts({ payments, ledger, cfg }) {
 }
 
 /* ------------------------------ ADMIN ----------------------------- */
-function AdminPanel({ cfg, saveCfg, payments, savePayments, decide, notices, saveNotices, tickets, setTicketStatus, users, saveUsers, flash, signOut, backupData,
-  ledger, saveLedger, memberStatus, decideMember, pendingMembers, sheetSync, owners, saveOwners }) {
+function AdminPanel({ cfg, saveCfg, payments, markPaid, decide, notices, saveNotices, tickets, setTicketStatus, users, members, oldUsers, flash, signOut, backupData,
+  ledger, saveLedger, sheetSync, owners, saveOwners }) {
   const [tab, setTab] = useState("overview");
   const [importRows, setImportRows] = useState(() => readOwnersImport());
   const approved = payments.filter((p) => p.status === "approved");
@@ -1736,7 +1723,7 @@ function AdminPanel({ cfg, saveCfg, payments, savePayments, decide, notices, sav
   const rate = expectedSoFar ? Math.round((collected / expectedSoFar) * 100) : 0;
   const residents = Object.values(users);
   const flatsReg = new Set(residents.map((u) => u.flat)).size;
-  const acc = accountTotals(payments, ledger, cfg, YEAR);
+  const acc = accountTotals(maintSummary(payments, cfg), ledger, cfg, YEAR);
   const thisMonth = ymd(Date.now()).slice(0, 7);
   const spentMonth = ledger.filter((e) => e.kind === "expense" && e.date.slice(0, 7) === thisMonth).reduce((s, e) => s + (+e.amount || 0), 0);
 
@@ -1748,7 +1735,7 @@ function AdminPanel({ cfg, saveCfg, payments, savePayments, decide, notices, sav
       </div>
       <div className="tabs" style={{ marginTop: 12 }}>
         {[["overview", "Overview"], ["approvals", `Payments${waitingGroups ? " (" + waitingGroups + ")" : ""}`], ["expenses", "Expenses"], ["markpaid", "Mark Paid"],
-          ["residents", `Residents${pendingMembers ? " (" + pendingMembers + " new)" : " (" + residents.length + ")"}`], ["owners", "Flats & Owners"], ["accounts", "Dues Grid"], ["reports", "Reports"],
+          ["logins", `Logins (${members.length})`], ["owners", "Flats & Owners"], ["accounts", "Dues Grid"], ["reports", "Reports"],
           ["help", `Helpdesk${openTix.length ? " (" + openTix.length + ")" : ""}`], ["notice", "Notices"], ["settings", "Settings"]].map(([id, lbl]) => (
           <button key={id} className={"tab" + (tab === id ? " on" : "")} onClick={() => setTab(id)}>{lbl}</button>
         ))}
@@ -1773,6 +1760,7 @@ function AdminPanel({ cfg, saveCfg, payments, savePayments, decide, notices, sav
 
       {tab === "overview" && (
         <>
+          {!cfg.movedAt && <MoveCard saveCfg={saveCfg} flash={flash} />}
           <Checklist cfg={cfg} owners={owners} users={users} notices={notices} sheetSync={sheetSync} go={setTab} />
           <div className="stat">
             <div className="statbox"><div className="n">{inr(collected)}</div><div className="l">Collected {YEAR}</div></div>
@@ -1782,12 +1770,6 @@ function AdminPanel({ cfg, saveCfg, payments, savePayments, decide, notices, sav
             <div className="statbox"><div className="n" style={{ color: acc.balance < 0 ? "var(--red)" : "var(--teal-d)" }}>{acc.balance < 0 ? "−" : ""}{inr(Math.abs(acc.balance))}</div><div className="l">Balance in hand</div></div>
             <div className="statbox"><div className="n">{inr(spentMonth)}</div><div className="l">Spent this month</div></div>
           </div>
-          {pendingMembers > 0 && (
-            <div className="card" style={{ marginTop: 13, borderColor: "#F3D9A4", background: "var(--amber-bg)" }} onClick={() => setTab("residents")}>
-              <div className="lc-title">👋 {pendingMembers} new resident{pendingMembers > 1 ? "s" : ""} waiting for approval</div>
-              <div className="lc-meta">Tap to check name, flat and mobile, then approve.</div>
-            </div>
-          )}
           {arrears > 0 && (
             <div className="card" style={{ marginTop: 13 }} onClick={() => setTab("reports")}>
               <div className="lc-title">{inr(arrears)} still due from before {YEAR}</div>
@@ -1797,17 +1779,17 @@ function AdminPanel({ cfg, saveCfg, payments, savePayments, decide, notices, sav
           <SheetCard sheetSync={sheetSync} flash={flash} compact />
           <div className="card" style={{ marginTop: 13 }}>
             <p className="label">Summary</p>
-            <p className="note" style={{ marginTop: 0 }}>{ALL_FLATS.length} flats · {residents.length} registered resident(s) across {flatsReg} flat(s) · maintenance {inr(cfg.monthlyAmount)}/mo · expected so far in {YEAR} {inr(expectedSoFar)}. {pending.length ? `${waitingGroups} payment(s) await approval.` : "No payments awaiting approval."}</p>
+            <p className="note" style={{ marginTop: 0 }}>{ALL_FLATS.length} flats · {residents.length} login(s) across {flatsReg} flat(s) · maintenance {inr(cfg.monthlyAmount)}/mo · expected so far in {YEAR} {inr(expectedSoFar)}. {pending.length ? `${waitingGroups} payment(s) await approval.` : "No payments awaiting approval."}</p>
           </div>
         </>
       )}
 
       {tab === "approvals" && <Approvals payments={payments} decide={decide} flash={flash} />}
 
-      {tab === "markpaid" && <MarkPaid cfg={cfg} payments={payments} save={savePayments} decide={decide} flash={flash} owners={owners} />}
+      {tab === "markpaid" && <MarkPaid cfg={cfg} payments={payments} markPaid={markPaid} flash={flash} owners={owners} />}
       {tab === "expenses" && <Expenses ledger={ledger} save={saveLedger} flash={flash} />}
       {tab === "owners" && <Owners owners={owners} save={saveOwners} users={users} payments={payments} cfg={cfg} flash={flash} />}
-      {tab === "residents" && <Residents users={users} save={saveUsers} flash={flash} memberStatus={memberStatus} decideMember={decideMember} owners={owners} />}
+      {tab === "logins" && <Logins members={members} owners={owners} oldUsers={oldUsers} flash={flash} moved={!!cfg.movedAt} />}
       {tab === "accounts" && <Accounts payments={payments} />}
       {tab === "reports" && <Reports payments={payments} cfg={cfg} ledger={ledger} owners={owners} />}
       {tab === "help" && <AdminHelp tickets={tickets} setTicketStatus={setTicketStatus} flash={flash} />}
@@ -1822,7 +1804,7 @@ const SAMPLE_NOTICES = ["Water tank cleaning — Sat 9 AM", "Community Diwali ge
 function Checklist({ cfg, owners, users, notices, sheetSync, go }) {
   const [open, setOpen] = useState(false);
   const known = ALL_FLATS.filter((f) => owners[f] && owners[f].phone).length;
-  const inAppFlats = ALL_FLATS.filter((f) => Object.values(users).some((u) => u.flat === f || (owners[f] && owners[f].phone === u.phone))).length;
+  const inAppFlats = ALL_FLATS.filter((f) => Object.values(users).some((u) => u.flats.includes(f))).length;
   const sheetOk = !!(sheetSync && sheetSync.at && !sheetSync.error && Date.now() - sheetSync.at < 40 * 60000);
   const backupOk = !!(cfg.lastBackupAt && Date.now() - cfg.lastBackupAt < 31 * 86400000);
   const sample = notices.some((n) => SAMPLE_NOTICES.includes(n.title));
@@ -1831,7 +1813,7 @@ function Checklist({ cfg, owners, users, notices, sheetSync, go }) {
     [(cfg.contacts || []).some((c) => /committee/i.test(c.name) && c.phone), "Add committee phone numbers", "Residents see these in Contacts.", "settings"],
     [!!cfg.openingDate, "Set the opening balance", "Without it, balance in hand isn't correct.", "settings"],
     [known === ALL_FLATS.length, `Owner mobile numbers: ${known} of ${ALL_FLATS.length}`, "Needed for WhatsApp reminders.", "owners"],
-    [inAppFlats === ALL_FLATS.length, `Flats using the app: ${inAppFlats} of ${ALL_FLATS.length}`, "Open the list and send the app link on WhatsApp.", "owners"],
+    [inAppFlats === ALL_FLATS.length, `Flats with a login: ${inAppFlats} of ${ALL_FLATS.length}`, "Make each login and send it on WhatsApp.", "logins"],
     ...(sample ? [[false, "Delete the sample notices", "The tank cleaning and Diwali notices came with the app.", "notice"]] : []),
     [sheetOk, "Google Sheet copy is running", sheetOk ? "Updated in the last 40 minutes." : "Not updated in the last 40 minutes.", "settings"],
     [backupOk, "Monthly backup", backupOk ? "Taken in the last 31 days." : "Download one from Settings.", "settings"],
@@ -1909,60 +1891,158 @@ function Approvals({ payments, decide, flash }) {
   </>);
 }
 
-/* --------------------------- RESIDENTS ---------------------------- */
-function Residents({ users, save, flash, memberStatus, decideMember, owners }) {
+/* ------------------------- RESIDENT LOGINS ------------------------ */
+// The committee makes each person's login. The app shows the password once, ready to send on WhatsApp to that person's own number.
+function Logins({ members, owners, oldUsers, flash, moved }) {
+  const [busy, run] = useBusy();
   const [q, setQ] = useState("");
-  const [confirm, setConfirm] = useState(null);
-  const all = Object.values(users).sort((a, b) => ALL_FLATS.indexOf(a.flat) - ALL_FLATS.indexOf(b.flat) || a.name.localeCompare(b.name));
-  const waiting = all.filter((u) => memberStatus(u.phone) === "pending").sort((a, b) => a.createdAt - b.createdAt);
-  const list = all.filter((u) => memberStatus(u.phone) !== "pending");
+  const [confirm, setConfirm] = useState(null);   // { uid, what: "remove" | "password" }
+  const [made, setMade] = useState(null);
+  const doneNow = useRef([]);   // made a moment ago, before the list has caught up
+  const [adding, setAdding] = useState(false);
+  const [f, setF] = useState({ name: "", phone: "", flat: "", role: "Tenant" });
+  const have = new Set([...members.map((m) => m.phone), ...(made ? [made.phone] : []), ...doneNow.current]);
+  // owners from the owners list, plus people who used the old app, who don't have a login yet
+  const todo = [], listed = new Set();
+  ALL_FLATS.forEach((fl) => { const o = owners[fl]; if (o && o.phone && !have.has(o.phone) && !listed.has(o.phone)) { listed.add(o.phone); const flats = flatsOfPhone(owners, o.phone); todo.push({ name: o.name, phone: o.phone, role: "Owner", flat: flats[0], flats }); } });
+  Object.values(oldUsers).forEach((u) => { if (!have.has(u.phone) && !listed.has(u.phone)) { listed.add(u.phone); todo.push({ name: u.name, phone: u.phone, role: u.role, flat: u.flat, flats: [u.flat], old: true, createdAt: u.createdAt }); } });
+  const byFlat = (a, b) => ALL_FLATS.indexOf(a.flat) - ALL_FLATS.indexOf(b.flat) || a.name.localeCompare(b.name);
+  todo.sort(byFlat);
   const ql = q.trim().toLowerCase();
-  const shown = ql ? list.filter((u) => (u.name + " " + u.flat + " " + u.phone).toLowerCase().includes(ql)) : list;
-  const remove = async (ph) => { if (await save((cur) => { const next = { ...cur }; delete next[ph]; return next; })) { setConfirm(null); flash("Resident removed"); } };
-  const decideNow = async (u, status) => { if (await decideMember(u.phone, status)) flash(u.name.split(" ")[0] + " " + status); };
-  const sameFlat = (u) => list.filter((x) => x.flat === u.flat && memberStatus(x.phone) === "approved").map((x) => x.name);
+  const match = (u) => !ql || (u.name + " " + u.flats.join(" ") + " " + u.phone).toLowerCase().includes(ql);
+  const create = (person) => run(async () => {
+    try { const ready = await makeLogin(person); doneNow.current.push(person.phone); setMade(ready); setConfirm(null); setAdding(false); setF({ name: "", phone: "", flat: "", role: "Tenant" }); window.scrollTo(0, 0); }
+    catch (e) { flash(e && e.forUser ? e.message : "Couldn't make the login. Check your internet and try again."); }
+  });
+  const addOne = () => {
+    const phone = cleanPhone(f.phone);
+    if (f.name.trim().length < 2) return flash("Enter the name");
+    if (!/^[6-9]\d{9}$/.test(phone)) return flash("Enter a 10-digit mobile number");
+    if (!f.flat) return flash("Choose the flat");
+    if (have.has(phone)) return flash("This mobile number already has a login");
+    create({ name: f.name.trim(), phone, role: f.role, flat: f.flat, flats: f.role === "Owner" ? [...new Set([f.flat, ...flatsOfPhone(owners, phone)])] : [f.flat] });
+  };
+  const remove = (m) => run(async () => {
+    try { await api.commit([{ op: "delete", path: "members/" + m.uid }, { op: "delete", path: "logins/" + m.phone }]); doneNow.current = doneNow.current.filter((x) => x !== m.phone); setConfirm(null); flash("Login removed"); }
+    catch (e) { flash("Not removed. Check your internet and try again."); }
+  });
+  const text = made && `Sunshine Homes Apartment\n\n${made.name} · ${made.flats.join(", ")}\n${APP_LINK}\n\nMobile number: ${made.phone}\nPassword: ${made.password}\n\nThis password is only for you. Please don't share it. You can change it in the app under Profile.\n\nఈ పాస్‌వర్డ్ మీకు మాత్రమే. ఎవరికీ చెప్పకండి. యాప్‌లో ప్రొఫైల్‌లో మార్చుకోవచ్చు.`;
   return (
     <div>
-      {waiting.length > 0 && (
-        <div className="card" style={{ borderColor: "#F3D9A4" }}>
-          <p className="label">New registrations · approve only people you know</p>
-          {waiting.map((u) => (
-            <div key={u.phone} className="listcard">
-              <div className="lc-title">{u.flat} · {u.name}</div>
-              <div className="lc-meta">{u.role} · {fmtPhone(u.phone)} · registered {fmtDate(u.createdAt)}{owners[u.flat] ? <><br />Owner on record: {owners[u.flat].name}{owners[u.flat].phone ? " · " + fmtPhone(owners[u.flat].phone) : ""}</> : ""}{sameFlat(u).length ? <><br />Already in {u.flat}: {sameFlat(u).join(", ")}</> : ""}</div>
-              <div className="row" style={{ marginTop: 10 }}>
-                <a href={"tel:+91" + u.phone} style={{ flex: 1 }}><button className="btn ghost sm" style={{ width: "100%" }}>📞 Call</button></a>
-                <button className="btn ghost sm" style={{ flex: 1, color: "var(--red)" }} onClick={() => { decideNow(u, "rejected"); }}>✕ Reject</button>
-                <button className="btn sm" style={{ flex: 1, background: "var(--green)" }} onClick={() => { decideNow(u, "approved"); }}>✓ Approve</button>
-              </div>
-            </div>
-          ))}
+      {made && (
+        <div className="card" style={{ borderColor: "#9FDDD4", background: "var(--teal-bg)" }}>
+          <p className="label">Login ready for {made.name} · {made.flats.join(", ")}</p>
+          <div className="kv"><span>Mobile number</span><span>{fmtPhone(made.phone)}</span></div>
+          <div className="passcode">{made.password}</div>
+          <p className="note">Send it now. For safety the app doesn't keep this password, so it can't be shown again. If it is lost, make a new one.</p>
+          <div className="row" style={{ marginTop: 10 }}>
+            <a className="btn sm" style={{ flex: 1 }} href={`https://wa.me/91${made.phone}?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener">Send on WhatsApp</a>
+            <button className="btn ghost sm" style={{ flex: 1 }} onClick={() => copyText(text).then((ok) => flash(ok ? "Copied" : "Couldn't copy"))}>Copy message</button>
+          </div>
+          <button className="btn ghost sm" style={{ width: "100%", marginTop: 9 }} onClick={() => setMade(null)}>Done, I have sent it</button>
         </div>
       )}
+      {!moved && <div className="card warn"><div className="lc-title">First move the old data</div><div className="lc-body">Open Overview and tap “Move the data”. Then come back here to make the logins.</div></div>}
       <div className="card">
-        <p className="label">Registered residents · {list.length}</p>
-        <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, flat or mobile" />
-        <div style={{ marginTop: 6 }}>
-          {shown.length === 0 && <div className="empty">{list.length ? "No match." : "No residents have registered yet."}</div>}
-          {shown.map((u) => {
-            const st = memberStatus(u.phone);
-            return (
-              <div key={u.phone} className="row-it">
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: 14 }}>{u.flat} · {u.name} {owners[u.flat] && owners[u.flat].phone === u.phone && <span className="pill p-ok">Owner ✓</span>} {st === "rejected" && <span className="pill p-rej">Rejected</span>}</div>
-                  <div className="mini">{u.role} · {fmtPhone(u.phone)}<br />Joined {fmtDate(u.createdAt)}{u.lastLogin ? " · last login " + fmtDate(u.lastLogin) : ""}</div>
-                </div>
-                {confirm === u.phone
-                  ? <div className="row"><button className="btn ghost sm" onClick={() => setConfirm(null)}>Keep</button>
-                      <button className="btn sm" style={{ background: "var(--red)" }} onClick={() => remove(u.phone)}>Remove</button></div>
-                  : <div className="row">{st === "rejected" && <button className="btn ghost sm" onClick={() => { decideNow(u, "approved"); }}>Approve</button>}
-                      <button className="btn ghost sm" style={{ color: "var(--red)" }} onClick={() => setConfirm(u.phone)}>Remove</button></div>}
-              </div>
-            );
-          })}
-        </div>
-        <p className="note">Removing a resident signs them out of the app; they'll need to log in and register again (and be approved again).</p>
+        <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, flat or mobile" aria-label="Search" />
+        {!adding && <button className="btn ghost sm" style={{ width: "100%", marginTop: 9 }} disabled={!moved} onClick={() => setAdding(true)}>+ Add a tenant or family member</button>}
+        {adding && (
+          <div className="listcard" style={{ marginTop: 11 }}>
+            <input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Full name" aria-label="Full name" />
+            <input className="input" style={{ marginTop: 8 }} type="tel" inputMode="numeric" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="Mobile number" aria-label="Mobile number" />
+            <select className="input" style={{ marginTop: 8 }} value={f.flat} aria-label="Flat" onChange={(e) => setF({ ...f, flat: e.target.value })}><option value="">Choose the flat…</option>{ALL_FLATS.map((x) => <option key={x}>{x}</option>)}</select>
+            <div className="seg" style={{ margin: "8px 0" }}>{ROLES.map((r) => <button key={r} className={"btn sm " + (f.role === r ? "" : "ghost")} aria-pressed={f.role === r} onClick={() => setF({ ...f, role: r })}>{r}</button>)}</div>
+            <div className="row"><button className="btn ghost sm" style={{ flex: 1 }} onClick={() => setAdding(false)}>Cancel</button><button className="btn sm" style={{ flex: 1 }} disabled={busy} onClick={addOne}>{busy ? "Please wait…" : "Make login"}</button></div>
+          </div>
+        )}
       </div>
+      <div className="card">
+        <p className="label">No login yet · {todo.length}</p>
+        {todo.length === 0 && <div className="empty">Everyone on the owners list has a login ✓</div>}
+        {todo.filter(match).map((u) => (
+          <div key={u.phone} className="row-it">
+            <div style={{ minWidth: 0 }}><div style={{ fontWeight: 700, fontSize: 14 }}>{u.flats.join(", ")} · {u.name}</div>
+              <div className="mini">{u.role} · {fmtPhone(u.phone)}{u.old ? " · used the old app, check before making a login" : ""}</div></div>
+            <button className="btn sm" disabled={busy || !moved || !!made} onClick={() => create(u)}>Make login</button>
+          </div>
+        ))}
+      </div>
+      <div className="card">
+        <p className="label">Have a login · {members.length}</p>
+        {members.length === 0 && <div className="empty">No logins yet.</div>}
+        {[...members].sort(byFlat).filter(match).map((m) => {
+          const ask = confirm && confirm.uid === m.uid ? confirm.what : "";
+          return (
+            <div key={m.uid} style={{ borderBottom: "1px solid var(--line)", padding: "10px 0" }}>
+              <div style={{ fontWeight: 700, fontSize: 14 }}>{m.flats.join(", ")} · {m.name}</div>
+              <div className="mini">{m.role} · {fmtPhone(m.phone)} · {m.lastLogin ? "last login " + fmtDate(m.lastLogin) : "has not logged in yet"}</div>
+              {ask && <div className="err">{ask === "remove" ? "Remove this login? They can't use the app any more. Payments stay." : "Make a new password? The old one stops working at once."}</div>}
+              <div className="row" style={{ marginTop: 8 }}>
+                {ask
+                  ? <><button className="btn ghost sm" style={{ flex: 1 }} onClick={() => setConfirm(null)}>Cancel</button>
+                      <button className="btn sm" style={{ flex: 1, background: ask === "remove" ? "var(--red)" : undefined }} disabled={busy} onClick={() => (ask === "remove" ? remove(m) : create(m))}>{busy ? "Please wait…" : "Yes"}</button></>
+                  : <><button className="btn ghost sm" style={{ flex: 1 }} disabled={!!made} onClick={() => setConfirm({ uid: m.uid, what: "password" })}>New password</button>
+                      <button className="btn ghost sm" style={{ flex: 1, color: "var(--red)" }} onClick={() => setConfirm({ uid: m.uid, what: "remove" })}>Remove</button></>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------- CHANGE PASSWORD ------------------------ */
+function ChangePassword({ min, flash, note }) {
+  const [busy, run] = useBusy();
+  const [open, setOpen] = useState(false);
+  const [now, setNow] = useState("");
+  const [next, setNext] = useState("");
+  const [show, setShow] = useState(false);
+  const [err, setErr] = useState("");
+  const save = () => run(async () => {
+    setErr("");
+    if (!now) return setErr(T("Enter your present password."));
+    if (next.trim().length < min) return setErr(T("The new password needs at least {n} letters or numbers.", { n: min }));
+    const r = await changePassword(now, next);
+    if (r.error) return setErr(T(r.error));
+    setNow(""); setNext(""); setOpen(false); flash(T("Password changed ✓"));
+  });
+  if (!open) return <button className="btn ghost" style={{ marginTop: 14 }} onClick={() => setOpen(true)}>{T("Change password")}</button>;
+  return (
+    <form className="card" style={{ marginTop: 13 }} onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <label className="label" htmlFor="sh-pnow">{T("Present password")}</label>
+      <input id="sh-pnow" className="input" type={show ? "text" : "password"} autoComplete="current-password" value={now} onChange={(e) => setNow(e.target.value)} />
+      <label className="label" htmlFor="sh-pnew" style={{ marginTop: 13 }}>{T("New password")}</label>
+      <input id="sh-pnew" className="input" type={show ? "text" : "password"} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+      <button type="button" className="linkbtn" style={{ padding: "8px 0" }} onClick={() => setShow((v) => !v)}>{T(show ? "Hide" : "Show")}</button>
+      {note && <p className="note">{note}</p>}
+      {err && <div className="err" role="alert">{err}</div>}
+      <div className="row" style={{ marginTop: 11 }}>
+        <button type="button" className="btn ghost sm" style={{ flex: 1 }} onClick={() => setOpen(false)}>{T("Cancel")}</button>
+        <button type="submit" className="btn sm" style={{ flex: 1 }} disabled={busy}>{T(busy ? "Please wait…" : "Change password")}</button>
+      </div>
+    </form>
+  );
+}
+
+/* ------------------------- MOVE THE OLD DATA ---------------------- */
+function MoveCard({ saveCfg, flash }) {
+  const [busy, run] = useBusy();
+  const [msg, setMsg] = useState("");
+  const start = () => run(async () => {
+    try {
+      const r = await moveOldData(setMsg);
+      if (!(await saveCfg({ movedAt: Date.now() }))) return setMsg("The data was moved, but the last step wasn't saved. Tap again.");
+      flash(`Moved ✓ ${r.payments} payments, ${inr(r.approved)} approved`);
+    } catch (e) { setMsg(e && e.forUser ? e.message : "Stopped: check your internet and tap again. Your old data is safe."); }
+  });
+  return (
+    <div className="card warn" style={{ marginBottom: 13 }}>
+      <div className="lc-title">Move the data to the new system</div>
+      <div className="lc-body">Do this once. Payments, complaints, visitors and bookings are copied to their new places and checked. The old copy stays.</div>
+      {msg && <div className="lc-body" role="status"><b>{msg}</b></div>}
+      <button className="btn" style={{ marginTop: 12 }} disabled={busy} onClick={start}>{busy ? "Please wait…" : "Move the data"}</button>
     </div>
   );
 }
@@ -1982,9 +2062,9 @@ function Owners({ owners, save, users, payments, cfg, flash }) {
   };
   const owed = (f) => owedBy(payments, f, cfg);
   const [only, setOnly] = useState("all");
-  const notIn = (f) => !Object.values(users).some((u) => u.flat === f || (owners[f] && owners[f].phone === u.phone));
+  const notIn = (f) => !Object.values(users).some((u) => u.flats.includes(f));
   const pass = (f) => (only === "all" ? true : only === "notin" ? notIn(f) : owed(f) > 0);
-  const invite = `Sunshine Homes Apartment\n\nPlease use our society app to pay maintenance, see dues and raise complaints:\n${APP_LINK}\n\nLog in with your own mobile number and the society password. The committee will give you the password.\n\nమెయింటెనెన్స్ చెల్లించడానికి, బకాయిలు చూడడానికి, ఫిర్యాదులు ఇవ్వడానికి మన సొసైటీ యాప్ వాడండి. మీ మొబైల్ నంబర్, సొసైటీ పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి. పాస్‌వర్డ్ కమిటీ ఇస్తుంది.`;
+  const invite = `Sunshine Homes Apartment\n\nPlease use our society app to pay maintenance, see dues and raise complaints:\n${APP_LINK}\n\nLog in with your mobile number and your own password. The committee sends your password to you on WhatsApp.\n\nమెయింటెనెన్స్ చెల్లించడానికి, బకాయిలు చూడడానికి, ఫిర్యాదులు ఇవ్వడానికి మన సొసైటీ యాప్ వాడండి. మీ మొబైల్ నంబర్, మీ సొంత పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి. పాస్‌వర్డ్ కమిటీ మీకు వాట్సాప్‌లో పంపుతుంది.`;
   const ql = q.trim().toLowerCase();
   const known = ALL_FLATS.filter((f) => owners[f]).length;
   const byOwner = {};
@@ -2005,7 +2085,7 @@ function Owners({ owners, save, users, payments, cfg, flash }) {
             <div className="floor-h" style={{ marginTop: 12 }}>{fl.name}</div>
             {flats.map((f) => {
               const o = owners[f];
-              const reg = Object.values(users).filter((u) => u.flat === f);
+              const reg = Object.values(users).filter((u) => u.flats.includes(f));
               const due = owed(f);
               if (edit === f) return (
                 <div key={f} className="listcard">
@@ -2024,12 +2104,12 @@ function Owners({ owners, save, users, payments, cfg, flash }) {
                     <div style={{ fontWeight: 700, fontSize: 14 }}>{f} · {o ? o.name : <span style={{ color: "var(--muted)" }}>Owner not added</span>}</div>
                     <div className="mini">
                       {o && o.phone ? fmtPhone(o.phone) : ""}{o && o.phone && byOwner[o.phone].length > 1 ? ` · ${byOwner[o.phone].length} flats` : ""}
-                      <br />{reg.length ? "In app: " + reg.map((u) => u.name).join(", ") : "No one registered yet"} · {due ? <span style={{ color: "var(--red)" }}>due {inr(due)}</span> : <span style={{ color: "var(--green)" }}>paid up</span>}
+                      <br />{reg.length ? "In app: " + reg.map((u) => u.name).join(", ") : "No login yet"} · {due ? <span style={{ color: "var(--red)" }}>due {inr(due)}</span> : <span style={{ color: "var(--green)" }}>paid up</span>}
                     </div>
                   </div>
                   <div className="row" style={{ flex: "none" }}>
                     {o && o.phone && <a href={"tel:+91" + o.phone}><button className="btn ghost sm">📞</button></a>}
-                    {o && o.phone && <a href={"https://wa.me/91" + o.phone + "?text=" + encodeURIComponent(`Sunshine Homes: please open the society app https://raghuslogiclab.com/apps/sunshine-homes/ — log in with this mobile number and the society password.${due ? " Maintenance due for " + f + ": " + inr(due) + "." : ""}`)} target="_blank" rel="noopener"><button className="btn ghost sm">💬</button></a>}
+                    {o && o.phone && <a href={"https://wa.me/91" + o.phone + "?text=" + encodeURIComponent(`Sunshine Homes: please open the society app https://raghuslogiclab.com/apps/sunshine-homes/ — log in with this mobile number and your own password.${due ? " Maintenance due for " + f + ": " + inr(due) + "." : ""}`)} target="_blank" rel="noopener"><button className="btn ghost sm">💬</button></a>}
                     <button className="btn ghost sm" onClick={() => start(f)}>Edit</button>
                   </div>
                 </div>
@@ -2038,7 +2118,7 @@ function Owners({ owners, save, users, payments, cfg, flash }) {
           </div>
         );
       })}
-      <p className="note">Owners who register with the mobile number shown here are approved automatically. 💬 opens WhatsApp with the app link (and any dues) ready to send.</p>
+      <p className="note">Changing an owner's mobile here also changes which flats their login opens. 💬 opens WhatsApp with the app link (and any dues) ready to send.</p>
     </div>
   );
 }
@@ -2134,7 +2214,7 @@ function Expenses({ ledger, save, flash }) {
 }
 
 /* --------------------------- MARK PAID ---------------------------- */
-function MarkPaid({ cfg, payments, save, decide, flash, owners }) {
+function MarkPaid({ cfg, payments, markPaid, flash, owners }) {
   const [busy, run] = useBusy();
   const [sure, setSure] = useState(false);
   const [how, setHow] = useState(PAY_MODES[0]);
@@ -2157,10 +2237,9 @@ function MarkPaid({ cfg, payments, save, decide, flash, owners }) {
     if (!sure) return setSure(true);
     const stamp = Date.now(), batch = uid();
     const fresh = toCreate.map(({ f, i }, n) => ({ id: uid(), batch: batch + f, flat: f, month: monthKey(i, year), amount: +amt, payer: "Committee entry", ref: how, submittedAt: stamp + n }));
-    if (!(await save((cur) => [...cur, ...fresh]))) return;
-    const ok = await decide(fresh.map((x) => ({ id: x.id, status: "approved" })));
+    const ok = await markPaid(fresh);
     setSure(false);
-    flash(ok ? `Marked ${fresh.length} month(s) as paid` : "Saved, but not approved yet. Open Payments and approve them there.");
+    if (ok) flash(`Marked ${fresh.length} month(s) as paid`);
     if (ok) setTarget("");
   });
   return (
@@ -2231,7 +2310,7 @@ function Reports({ payments, cfg, ledger, owners }) {
   const total = byMonth.reduce((a, b) => a + b, 0);
   const byFloor = FLOORS.map((fl) => ({ name: fl.name, total: approved.filter((p) => fl.flats.includes(p.flat)).reduce((s, p) => s + p.amount, 0) }));
   const defaulters = ALL_FLATS.filter((f) => unpaidMonths(payments, f).length > 0);   // all years
-  const acc = accountTotals(payments, ledger, cfg, year);
+  const acc = accountTotals(maintSummary(payments, cfg), ledger, cfg, year);
   const outByMonth = MONTHS.map((_, i) => ledger.filter((e) => e.kind === "expense" && e.date.slice(0, 7) === monthKey(i, year)).reduce((s, e) => s + (+e.amount || 0), 0));
   return (
     <div>
@@ -2421,12 +2500,10 @@ function Settings({ cfg, saveCfg, flash, backupData, sheetSync }) {
       </div>
       <SheetCard sheetSync={sheetSync} flash={flash} />
       <div className="card">
-        <p className="label">New residents</p>
-        <div className="kv"><span>Committee must approve new registrations</span>
-          <button className={"btn sm " + (cfg.memberApproval ? "" : "ghost")} onClick={() => put({ memberApproval: !cfg.memberApproval }, cfg.memberApproval ? "Approval turned off" : "Approval turned on")}>{cfg.memberApproval ? "On" : "Off"}</button></div>
+        <p className="label">What residents see</p>
         <div className="kv"><span>Residents can see society accounts</span>
           <button className={"btn sm " + (cfg.showAccounts !== false ? "" : "ghost")} onClick={() => put({ showAccounts: cfg.showAccounts === false })}>{cfg.showAccounts !== false ? "On" : "Off"}</button></div>
-        <p className="note">With approval on, anyone who registers waits on a "waiting for approval" screen until you approve them in Residents. Residents see totals and expenses only — never other residents' numbers.</p>
+        <p className="note">Residents see totals and expenses only, never another flat's payments or phone numbers. The database refuses anything else.</p>
       </div>
       <div className="card">
         <p className="label">Opening balance (cash in hand when you started)</p>
@@ -2455,7 +2532,7 @@ function Settings({ cfg, saveCfg, flash, backupData, sheetSync }) {
           <button className="btn ghost sm" style={{ flex: 1 }} onClick={() => setContacts((cs) => [...cs, { name: "", detail: "", phone: "" }])}>+ Add contact</button>
           <button className="btn sm" style={{ flex: 1 }} onClick={() => { put({ contacts: contacts.filter((c) => c.name.trim()).map((c) => ({ name: c.name.trim(), detail: c.detail.trim(), phone: c.phone.trim() })) }, "Contacts saved"); }}>Save contacts</button>
         </div>
-        <p className="note">Contacts whose name starts with "Committee" are also shown to new residents waiting for approval.</p>
+        <p className="note">Residents see these in Contacts.</p>
       </div>
       <div className="card">
         <p className="label">Bookable common areas</p>
@@ -2472,14 +2549,6 @@ function Settings({ cfg, saveCfg, flash, backupData, sheetSync }) {
         <p className="note">The Google Sheet above is your live copy. Also download a backup at least once a month and keep it safe. The Excel file has a sheet each for residents, dues by flat, payments, expenses & income, complaints, notices, visitors, bookings and settings. The full backup is an exact copy of everything, for restoring if ever needed.</p>
       </div>
       <div className="card">
-        <p className="label">Login</p>
-        <div className="kv"><span>Login</span><span className={"pill " + (MODE === "online" ? "p-ok" : "p-pend")}>● {MODE === "online" ? "Society password (Firebase)" : "Demo (any password)"}</span></div>
-        <div className="kv"><span>Data</span><span className={"pill " + (MODE === "online" ? "p-ok" : "p-pend")}>● {MODE === "online" ? "Shared online (Firestore)" : "This browser only"}</span></div>
-        <p className="note">{MODE === "online"
-          ? <>Residents log in with their mobile number and the society password, which Firebase checks. To change the password: Firebase console → Authentication → Users → delete <b>{SOCIETY_LOGIN_EMAIL}</b>, then Add user with the same email and the new password. Residents' data isn't affected; everyone logs in again with the new password.</>
-          : "Firebase isn't connected, so any password works and data isn't shared between phones. Add your Firebase config at the top of the app code (FIREBASE_CONFIG) to turn on the real password check and shared data."}</p>
-      </div>
-      <div className="card">
         <p className="label">Monthly maintenance amount</p>
         <input className="input" type="number" value={amt} onChange={(e) => setAmt(e.target.value)} />
         <button className="btn" style={{ marginTop: 11 }} onClick={() => { if (!amt || +amt <= 0) return flash("Enter a valid amount"); put({ monthlyAmount: +amt }, "Amount updated"); }}>Save amount</button>
@@ -2487,9 +2556,8 @@ function Settings({ cfg, saveCfg, flash, backupData, sheetSync }) {
       </div>
       <div className="card">
         <p className="label">Committee login</p>
-        <p className="note" style={{ marginTop: 0 }}>{MODE === "online"
-          ? <>Only the committee login (<b>{ADMIN_LOGIN_EMAIL}</b>) can approve payments, update complaints, post notices, change settings and remove residents — Firebase enforces this, not just the app. To change the committee password: Firebase console → Authentication → Users → delete that account, then Add user again with the same email and the new password.</>
-          : "Demo mode: any committee password with 4 or more characters works."}</p>
+        <p className="note" style={{ margin: 0 }}>Share this password with committee members only. Change it when a member leaves the committee.</p>
+        <ChangePassword min={10} flash={flash} note="After changing it, open the Google Sheet and choose 🌇 Sunshine Homes → Change committee password, or the sheet stops updating." />
       </div>
     </div>
   );

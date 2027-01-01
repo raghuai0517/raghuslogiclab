@@ -30,11 +30,11 @@ export default {
   "Owner of {flats} — you'll go straight in.": "{flats} యజమాని — వెంటనే యాప్‌లోకి వెళ్తారు.", "Register": "నమోదు చేయండి", "Creating account…": "నమోదు అవుతోంది…",
   "Your number is used only for login and society communication.": "మీ నంబర్ లాగిన్‌కు, సొసైటీ సమాచారానికి మాత్రమే వాడతాం.",
   "Ground Floor": "గ్రౌండ్ ఫ్లోర్", "First Floor": "మొదటి అంతస్తు", "Second Floor": "రెండవ అంతస్తు", "Third Floor": "మూడవ అంతస్తు", "Fourth Floor": "నాల్గవ అంతస్తు",
-  // waiting
-  "Registration not approved": "నమోదు ఆమోదించలేదు", "Waiting for committee approval": "కమిటీ ఆమోదం కోసం వేచి ఉంది", "The committee couldn't confirm this registration.": "కమిటీ ఈ నమోదును నిర్ధారించలేకపోయింది.",
-  "Thanks, {name}! The committee will check your details and approve you.": "ధన్యవాదాలు, {name}! కమిటీ మీ వివరాలు చూసి ఆమోదిస్తుంది.",
-  "If this is a mistake, please speak to the committee. They can remove this registration so you can register again with the right flat.": "ఇది పొరపాటు అయితే కమిటీతో మాట్లాడండి. వారు ఈ నమోదును తొలగిస్తే, సరైన ఫ్లాట్‌తో మళ్ళీ నమోదు చేసుకోవచ్చు.",
-  "The app opens by itself once you're approved. You can close it and come back later.": "ఆమోదం రాగానే యాప్ దానంతట అదే తెరుచుకుంటుంది. ఇప్పుడు మూసివేసి తర్వాత రావచ్చు.", "Contact the committee": "కమిటీని సంప్రదించండి",
+  // personal logins
+  "Enter your mobile number and your own password.": "మీ మొబైల్ నంబర్, మీ సొంత పాస్‌వర్డ్ ఇవ్వండి.", "Your password": "మీ పాస్‌వర్డ్", "First time? The committee sends your password to you on WhatsApp.": "మొదటిసారా? కమిటీ మీ పాస్‌వర్డ్‌ను మీకు వాట్సాప్‌లో పంపుతుంది.", "Forgot your password? Ask the committee for a new one.": "పాస్‌వర్డ్ మర్చిపోయారా? కొత్తది ఇవ్వమని కమిటీని అడగండి.",
+  "This mobile number has no login yet. Please ask the committee.": "ఈ మొబైల్ నంబర్‌కు ఇంకా లాగిన్ లేదు. దయచేసి కమిటీని అడగండి.", "This login has been turned off. Please contact the committee.": "ఈ లాగిన్ ఆపివేయబడింది. దయచేసి కమిటీని సంప్రదించండి.",
+  "Change password": "పాస్‌వర్డ్ మార్చండి", "Present password": "ఇప్పటి పాస్‌వర్డ్", "New password": "కొత్త పాస్‌వర్డ్", "Enter your present password.": "మీ ఇప్పటి పాస్‌వర్డ్ ఇవ్వండి.", "The new password needs at least {n} letters or numbers.": "కొత్త పాస్‌వర్డ్‌లో కనీసం {n} అక్షరాలు లేదా అంకెలు ఉండాలి.", "Password changed ✓": "పాస్‌వర్డ్ మారింది ✓", "Choose a longer password.": "ఇంకా పొడవైన పాస్‌వర్డ్ ఎంచుకోండి.",
+  "Don't share your password with anyone.": "మీ పాస్‌వర్డ్ ఎవరికీ చెప్పకండి.", "Changed your number or flat? Tell the committee. They will give you a new login.": "నంబర్ లేదా ఫ్లాట్ మారిందా? కమిటీకి చెప్పండి. వారు కొత్త లాగిన్ ఇస్తారు.", "Not accepted by the server. Please tell the committee.": "సర్వర్ అంగీకరించలేదు. దయచేసి కమిటీకి చెప్పండి.",
   // home
   "Hello, {name}": "నమస్తే, {name}", "Flat {flat} · Sunshine Homes": "ఫ్లాట్ {flat} · సన్‌షైన్ హోమ్స్", "Maintenance to pay": "చెల్లించాల్సిన మెయింటెనెన్స్", "Includes {amt} from before {year}": "ఇందులో {year}కు ముందు బాకీ {amt}",
   "You're all paid up ✓": "అన్నీ చెల్లించారు ✓", "Pay now": "ఇప్పుడే చెల్లించండి", "{amt} sent — the committee is checking": "{amt} పంపారు — కమిటీ పరిశీలిస్తోంది",

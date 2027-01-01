@@ -131,7 +131,7 @@ Each app lives in its own folder under `apps/` (for example `apps/sunshine-homes
 **Plan to 3D Home** (`apps/plan-to-3d/`) — upload a floor plan (JPG, PNG, PDF page 1) and get a furnished 3D home: dollhouse, measured plan, walk, guided tour, three styles, day and evening. Rooms, names and printed sizes are read in the browser (wall detection plus Tesseract.js from jsDelivr; nothing is uploaded) and corrected in the layout editor; homes are kept in that browser. **Free to build and view, paid per home** (Razorpay through the `rll-pay` worker, `/plan3d/*`; default ₹100): the payment opens the one-file 3D home and large pictures for 24 hours. **Free on/off switch and price:** Site Admin → **Tool prices**, or the app's ⋯ menu → Admin login (same admin password). The home-page badge follows the live price. Files: `index.html`, `viewer.js`, `tool.js`, `models.js`, `three.min.js` (MIT) and `pro.enc` (the download maker, encrypted). All are built: the sources, `build-plan3d.mjs` and `PLAN3D_KEY.txt` are in the private `PLAN3D-PRIVATE.zip`, never in this repository. Setup: `payment-worker/SETUP-PLAN3D.md`.
 
 **Sunshine Homes** (`apps/sunshine-homes/`) — apartment community app for Sunshine Homes Apartment, Sulurpeta (30 flats, G1–F406), with two logins:
-- **Resident** — mobile number + the society password. First-time users register (name, flat, Owner/Tenant/Family) and wait until the committee approves them. Then: pay maintenance by UPI, see dues, society accounts (money in/out, expenses by category, balance), notices, complaints, visitor passes, common-area booking, contacts.
+- **Resident** — mobile number + their own password. The committee makes each login in Admin → Logins and sends it on WhatsApp; there is no self-registration. Residents receive only their own flats' records.
 - **Committee** — its own password, no mobile number. Opens the admin panel: payment approvals, **Expenses** (cashbook: expenses and other income with voucher numbers EXP-0001 / INC-0001, date, category, paid to, mode, bill no.), mark paid, residents (approve / reject new registrations), dues grid, reports (collection, expenses, surplus, balance in hand, defaulters with amounts), complaints, notices, settings (UPI ID, monthly amount — ₹1000 (raised from ₹800 on 21 Nov 2026, for all months), opening balance, contacts, common areas, approval switch, residents-see-accounts switch, Google Sheet status, backups).
 - Telugu: the resident screens use `T("English text")` with the Telugu words in `src/te.js` (the committee screens are English only). Residents choose the language and text size on the login and Home pages; the choice stays on that phone.
 - Saving: every change goes through `store.update(key, fn)`, a Firestore transaction on the newest copy, so two people saving together don't overwrite each other. Nothing shows as saved until the server confirms it. Never write a whole list back from the screen's own copy.
@@ -153,23 +153,9 @@ Files:
   Then change the `?v=` value on the `app.js` line in `apps/sunshine-homes/index.html` (any new text) so phones load the new version immediately.
 
 Firebase (project `sunshine-homes-d5e7b`, console: https://console.firebase.google.com/project/sunshine-homes-d5e7b) checks both passwords and stores all data in Firestore (collection `sunshine`, Mumbai), updating live on every phone. Neither password is stored in this website's code.
-- Accounts (Authentication → Users): `residents@sunshine-homes-d5e7b.firebaseapp.com` (society password) and `admin@sunshine-homes-d5e7b.firebaseapp.com` (committee password).
-- **Change a password:** Authentication → Users → delete that account, then **Add user** with the same email and the new password. Data isn't affected; people using that login sign in again.
-- Settings in use: Email/Password sign-in ON, Phone OFF, user sign-up and delete OFF (Authentication → Settings → User actions).
-- Payment approvals, resident approvals (`member:<mobile>` keys) and complaint status live in their own documents (`approvals`, `ticketStatus`) that only the committee can write, so a resident can't mark their own payment as paid or approve themselves. The cashbook is the `ledger` document, the owner register (flat → owner name + mobile) is `owners` and the sheet status is `sheetSync`; all three are committee-only. A resident who registers with the owner's mobile number for that flat is approved automatically. Owner details are never committed to this public repo: they were loaded once through an import link (`#owners=` + base64url of `[[flat, name, mobile], …]`), which `index.html` moves into sessionStorage and removes from the address bar before anything else runs; the committee confirms the import after logging in. Admin → Flats & Owners edits them afterwards. Firestore rules:
-  ```
-  rules_version = '2';
-  service cloud.firestore {
-    match /databases/{database}/documents {
-      match /sunshine/{key} {
-        function isResident() { return request.auth != null && request.auth.token.email == "residents@sunshine-homes-d5e7b.firebaseapp.com"; }
-        function isAdmin() { return request.auth != null && request.auth.token.email == "admin@sunshine-homes-d5e7b.firebaseapp.com"; }
-        allow read: if isResident() || isAdmin();
-        allow write: if isAdmin() || (isResident() && !(key in ["config", "notices", "approvals", "ticketStatus", "ledger", "sheetSync", "owners"]));
-      }
-    }
-  }
-  ```
+- Accounts: one committee account (`admin@…`) and one account per person (`p<mobile>.<n>@…`, made by the app; no e-mail is ever sent). Sign-up must be ON in Authentication → Settings → User actions; an account without a `members` record can read nothing.
+- Passwords are changed inside the app (Profile, or Settings for the committee). Don't delete the `admin@…` account in Firebase: the database accepts only the account registered in `roles/admin`. If the committee password is ever lost: delete and re-add that user, delete the `roles/admin` document in Firestore, then log in to the app at once.
+- Who may read and write what: `apps/sunshine-homes/firestore.rules` (paste into Firestore → Rules). Where things are kept: the comment above `onlineApi` in the source. Switch-over steps: `apps/sunshine-homes/SWITCH-TO-PERSONAL-LOGINS.md`.
 - **Backups:** the free Firebase plan has no automatic backups; the Google Sheet is the live copy. Committee login → Admin → Settings → **Backup** also downloads an Excel file (residents, dues by flat, payments, expenses & income, complaints, notices, visitors, bookings, settings) and a full `.json` copy of all data. Settings shows when the last backup was taken; download one at least monthly. The Excel library (SheetJS) loads from cdn.sheetjs.com only when that button is pressed.
 - **Without Firebase** (`FIREBASE_CONFIG = null`) it runs in demo mode: any password works and data is saved only in that browser.
 
