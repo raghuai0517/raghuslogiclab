@@ -34,6 +34,14 @@ window.RLL_DATA = {
   ],
   "updates": [
     {
+      "id": "u-sunshine-easy-2027",
+      "date": "2027-01-02",
+      "type": "feature",
+      "title": "Sunshine Homes: Telugu, larger text, pay several months together, receipts",
+      "body": "Residents can use the app in Telugu or English with larger text, pay several months in one UPI payment, switch between their flats and share a receipt. The committee gets a start-up checklist, reasons for rejected payments, undo, and checks for repeated reference numbers.",
+      "project": "raghuslogiclab-main"
+    },
+    {
       "id": "u-sunshine-year-carry",
       "date": "2027-01-02",
       "type": "fix",

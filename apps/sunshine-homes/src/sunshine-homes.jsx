@@ -1,4 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
+import qrcode from "../../../assets/qrcode.js";   // MIT, the same QR library the website's tools use
+import TE from "./te.js";                          // Telugu words for the resident screens
 
 /* ================================================================== */
 /*  Sunshine Homes — Community Super App (ADDA-style)                   */
@@ -41,6 +44,18 @@ const SOCIETY_LOGIN_EMAIL = "residents@sunshine-homes-d5e7b.firebaseapp.com";
 const ADMIN_LOGIN_EMAIL = "admin@sunshine-homes-d5e7b.firebaseapp.com";
 const ADMIN_USER = { role: "admin", phone: "admin", name: "Committee", flat: "Committee" };
 const SESSION_DAYS = 30;
+const ADMIN_SESSION_DAYS = 7;    // the committee logs in again every week
+const APP_LINK = "https://raghuslogiclab.com/apps/sunshine-homes/";
+
+/* ---------------------------- LANGUAGE ---------------------------- */
+// T("English text") gives the Telugu text when the resident has chosen Telugu. The committee screens stay in English.
+let LANG = "en";
+const T = (s, v) => {
+  let out = (LANG === "te" && TE[s]) || s;
+  if (v) Object.keys(v).forEach((k) => { out = out.split("{" + k + "}").join(v[k]); });
+  return out;
+};
+const locale = () => (LANG === "te" ? "te-IN" : "en-IN");
 
 const YEAR = new Date().getFullYear();
 const NOW_MONTH = new Date().getMonth();
@@ -75,15 +90,38 @@ const isDue = (i, year = YEAR) => year < YEAR || (year === YEAR && i <= NOW_MONT
 // Every month that has fallen due since START_YEAR, oldest first.
 const DUE_MONTHS = [...YEARS].reverse().flatMap((y) => MONTHS.map((_, i) => i).filter((i) => isDue(i, y)).map((i) => monthKey(i, y)));
 const inr = (n) => "₹" + new Intl.NumberFormat("en-IN").format(n || 0);
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
 const code4 = () => String(Math.floor(1000 + Math.random() * 9000));
-const fmtDate = (t) => new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+const fmtDate = (t) => new Date(t).toLocaleDateString(locale(), { day: "numeric", month: "short" });
 const fmtPhone = (p) => "+91 " + p.slice(0, 5) + " " + p.slice(5);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const initials = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
 
 const DEFAULTS = { upiId: "sunshinehomes@okicici", monthlyAmount: 1000, facilities: ["Terrace"], contacts: DEFAULT_CONTACTS,
   openingBalance: 0, openingDate: "", showAccounts: true };
+// What someone types or pastes into the mobile box: "+91 98765 43210" and "098765…" both become 10 digits.
+const typedPhone = (v) => { let d = String(v).replace(/\D/g, ""); if (d.length > 10) d = d.replace(/^(91|0)/, ""); return d.slice(0, 10); };
+const slotName = (s) => { const [a, ...b] = s.split(" "); return T(a) + " " + b.join(" "); };
+// A message meant for the person using the app (not a connection problem).
+const userError = (msg) => { const e = new Error(msg); e.forUser = true; return e; };
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+  try {   // older phones
+    const a = document.createElement("textarea"); a.value = text; a.style.position = "fixed"; a.style.opacity = "0";
+    document.body.appendChild(a); a.select(); const ok = document.execCommand("copy"); a.remove(); return ok;
+  } catch (e) { return false; }
+}
+// Stops a double tap from saving something twice.
+function useBusy() {
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const run = async (fn) => {
+    if (lock.current) return;
+    lock.current = true; setBusy(true);
+    try { await fn(); } finally { lock.current = false; setBusy(false); }
+  };
+  return [busy, run];
+}
 const memberKey = (phone) => "member:" + phone;
 // Owner register: { F101: { name, phone } }. A mobile number is 10 digits without +91.
 const cleanPhone = (p) => String(p || "").replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "").slice(-10);
@@ -101,7 +139,7 @@ function readOwnersImport() {
   } catch (e) { return null; }
 }
 const clearOwnersImport = () => { try { sessionStorage.removeItem("sh-owners-import"); } catch (e) {} };
-const fmtDay = (d) => (d ? new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "");
+const fmtDay = (d) => (d ? new Date(d + "T00:00:00").toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" }) : "");
 const ymd = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 // Next voucher number for the cashbook: EXP-0001, INC-0001 …
 const nextVoucher = (ledger, kind) => {
@@ -131,11 +169,12 @@ const COLL = "sunshine";                              // Firestore collection th
 const hasClaudeStorage = () => typeof window !== "undefined" && !!window.storage;
 let onSaveError = () => {};
 
+const mem = {};   // used when the browser doesn't allow saving (private windows, previews)
 const local = {
   key: (k, shared) => LS_PREFIX + (shared ? "s:" : "p:") + k,
-  get(k, shared) { try { const v = localStorage.getItem(local.key(k, shared)); return v ? JSON.parse(v) : null; } catch (e) { return null; } },
-  set(k, v, shared) { try { localStorage.setItem(local.key(k, shared), JSON.stringify(v)); } catch (e) {} },
-  del(k, shared) { try { localStorage.removeItem(local.key(k, shared)); } catch (e) {} },
+  get(k, shared) { try { const v = localStorage.getItem(local.key(k, shared)); if (v) return JSON.parse(v); } catch (e) {} const m = mem[local.key(k, shared)]; return m ? JSON.parse(m) : null; },
+  set(k, v, shared) { const s = JSON.stringify(v); try { localStorage.setItem(local.key(k, shared), s); } catch (e) { mem[local.key(k, shared)] = s; } },
+  del(k, shared) { delete mem[local.key(k, shared)]; try { localStorage.removeItem(local.key(k, shared)); } catch (e) {} },
 };
 
 /* storage: shared=true → visible to every resident (Firestore when Firebase is set up);
@@ -159,6 +198,14 @@ const store = {
     }
     if (hasClaudeStorage()) { try { await window.storage.set(k, JSON.stringify(v), shared); } catch (e) {} return; }
     local.set(k, v, shared);
+  },
+  // The safe way to change shared data: reads the newest copy, applies fn(current) and saves, all in one step.
+  // If two people save at the same moment, both changes are kept. Throws if it couldn't be saved.
+  async update(k, fn) {
+    if (MODE === "online") return remoteUpdate(k, fn);
+    const next = fn(await store.get(k));
+    await store.set(k, next);
+    return next;
   },
   async del(k, shared = true) {
     if (hasClaudeStorage()) { try { await window.storage.delete(k, shared); } catch (e) {} return; }
@@ -203,6 +250,19 @@ async function remoteSet(k, v) {
   const { fs, db } = await loadFirebase();
   await fs.setDoc(fs.doc(db, COLL, k), { v: JSON.stringify(v), at: Date.now() });
 }
+async function remoteUpdate(k, fn) {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) throw new Error("offline");
+  const { fs, db } = await loadFirebase();
+  const ref = fs.doc(db, COLL, k);
+  const work = fs.runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    const next = fn(snap.exists() ? JSON.parse(snap.data().v) : null);
+    tx.set(ref, { v: JSON.stringify(next), at: Date.now() });
+    return next;
+  });
+  const slow = new Promise((_, no) => setTimeout(() => { const e = new Error("timeout"); e.slow = true; no(e); }, 25000));
+  return Promise.race([work, slow]);
+}
 async function remoteWatch(k, cb) {
   const { fs, db } = await loadFirebase();
   return fs.onSnapshot(fs.doc(db, COLL, k), (snap) => {
@@ -242,7 +302,7 @@ const SHEETJS_URL = "https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs";   //
 const pad2 = (n) => String(n).padStart(2, "0");
 const stamp = (t) => { if (!t) return ""; const d = new Date(t); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
 const today = () => stamp(Date.now()).slice(0, 10);
-const monthName = (key) => (key ? MONTHS[+key.slice(5) - 1] + " " + key.slice(0, 4) : "");
+const monthName = (key) => (key ? T(MONTHS[+key.slice(5) - 1]) + " " + key.slice(0, 4) : "");
 const STATUS_LABEL = { approved: "Paid", pending: "Pending", rejected: "Rejected", none: "Unpaid", open: "Open", "in-progress": "In progress", resolved: "Resolved" };
 
 function downloadBlob(blob, filename) {
@@ -302,15 +362,17 @@ function downloadJsonBackup(raw) {
 const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 :root{
-  --teal:#0FB5A6; --teal-d:#0A8C80; --teal-bg:#E4F6F4; --coral:#FF6B5C; --coral-d:#E8513F;
-  --ink:#16242E; --muted:#6B7A86; --line:#E7EDF0; --bg:#F2F6F7; --card:#FFFFFF;
-  --green:#16A34A; --green-bg:#E5F4EA; --amber:#E89B12; --amber-bg:#FCEFD4;
-  --red:#E5484D; --red-bg:#FBE7E7; --blue:#2D7FF9; --blue-bg:#E5EEFE; --grey:#CBD5DA;
+  --teal:#0B8479; --teal-d:#087066; --teal-bg:#E4F6F4; --coral:#D9402F; --coral-d:#E8513F;
+  --ink:#16242E; --muted:#566570; --line:#E7EDF0; --bg:#F2F6F7; --card:#FFFFFF;
+  --green:#12803B; --green-bg:#E5F4EA; --amber:#96600A; --amber-bg:#FCEFD4;
+  --red:#C9302C; --red-bg:#FBE7E7; --blue:#1C62CC; --blue-bg:#E5EEFE; --grey:#CBD5DA;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-.wrap{font-family:'Plus Jakarta Sans',sans-serif;color:var(--ink);background:var(--bg);min-height:100%}
+.wrap{font-family:'Plus Jakarta Sans','Noto Sans Telugu',sans-serif;color:var(--ink);background:var(--bg);min-height:100%}
 .app{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;position:relative;background:var(--bg)}
-h1,h2,h3,.disp{font-family:'Sora',sans-serif}
+h1,h2,h3,.disp{font-family:'Sora','Noto Sans Telugu',sans-serif}
+button,input,select,textarea{font-family:inherit}
+button:focus-visible,a:focus-visible,.input:focus-visible{outline:3px solid #0A8C80;outline-offset:2px}
 .fade{animation:up .42s cubic-bezier(.2,.7,.2,1) both}
 @keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
@@ -319,18 +381,18 @@ h1,h2,h3,.disp{font-family:'Sora',sans-serif}
   border-radius:0 0 24px 24px;box-shadow:0 8px 22px -12px rgba(15,140,128,.6)}
 .top .brand{display:flex;align-items:center;gap:10px}
 .top .logo{width:34px;height:34px;border-radius:10px;background:#fff;display:grid;place-items:center;font-size:19px;flex:none}
-.top .bname{font-family:'Sora';font-weight:700;font-size:17px;line-height:1}
+.top .bname{font-family:'Sora','Noto Sans Telugu',sans-serif;font-weight:700;font-size:17px;line-height:1}
 .top .bsub{font-size:11px;opacity:.85;margin-top:2px}
 .flatchip{margin-left:auto;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);
   color:#fff;font:inherit;font-weight:600;font-size:13px;padding:7px 12px;border-radius:30px;cursor:pointer;display:flex;gap:6px;align-items:center}
 
 .content{flex:1;padding:16px 14px 86px}
-.greet{font-family:'Sora';font-size:20px;font-weight:600;margin:4px 4px 2px}
-.greet small{display:block;font-family:'Plus Jakarta Sans';font-size:13px;color:var(--muted);font-weight:500;margin-top:3px}
+.greet{font-family:'Sora','Noto Sans Telugu',sans-serif;font-size:20px;font-weight:600;margin:4px 4px 2px}
+.greet small{display:block;font-family:'Plus Jakarta Sans','Noto Sans Telugu',sans-serif;font-size:13px;color:var(--muted);font-weight:500;margin-top:3px}
 
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
 .card+.card{margin-top:13px}
-.sec-h{font-family:'Sora';font-weight:600;font-size:15px;margin:20px 4px 11px;display:flex;align-items:center;gap:8px}
+.sec-h{font-family:'Sora','Noto Sans Telugu',sans-serif;font-weight:600;font-size:15px;margin:20px 4px 11px;display:flex;align-items:center;gap:8px}
 
 /* auth */
 .auth-hero{text-align:center;margin:14px 0 16px}
@@ -345,7 +407,7 @@ h1,h2,h3,.disp{font-family:'Sora',sans-serif}
 .err{color:var(--red);font-size:12.5px;font-weight:700;margin-top:10px}
 .linkbtn{background:none;border:none;color:var(--teal-d);font:inherit;font-weight:700;font-size:13px;cursor:pointer;padding:0}
 .linkbtn:disabled{color:var(--muted);cursor:default}
-.avatar{width:54px;height:54px;border-radius:17px;background:linear-gradient(135deg,var(--teal),var(--teal-d));color:#fff;display:grid;place-items:center;font-family:'Sora';font-weight:700;font-size:19px;flex:none}
+.avatar{width:54px;height:54px;border-radius:17px;background:linear-gradient(135deg,var(--teal),var(--teal-d));color:#fff;display:grid;place-items:center;font-family:'Sora','Noto Sans Telugu',sans-serif;font-weight:700;font-size:19px;flex:none}
 .kv{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px;font-weight:600}
 .kv:last-child{border-bottom:none;padding-bottom:0}
 .kv>span:first-child{color:var(--muted);font-weight:600;font-size:12.5px}
@@ -354,31 +416,33 @@ h1,h2,h3,.disp{font-family:'Sora',sans-serif}
 /* dues hero */
 .dues-hero{background:linear-gradient(135deg,#1f2b33,#101b22);color:#fff;border:none}
 .dues-hero .lab{font-size:12px;opacity:.7;font-weight:500}
-.dues-hero .big{font-family:'Sora';font-size:30px;font-weight:700;margin:4px 0 0}
+.dues-hero .big{font-family:'Sora','Noto Sans Telugu',sans-serif;font-size:30px;font-weight:700;margin:4px 0 0}
 .dues-hero .sub{font-size:12px;opacity:.8;margin-top:4px}
 
 /* tile grid */
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 6px 11px;text-align:center;cursor:pointer;position:relative}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.big-text .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tile{display:block;width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 6px 11px;text-align:center;cursor:pointer;position:relative}
 .tile:active{transform:scale(.95)}
 .tile .ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:21px;margin:0 auto 7px}
-.tile .tl{font-size:11px;font-weight:600;line-height:1.25;color:var(--ink)}
+.tile .tl{display:block;font-size:12px;font-weight:600;line-height:1.25;color:var(--ink)}
 .badge{position:absolute;top:7px;right:9px;background:var(--coral);color:#fff;font-size:10px;font-weight:700;
   min-width:17px;height:17px;border-radius:9px;display:grid;place-items:center;padding:0 4px}
 
 /* generic ui */
-.label{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.02em;margin:0 0 7px}
+.label{display:block;font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.02em;margin:0 0 7px}
 .input,select.input,textarea.input{width:100%;font-family:inherit;font-size:15px;color:var(--ink);background:#fff;
   border:1.5px solid var(--line);border-radius:12px;padding:12px 13px;outline:none}
 .input:focus{border-color:var(--teal)}
 .input.lock{background:#F1F5F6;color:#5a6b74;font-weight:600}
 textarea.input{resize:vertical;min-height:78px}
-.btn{width:100%;font-family:'Plus Jakarta Sans';font-size:15px;font-weight:700;border:none;border-radius:13px;
+.btn{width:100%;font-family:'Plus Jakarta Sans','Noto Sans Telugu',sans-serif;font-size:15px;font-weight:700;border:none;border-radius:13px;
   padding:14px;cursor:pointer;color:#fff;background:var(--teal);box-shadow:0 8px 16px -8px rgba(15,140,128,.7)}
 .btn:active{transform:translateY(1px)}
 .btn.coral{background:var(--coral);box-shadow:0 8px 16px -8px rgba(232,81,63,.6)}
 .btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
-.btn.sm{padding:9px 13px;font-size:13px;width:auto}
+.btn.sm{padding:10px 13px;font-size:13.5px;width:auto;min-height:44px}
+a.btn{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
 .btn:disabled{opacity:.45}
 .row{display:flex;gap:9px}
 .back{background:none;border:none;color:var(--teal-d);font:inherit;font-weight:700;font-size:14px;cursor:pointer;padding:4px 0 10px;display:inline-flex;gap:5px;align-items:center}
@@ -395,16 +459,19 @@ textarea.input{resize:vertical;min-height:78px}
 .flat .dot{width:7px;height:7px;border-radius:50%;position:absolute;top:8px;right:8px}
 .flat.on{border-color:var(--teal);background:var(--teal-bg)}
 
-.monthgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.monthgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
 .mchip{border-radius:11px;padding:10px 3px;text-align:center;font-size:12px;font-weight:700;border:1.5px solid var(--line);background:#fff;cursor:pointer}
-.mchip small{display:block;font-size:8px;font-weight:700;margin-top:3px;letter-spacing:.03em}
+.mchip{font-family:inherit;color:var(--ink);min-height:44px}
+.mchip small{display:block;font-size:10px;font-weight:700;margin-top:3px}
+.mchip.due{border-color:#F0C2BC;color:var(--red)}
+.monthgrid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .mchip.ok{background:var(--green-bg);border-color:#CFE9D7;color:var(--green)}
 .mchip.pend{background:var(--amber-bg);border-color:#F1DDB2;color:var(--amber)}
 .mchip.rej{background:var(--red-bg);border-color:#EFC9C9;color:var(--red)}
 
 .stat{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .statbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px}
-.statbox .n{font-family:'Sora';font-size:22px;font-weight:700;line-height:1}
+.statbox .n{font-family:'Sora','Noto Sans Telugu',sans-serif;font-size:22px;font-weight:700;line-height:1}
 .statbox .l{font-size:11px;color:var(--muted);margin-top:5px;font-weight:500}
 
 .tabs{display:flex;gap:5px;background:#E7EEF0;padding:4px;border-radius:13px;margin-bottom:13px;overflow-x:auto}
@@ -414,8 +481,8 @@ textarea.input{resize:vertical;min-height:78px}
 .listcard{border:1px solid var(--line);border-radius:14px;padding:13px;background:#fff}
 .listcard+.listcard{margin-top:10px}
 .lc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.lc-title{font-family:'Sora';font-weight:600;font-size:15px}
-.lc-meta{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.5}
+.lc-title{font-family:'Sora','Noto Sans Telugu',sans-serif;font-weight:600;font-size:15px}
+.lc-meta{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.5}
 .lc-body{font-size:13.5px;color:#36454f;margin-top:8px;line-height:1.5}
 
 .matrix-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:13px;background:#fff}
@@ -424,18 +491,18 @@ table.mx th,table.mx td{padding:6px 4px;text-align:center;border-bottom:1px soli
 table.mx th{color:var(--muted);font-weight:700;position:sticky;top:0;background:#F7FAFB}
 table.mx td.fc,table.mx th.fc{position:sticky;left:0;background:#F7FAFB;font-weight:700;text-align:left;padding-left:10px;z-index:1}
 .cell{width:13px;height:13px;border-radius:4px;display:inline-block}
-.c-ok{background:var(--green)} .c-pend{background:var(--amber)} .c-no{background:#DCE3E6} .c-rej{background:var(--red)}
+.c-ok{background:var(--green)} .c-pend{background:#E89B12} .c-no{background:#DCE3E6} .c-rej{background:var(--red)}
 
 table.mx.ledger-t{font-size:12.5px}
 table.mx.ledger-t td,table.mx.ledger-t th{padding:8px 10px;text-align:right}
 .seg{display:flex;gap:6px;margin-bottom:12px}
 .seg .btn{flex:1;padding:10px 4px}
-.mini{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.5}
+.mini{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.5}
 .row-it{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
-.amt-in{color:var(--green);font-weight:700;font-family:'Sora';white-space:nowrap}
-.amt-out{color:var(--red);font-weight:700;font-family:'Sora';white-space:nowrap}
-.sheet-bg{position:fixed;inset:0;background:rgba(10,30,30,.45);display:flex;align-items:flex-end;justify-content:center;z-index:60}
-.sheet{width:100%;max-width:480px;background:#fff;border-radius:22px 22px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom))}
+.amt-in{color:var(--green);font-weight:700;font-family:'Sora','Noto Sans Telugu',sans-serif;white-space:nowrap}
+.amt-out{color:var(--red);font-weight:700;font-family:'Sora','Noto Sans Telugu',sans-serif;white-space:nowrap}
+.sheet-bg,.wrap.sheet-bg{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(10,30,30,.45);min-height:0;display:flex;align-items:flex-end;justify-content:center;z-index:60}
+.sheet{width:100%;max-width:480px;max-height:92vh;overflow-y:auto;background:#fff;border-radius:22px 22px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom))}
 .isteps{list-style:none;margin:16px 0;padding:0}
 .isteps li{display:flex;gap:11px;align-items:flex-start;font-size:14.5px;font-weight:600;line-height:1.4;padding:7px 0}
 .isteps li span{flex:none;width:26px;height:26px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
@@ -447,28 +514,45 @@ table.mx.ledger-t td,table.mx.ledger-t th{padding:8px 10px;text-align:right}
 .bar-row .val{width:60px;text-align:right;font-size:11px;font-weight:700}
 
 .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
-.key{background:#fff;border:1.5px solid var(--line);border-radius:13px;padding:15px;font-size:20px;font-family:'Sora';font-weight:600;cursor:pointer}
+.key{background:#fff;border:1.5px solid var(--line);border-radius:13px;padding:15px;font-size:20px;font-family:'Sora','Noto Sans Telugu',sans-serif;font-weight:600;cursor:pointer}
 .key:active{background:var(--teal-bg)}
-.key.fn{font-family:'Plus Jakarta Sans';font-size:13px;color:var(--muted);font-weight:700}
+.key.fn{font-family:'Plus Jakarta Sans','Noto Sans Telugu',sans-serif;font-size:13px;color:var(--muted);font-weight:700}
 .pindots{display:flex;gap:13px;justify-content:center;margin:16px 0 4px}
 .pindot{width:14px;height:14px;border-radius:50%;border:2px solid var(--teal);background:#fff}
 .pindot.f{background:var(--teal)}
 
-.passcode{font-family:'Sora';font-weight:700;font-size:30px;letter-spacing:.18em;color:var(--teal-d);text-align:center;
+.passcode{font-family:'Sora','Noto Sans Telugu',sans-serif;font-weight:700;font-size:30px;letter-spacing:.18em;color:var(--teal-d);text-align:center;
   background:var(--teal-bg);border:1.5px dashed var(--teal);border-radius:14px;padding:16px;margin-top:6px}
 .legend{display:flex;flex-wrap:wrap;gap:11px;font-size:11px;color:var(--muted);margin-top:11px}
 .legend span{display:inline-flex;align-items:center;gap:5px}
-.note{font-size:12px;color:var(--muted);line-height:1.55;margin-top:9px}
+.note{font-size:13px;color:var(--muted);line-height:1.55;margin-top:9px}
 .lockrow{display:flex;align-items:center;gap:7px;font-size:11px;color:#5a6b74;background:#F1F5F6;border:1px solid var(--line);padding:7px 10px;border-radius:10px;margin-top:8px}
 .empty{text-align:center;color:var(--muted);font-size:13.5px;padding:24px 10px}
-.toast{position:fixed;left:50%;bottom:94px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 19px;border-radius:30px;font-size:13.5px;font-weight:600;box-shadow:0 10px 30px -8px rgba(0,0,0,.45);z-index:60;animation:up .3s both;width:max-content;max-width:90%;text-align:center}
+.toast{position:fixed;left:0;right:0;margin:0 auto;bottom:94px;background:var(--ink);color:#fff;padding:11px 19px;border-radius:30px;font-size:13.5px;font-weight:600;box-shadow:0 10px 30px -8px rgba(0,0,0,.45);z-index:80;animation:up .3s both;width:max-content;max-width:90%;text-align:center}
+
+.card.warn{background:var(--amber-bg);border-color:#E9C987}
+.cardbtn{display:block;width:100%;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.steph{display:flex;align-items:center;gap:10px;font-family:'Sora','Noto Sans Telugu',sans-serif;font-weight:600;font-size:16px;margin-bottom:10px}
+.steph span{flex:none;width:28px;height:28px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:14px}
+.prefs{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:13px}
+.prefs>div{display:flex;background:rgba(0,0,0,.16);border-radius:11px;padding:3px}
+.prefs button{border:none;background:none;color:#fff;font:inherit;font-weight:700;font-size:14px;min-height:38px;min-width:40px;padding:4px 12px;border-radius:9px;cursor:pointer}
+.prefs button.on{background:#fff;color:var(--teal-d)}
+.offline{background:#3B2A00;color:#FFE9B8;font-size:13px;font-weight:600;padding:9px 16px;text-align:center}
+.check{display:flex;gap:11px;align-items:flex-start;width:100%;text-align:left;border:none;background:none;font:inherit;color:inherit;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.check:last-of-type{border-bottom:none}
+.check i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--green-bg);color:var(--green)}
+.check.todo i{background:var(--amber-bg);color:var(--amber)}
+@media (max-width:350px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.fade,.toast{animation:none}}
+@media print{body:has(.receipt) #root,.lab-bar,.noprint{display:none!important}.wrap.sheet-bg{position:static;background:none}.sheet.receipt{max-height:none;padding:30px}}
 
 /* bottom nav */
 .nav{position:sticky;bottom:0;z-index:30;display:flex;background:#fff;border-top:1px solid var(--line);
   padding:8px 4px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px -14px rgba(0,0,0,.3)}
 .navb{flex:1;border:none;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px;position:relative}
-.navb .ni{font-size:20px;filter:grayscale(1);opacity:.5}
-.navb .nl{font-size:10px;font-weight:700;color:var(--muted)}
+.navb .ni{font-size:20px;filter:grayscale(1);opacity:.65}
+.navb .nl{font-size:11.5px;font-weight:700;color:var(--muted)}
 .navb.on .ni{filter:none;opacity:1}
 .navb.on .nl{color:var(--teal-d)}
 .navb .nbadge{position:absolute;top:0;right:18%;background:var(--coral);color:#fff;font-size:9px;font-weight:700;min-width:15px;height:15px;border-radius:8px;display:grid;place-items:center;padding:0 3px}
@@ -484,6 +568,26 @@ const unpaidMonths = (payments, flat, year) => DUE_MONTHS.filter((k) => (!year |
 const owedBy = (payments, flat, cfg, year) => unpaidMonths(payments, flat, year).length * cfg.monthlyAmount;
 // Dues from years before this one.
 const arrearsOf = (payments, flat, cfg) => owedBy(payments, flat, cfg) - owedBy(payments, flat, cfg, YEAR);
+// Months a resident can pay now: due, and not already paid or waiting for the committee. Oldest first.
+const payableMonths = (payments, flat) => DUE_MONTHS.filter((k) => !["approved", "pending"].includes(statusOf(payments, flat, k)));
+// One UPI payment can cover several months; those entries share a batch id and are shown and approved together.
+function groupPayments(list) {
+  const map = {};
+  list.forEach((p) => { const key = (p.batch || p.id) + ":" + p.status; (map[key] = map[key] || []).push(p); });
+  return Object.entries(map).map(([key, items]) => {
+    items.sort((a, b) => (a.month < b.month ? -1 : 1));
+    return { key, items, flat: items[0].flat, status: items[0].status, reason: items[0].reason, decidedAt: items[0].decidedAt, at: Math.min(...items.map((x) => x.submittedAt)), amount: items.reduce((s, x) => s + (+x.amount || 0), 0) };
+  });
+}
+// "Nov 2026 – Jan 2027" when the months follow each other, otherwise a list.
+function monthList(items) {
+  const keys = [...new Set(items.map((x) => x.month))].sort();
+  const n = (k) => +k.slice(0, 4) * 12 + +k.slice(5);
+  const run = keys.length > 2 && keys.every((k, i) => !i || n(k) === n(keys[i - 1]) + 1);
+  return run ? monthName(keys[0]) + " – " + monthName(keys[keys.length - 1]) : keys.map(monthName).join(", ");
+}
+// Same numbering as the Google Sheet: every entry in the order it was submitted.
+const receiptNo = (payments, p) => "RCPT-" + String([...payments].sort((a, b) => a.submittedAt - b.submittedAt).findIndex((x) => x.id === p.id) + 1).padStart(4, "0");
 function YearPick({ year, setYear, style }) {
   if (YEARS.length < 2) return null;
   return (
@@ -497,7 +601,7 @@ function Pill({ s }) {
     open: ["p-rej", "Open"], "in-progress": ["p-pend", "In progress"], resolved: ["p-ok", "Resolved"],
     expected: ["p-blue", "Expected"], booked: ["p-ok", "Booked"] };
   const [cls, lbl] = map[s] || ["p-no", "Unpaid"];
-  return <span className={"pill " + cls}>● {lbl}</span>;
+  return <span className={"pill " + cls}>● {T(lbl)}</span>;
 }
 
 /* ============================== APP =============================== */
@@ -521,8 +625,32 @@ export default function App() {
   const [loadErr, setLoadErr] = useState(false);
   const [cfgLoaded, setCfgLoaded] = useState(false);  // true once the saved settings have been read
 
-  const flash = (m) => { setToast(m); setTimeout(() => setToast(""), 2200); };
-  onSaveError = () => flash("Couldn't save — check your internet connection");
+  const [lang, setLangState] = useState(() => local.get("lang", false) || "en");
+  const [size, setSizeState] = useState(() => local.get("size", false) || 1);
+  const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine !== false));
+  const [pickedFlat, setPickedFlat] = useState(() => local.get("flat", false));
+  const [draft, setDraftState] = useState(() => { const d = local.get("payDraft", false); return d && Date.now() - d.at < 3 * 86400000 ? d : null; });
+  const [paying, setPaying] = useState(false);
+  LANG = user && user.role === "admin" ? "en" : lang;
+  const setLang = (v) => { local.set("lang", v, false); setLangState(v); };
+  const setSize = (v) => { local.set("size", v, false); setSizeState(v); };
+  const setDraft = (d) => { if (d) local.set("payDraft", d, false); else local.del("payDraft", false); setDraftState(d); };
+  const go = (to) => { setPaying(false); setTab(to); window.scrollTo(0, 0); };
+  const goPay = () => { if (draft) pickFlat(draft.flat); setTab("dues"); setPaying(true); window.scrollTo(0, 0); };
+  const pickFlat = (f) => { local.set("flat", f, false); setPickedFlat(f); setPaying(false); };
+  useEffect(() => { try { document.documentElement.lang = LANG; } catch (e) {} }, [lang, user?.role]);
+  useEffect(() => {
+    const on = () => setOnline(true), off = () => setOnline(false);
+    // An app left open overnight into a new month must not keep showing last month's dues.
+    const fresh = () => { const d = new Date(); if (!document.hidden && (d.getMonth() !== NOW_MONTH || d.getFullYear() !== YEAR)) location.reload(); };
+    window.addEventListener("online", on); window.addEventListener("offline", off); document.addEventListener("visibilitychange", fresh);
+    return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); document.removeEventListener("visibilitychange", fresh); };
+  }, []);
+
+  const toastTimer = useRef(0);
+  const flash = (m) => { setToast(m); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(""), Math.max(2600, String(m).length * 75)); };
+  const saveProblem = (e) => T(e && e.forUser ? e.message : e && e.slow ? "No reply from the server. Check whether it was saved before you try again." : "Not saved. Check your internet and try again.");
+  onSaveError = (e) => flash(saveProblem(e));
 
   // Loads all shared data. Returns the users map, or null if the database couldn't be reached.
   const loadShared = async (role) => {
@@ -535,7 +663,7 @@ export default function App() {
       if (c) { setCfg(withDefaults(c)); setCfgLoaded(true); }
       if (p) setPayRaw(p);
       if (ap) setApprovals(ap);
-      if (n) setNotices(n); else if (MODE === "demo" || role === "admin") seedNotices(setNotices);
+      if (n) setNotices(n); else if (MODE === "demo") seedNotices(setNotices);
       if (t) setTixRaw(t);
       if (ts) setTicketStatusMap(ts);
       if (v) setVisitors(v);
@@ -596,18 +724,41 @@ export default function App() {
     });
     return () => { alive = false; unsubs.forEach((un) => un()); };
   }, [user?.phone]);
-  const mk = (setter, key) => (next) => { setter(next); store.set(key, next); };
-  const saveCfg = mk(setCfg, "config");
+  // save(fn) changes the newest saved copy and returns it, or false (with a message) if it couldn't be saved.
+  // Nothing is shown as saved until the server has confirmed it.
+  const mk = (setter, key, empty) => async (fn) => {
+    try { const next = await store.update(key, (cur) => fn(cur || empty)); setter(next); return next; }
+    catch (e) { flash(saveProblem(e)); return false; }
+  };
+  const changeCfg = mk((c) => setCfg(withDefaults(c)), "config", {});
+  const saveCfg = (patch) => changeCfg((cur) => ({ ...cur, ...patch }));
   // Status comes only from the committee's approvals / ticketStatus documents, never from what a resident submitted.
-  const payments = payRaw.map((p) => ({ ...p, status: (approvals[p.id] && approvals[p.id].status) || (MODE === "demo" && p.status) || "pending", decidedAt: approvals[p.id] && approvals[p.id].at }));
+  const payments = payRaw.map((p) => ({ ...p, status: (approvals[p.id] && approvals[p.id].status) || (MODE === "demo" && p.status) || "pending", decidedAt: approvals[p.id] && approvals[p.id].at, reason: approvals[p.id] && approvals[p.id].reason }));
   const tickets = tixRaw.map((t) => ({ ...t, status: ticketStatus[t.id] || (MODE === "demo" && t.status) || "open" }));
-  const savePayments = (next) => { const clean = next.map(({ status, decidedAt, ...p }) => p); setPayRaw(clean); store.set("payments", clean); };
-  const saveTickets = (next) => { const clean = next.map(({ status, ...t }) => t); setTixRaw(clean); store.set("tickets", clean); };
-  const decide = (entries) => { const next = { ...approvals }; entries.forEach(({ id, status }) => { next[id] = { status, at: Date.now() }; }); setApprovals(next); store.set("approvals", next); };
-  const setTicketStatus = (id, status) => { const next = { ...ticketStatus, [id]: status }; setTicketStatusMap(next); store.set("ticketStatus", next); };
-  const saveNotices = mk(setNotices, "notices");
-  const saveLedger = mk(setLedger, "ledger");
-  const saveOwners = mk(setOwners, "owners");
+  const savePayments = mk(setPayRaw, "payments", []);
+  const saveTickets = mk(setTixRaw, "tickets", []);
+  const changeApprovals = mk(setApprovals, "approvals", {});
+  const decide = (entries) => changeApprovals((cur) => { const next = { ...cur }; entries.forEach(({ id, status, reason }) => { next[id] = { status, at: Date.now(), ...(reason ? { reason } : {}) }; }); return next; });
+  const changeTicketStatus = mk(setTicketStatusMap, "ticketStatus", {});
+  const setTicketStatus = (id, status) => changeTicketStatus((cur) => ({ ...cur, [id]: status }));
+  // A resident's UPI payment for one or more months. Checked against the newest data at the moment of saving.
+  const submitPayment = async ({ flat, months, payer, phone, ref }) => {
+    const batch = uid(), at = Date.now();
+    const rows = [...months].sort().map((month, n) => ({ id: uid(), batch, flat, month, amount: cfg.monthlyAmount, payer, phone, ref, submittedAt: at + n }));
+    const stOf = (p) => (approvals[p.id] && approvals[p.id].status) || "pending";
+    try {
+      const next = await store.update("payments", (cur) => {
+        const list = cur || [];
+        if (list.some((p) => p.ref === ref && stOf(p) !== "rejected")) throw userError("This reference number has already been used.");
+        if (months.some((m) => ["approved", "pending"].includes(statusOf(list.map((p) => ({ ...p, status: stOf(p) })), flat, m)))) throw userError("One of these months has already been sent or paid. Go back and check My Dues.");
+        return [...list, ...rows];
+      });
+      setPayRaw(next); return {};
+    } catch (e) { return { error: e && e.forUser ? e.message : e && e.slow ? "No reply from the server. Check whether it was saved before you try again." : "Not saved. Check your internet and try again." }; }
+  };
+  const saveNotices = mk(setNotices, "notices", []);
+  const saveLedger = mk(setLedger, "ledger", []);
+  const saveOwners = mk(setOwners, "owners", {});
   // New residents need the committee's OK. The decision lives in the committee-only "approvals" document.
   // Until the committee has switched approvals on (cfg.memberApproval), everyone already registered counts as approved.
   const memberStatus = (phone) => {
@@ -628,17 +779,18 @@ export default function App() {
   // First committee login after this update: approve everyone already registered, then switch approvals on.
   useEffect(() => {
     if (!user || user.role !== "admin" || !cfgLoaded || cfg.memberApproval !== undefined) return;
-    const next = { ...approvals };
-    Object.keys(users).forEach((ph) => { if (!next[memberKey(ph)]) next[memberKey(ph)] = { status: "approved", at: Date.now() }; });
-    setApprovals(next); store.set("approvals", next);
-    saveCfg({ ...cfg, memberApproval: true });
+    changeApprovals((cur) => {
+      const next = { ...cur };
+      Object.keys(users).forEach((ph) => { if (!next[memberKey(ph)]) next[memberKey(ph)] = { status: "approved", at: Date.now() }; });
+      return next;
+    }).then((ok) => ok && saveCfg({ memberApproval: true }));
   }, [user?.role, cfgLoaded, cfg.memberApproval]);
 
   // Maintenance raised to ₹1000 a month (21 Nov 2026, applies to all months). Applied once on the next
   // committee login; after that the committee can change it in Settings as usual.
   useEffect(() => {
     if (!user || user.role !== "admin" || !cfgLoaded || cfg.memberApproval === undefined || cfg.amount1000Applied) return;
-    saveCfg({ ...cfg, monthlyAmount: 1000, amount1000Applied: true });
+    saveCfg({ monthlyAmount: 1000, amount1000Applied: true });
   }, [user?.role, cfgLoaded, cfg.amount1000Applied, cfg.memberApproval]);
 
   // "Install app" button (Android / desktop Chrome); iPhone users get Share → Add to Home Screen instructions.
@@ -666,30 +818,26 @@ export default function App() {
     }
     setInstallHelp(true);
   };
-  const saveVisitors = mk(setVisitors, "visitors");
-  const saveBookings = mk(setBookings, "bookings");
-  const saveUsers = mk(setUsers, "users");
+  const saveVisitors = mk(setVisitors, "visitors", []);
+  const saveBookings = mk(setBookings, "bookings", []);
+  const saveUsers = mk(setUsers, "users", {});
 
   // called after the password is accepted (and registration done, for new numbers)
   // returns false if the database couldn't be reached
   const signIn = async (u, isNew) => {
-    let latest;
-    try { latest = (await store.get("users", true, true)) || {}; }
-    catch (e) { flash("Couldn't reach the server — please try again"); return false; }
-    const me = { ...(latest[u.phone] || u), lastLogin: Date.now() };
-    const next = { ...latest, [u.phone]: me };
-    setUsers(next);
-    await store.set("users", next);
+    let me;
+    try { setUsers(await store.update("users", (cur) => { const all = cur || {}; me = { ...(all[u.phone] || u), lastLogin: Date.now() }; return { ...all, [u.phone]: me }; })); }
+    catch (e) { flash(T("Couldn't reach the server — please try again")); return false; }
     await store.set("session", { phone: u.phone, exp: Date.now() + SESSION_DAYS * 86400000 }, false);
     if (MODE === "online") await loadShared("resident");
     setUser(me); setTab("home");
-    flash(isNew ? "Welcome to Sunshine Homes, " + me.name.split(" ")[0] + "!" : "Logged in");
+    flash(isNew ? T("Welcome to Sunshine Homes, {name}!", { name: me.name.split(" ")[0] }) : T("Logged in"));
     return true;
   };
   // committee login (after its password is accepted)
   const signInAdmin = async () => {
     if (!(await loadShared("admin"))) { flash("Couldn't reach the server — please try again"); return false; }
-    await store.set("session", { admin: true, exp: Date.now() + SESSION_DAYS * 86400000 }, false);
+    await store.set("session", { admin: true, exp: Date.now() + ADMIN_SESSION_DAYS * 86400000 }, false);
     setUser(ADMIN_USER); setTab("home");
     flash("Logged in as committee");
     return true;
@@ -697,11 +845,15 @@ export default function App() {
   const signOut = async (removed) => {
     await store.del("session", false);
     await firebaseSignOut();
+    setDraft(null); local.del("flat", false); setPickedFlat(null); setPaying(false);
     setUser(null); setTab("home");
-    flash(removed === true ? "Your account was removed by the committee" : "Logged out");
+    flash(T(removed === true ? "Your account was removed by the committee" : "Logged out"));
   };
 
-  const myFlat = user?.flat;
+  // An owner whose mobile is on several flats in the owners list can switch between them.
+  const myFlats = user && user.role !== "admin" ? [...new Set([user.flat, ...flatsOfPhone(owners, user.phone)])] : [];
+  const myFlat = myFlats.includes(pickedFlat) ? pickedFlat : user?.flat;
+  const myDraft = draft && myFlats.includes(draft.flat) ? draft : null;
   const isAdmin = user?.role === "admin";
   const myStatus = user && !isAdmin ? memberStatus(user.phone) : "approved";
   const myOpenTix = tickets.filter((t) => t.flat === myFlat && t.status !== "resolved").length;
@@ -721,26 +873,39 @@ export default function App() {
             <div className="logo"><img src="icon-192.png" alt="" /></div>
             <div>
               <div className="bname">Sunshine Homes</div>
-              <div className="bsub">Apartment Community App</div>
+              <div className="bsub">{T("Apartment Community App")}</div>
             </div>
-            {inApp && <button className="flatchip" onClick={() => setTab("profile")}>🏠 {myFlat} ▾</button>}
+            {inApp && myFlats.length === 1 && <button className="flatchip" onClick={() => go("profile")}>🏠 {myFlat}</button>}
+            {inApp && myFlats.length > 1 && <select className="flatchip" aria-label={T("My flats")} value={myFlat} onChange={(e) => pickFlat(e.target.value)}>{myFlats.map((f) => <option key={f} value={f} style={{ color: "#16242E" }}>{f}</option>)}</select>}
             {inAdmin && <span className="flatchip" style={{ cursor: "default" }}>🛡️ Committee</span>}
           </div>
+          {!inAdmin && (!inApp || tab === "home") && (
+            <div className="prefs">
+              <div role="group" aria-label="Language / భాష">
+                <button className={lang === "en" ? "on" : ""} aria-pressed={lang === "en"} lang="en" onClick={() => setLang("en")}>English</button>
+                <button className={lang === "te" ? "on" : ""} aria-pressed={lang === "te"} lang="te" onClick={() => setLang("te")}>తెలుగు</button>
+              </div>
+              <div role="group" aria-label={T("Text size")}>
+                {[[1, 14], [1.15, 17], [1.3, 21]].map(([v, px]) => <button key={v} className={size === v ? "on" : ""} aria-pressed={size === v} style={{ fontSize: px }} onClick={() => setSize(v)}>{lang === "te" ? "అ" : "A"}</button>)}
+              </div>
+            </div>
+          )}
         </div>
+        {!online && <div className="offline" role="status">📶 {T("No internet. You can look, but nothing can be saved now.")}</div>}
 
-        <div className="content">
-          {!loaded && <div className="empty">Loading your community…</div>}
+        <div className={"content" + (size > 1 && !inAdmin ? " big-text" : "")} style={size > 1 && !inAdmin ? { zoom: size } : undefined}>
+          {!loaded && <div className="empty">{T("Loading your community…")}</div>}
 
           {loaded && !user && loadErr && (
             <div className="card fade" style={{ marginTop: 20, textAlign: "center" }}>
               <div style={{ fontSize: 34 }}>📶</div>
-              <h3 style={{ margin: "8px 0 4px" }}>Can't reach Sunshine Homes</h3>
-              <p className="note" style={{ marginTop: 0 }}>Check your internet connection and try again.</p>
-              <button className="btn" style={{ marginTop: 12 }} onClick={boot}>Try again</button>
+              <h3 style={{ margin: "8px 0 4px" }}>{T("Can't reach Sunshine Homes")}</h3>
+              <p className="note" style={{ marginTop: 0 }}>{T("Check your internet connection and try again.")}</p>
+              <button className="btn" style={{ marginTop: 12 }} onClick={boot}>{T("Try again")}</button>
             </div>
           )}
-          {loaded && !user && !loadErr && <Auth flash={flash} onDone={signIn} onAdmin={signInAdmin} />}
-          {loaded && !user && !installed && <button className="btn coral" style={{ marginTop: 12 }} onClick={install}>📲 Install app on this phone</button>}
+          {loaded && !user && !loadErr && <Auth onDone={signIn} onAdmin={signInAdmin} />}
+          {loaded && !user && !installed && <button className="btn ghost" style={{ marginTop: 12 }} onClick={install}>📲 {T("Install app on this phone")}</button>}
 
           {waiting && <Waiting user={user} status={myStatus} cfg={cfg} logout={signOut} />}
 
@@ -753,12 +918,13 @@ export default function App() {
           )}
 
           {inApp && tab === "home" && (
-            <Home user={user} cfg={cfg} payments={payments} notices={notices} tickets={tickets}
-              visitors={visitors} go={setTab} showAccounts={showAccounts} installed={installed} install={install} />
+            <Home user={user} flat={myFlat} cfg={cfg} payments={payments} notices={notices} tickets={tickets} pay={goPay} draft={myDraft} dropDraft={() => setDraft(null)}
+              visitors={visitors} go={go} showAccounts={showAccounts} installed={installed} install={install} />
           )}
-          {inApp && tab === "profile" && <Profile user={user} logout={signOut} />}
+          {inApp && tab === "profile" && <Profile user={user} logout={signOut} myFlats={myFlats} />}
           {inApp && tab === "dues" && (
-            <Dues flat={myFlat} user={user} cfg={cfg} payments={payments} save={savePayments} flash={flash} />
+            <Dues key={myFlat} flat={myFlat} user={user} cfg={cfg} payments={payments} submitPayment={submitPayment} flash={flash}
+              paying={paying} setPaying={(v) => { setPaying(v); window.scrollTo(0, 0); }} draft={myDraft} setDraft={setDraft} />
           )}
           {inApp && tab === "notices" && <Notices notices={notices} />}
           {inApp && tab === "help" && (
@@ -778,16 +944,16 @@ export default function App() {
           <div className="nav">
             {[["home", "🏠", "Home"], ["dues", "💳", "Dues"], ["notices", "📢", "Notices"],
               ["help", "🛠️", "Helpdesk", myOpenTix], ["profile", "👤", "Profile"]].map(([id, ic, lb, bd]) => (
-              <button key={id} className={"navb" + (tab === id ? " on" : "")} onClick={() => setTab(id)}>
+              <button key={id} className={"navb" + (tab === id ? " on" : "")} onClick={() => go(id)}>
                 {bd > 0 && <span className="nbadge">{bd}</span>}
-                <span className="ni">{ic}</span><span className="nl">{lb}</span>
+                <span className="ni">{ic}</span><span className="nl">{T(lb)}</span>
               </button>
             ))}
           </div>
         )}
 
         {installHelp && <InstallHelp onClose={() => setInstallHelp(false)} />}
-        {toast && <div className="toast">{toast}</div>}
+        {toast && <div className="toast" role="status">{toast}</div>}
       </div>
     </div>
   );
@@ -802,7 +968,7 @@ function seedNotices(setNotices) {
 }
 
 /* ---------------------- AUTH (MOBILE + PASSWORD) ------------------- */
-function Auth({ flash, onDone, onAdmin }) {
+function Auth({ onDone, onAdmin }) {
   const [who, setWho] = useState("resident"); // resident | admin
   const [step, setStep] = useState("login"); // login → (register | retry)
   const [phone, setPhone] = useState("");
@@ -818,11 +984,11 @@ function Auth({ flash, onDone, onAdmin }) {
   const validPhone = /^[6-9]\d{9}$/.test(phone);
 
   const login = async () => {
-    if (who === "resident" && !validPhone) return setErr("Enter a valid 10-digit mobile number.");
-    if (!pw) return setErr("Enter the password.");
+    if (who === "resident" && !validPhone) return setErr(T("Enter a valid 10-digit mobile number."));
+    if (!pw) return setErr(T("Enter the password."));
     setBusy(true); setErr("");
     const r = await checkPassword(pw, who);
-    if (r.error) { setBusy(false); return setErr(r.error); }
+    if (r.error) { setBusy(false); return setErr(T(r.error)); }
     setPw("");
     if (who === "admin") { const ok = await onAdmin(); if (ok === false) setBusy(false); return; }
     await lookup();
@@ -836,7 +1002,7 @@ function Auth({ flash, onDone, onAdmin }) {
     try { users = (await store.get("users", true, true)) || {}; }
     catch (e) {
       setBusy(false); setStep("retry");
-      return setErr("Couldn't reach the server. Check your internet and tap Try again.");
+      return setErr(T("Couldn't reach the server. Check your internet and tap Try again."));
     }
     if (users[phone]) {
       const ok = await onDone(users[phone], false);
@@ -853,11 +1019,11 @@ function Auth({ flash, onDone, onAdmin }) {
   };
 
   const register = async () => {
-    if (name.trim().length < 2) return setErr("Enter your full name.");
-    if (!flat) return setErr("Select your flat.");
+    if (name.trim().length < 2) return setErr(T("Enter your full name."));
+    if (!flat) return setErr(T("Select your flat."));
     setErr(""); setBusy(true);
     const ok = await onDone({ phone, name: name.trim(), flat, role, createdAt: Date.now() }, true);
-    if (ok === false) { setBusy(false); setErr("Couldn't reach the server. Please try again."); }
+    if (ok === false) { setBusy(false); setErr(T("Couldn't reach the server. Please try again.")); }
   };
 
   const head = {
@@ -872,83 +1038,84 @@ function Auth({ flash, onDone, onAdmin }) {
     <div className="fade" key={step}>
       <div className="auth-hero">
         <div className="auth-ic">{head[0]}</div>
-        <div className="greet">{head[1]}<small>{head[2]}</small></div>
+        <div className="greet">{T(head[1])}<small>{T(head[2])}</small></div>
       </div>
 
       {step === "login" && (
         <div className="tabs" role="tablist" style={{ marginBottom: 12 }}>
-          <button type="button" role="tab" className={"tab" + (who === "resident" ? " on" : "")} style={{ flex: 1 }} onClick={() => switchWho("resident")}>🏠 Resident</button>
-          <button type="button" role="tab" className={"tab" + (who === "admin" ? " on" : "")} style={{ flex: 1 }} onClick={() => switchWho("admin")}>🛡️ Committee</button>
+          <button type="button" role="tab" aria-selected={who === "resident"} className={"tab" + (who === "resident" ? " on" : "")} style={{ flex: 1 }} onClick={() => switchWho("resident")}>🏠 {T("Resident")}</button>
+          <button type="button" role="tab" aria-selected={who === "admin"} className={"tab" + (who === "admin" ? " on" : "")} style={{ flex: 1 }} onClick={() => switchWho("admin")}>🛡️ {T("Committee")}</button>
         </div>
       )}
 
       {step === "login" && (
         <form className="card" onSubmit={(e) => { e.preventDefault(); if (!busy) login(); }}>
           {who === "resident" && (<>
-          <p className="label">Mobile number</p>
+          <label className="label" htmlFor="sh-mobile">{T("Mobile number")}</label>
           <div className="phone-row">
-            <span className="cc">🇮🇳 +91</span>
-            <input className="input" type="tel" inputMode="numeric" autoComplete="username" maxLength={10}
-              value={phone} placeholder="98765 43210" autoFocus name="mobile"
-              onChange={(e) => { setErr(""); setPhone(e.target.value.replace(/\D/g, "").slice(0, 10)); }} />
+            <span className="cc">+91</span>
+            <input id="sh-mobile" className="input" type="tel" inputMode="numeric" autoComplete="username"
+              value={phone} placeholder="98765 43210" name="mobile"
+              onChange={(e) => { setErr(""); setPhone(typedPhone(e.target.value)); }} />
           </div>
           </>)}
           {who === "admin" && <input type="hidden" name="username" autoComplete="username" value="committee" readOnly />}
-          <p className="label" style={{ marginTop: who === "resident" ? 13 : 0 }}>{who === "admin" ? "Committee password" : "Password"}</p>
+          <label className="label" htmlFor="sh-pw" style={{ marginTop: who === "resident" ? 13 : 0 }}>{T(who === "admin" ? "Committee password" : "Password")}</label>
           <div className="pw-row">
-            <input className="input" type={showPw ? "text" : "password"} autoComplete="current-password" name="password"
-              value={pw} placeholder={who === "admin" ? "Committee password" : "Society password"} autoFocus={who === "admin"}
+            <input id="sh-pw" className="input" type={showPw ? "text" : "password"} autoComplete="current-password" name="password" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+              value={pw} placeholder={T(who === "admin" ? "Committee password" : "Society password")}
               onChange={(e) => { setErr(""); setPw(e.target.value); }} />
-            <button type="button" className="linkbtn" onClick={() => setShowPw((v) => !v)}>{showPw ? "Hide" : "Show"}</button>
+            <button type="button" className="linkbtn" onClick={() => setShowPw((v) => !v)}>{T(showPw ? "Hide" : "Show")}</button>
           </div>
-          {err && <div className="err">{err}</div>}
+          {err && <div className="err" role="alert">{err}</div>}
           <button type="submit" className="btn" style={{ marginTop: 15 }} disabled={busy || (who === "resident" && !validPhone) || !pw}>
-            {busy ? "Checking…" : who === "admin" ? "Login as committee" : "Login"}
+            {T(busy ? "Checking…" : who === "admin" ? "Login as committee" : "Login")}
           </button>
-          {who === "resident"
-            ? <p className="note">New to the app? Enter your number and the password shared by the committee — you'll then be asked for your name and flat. Existing residents go straight in.</p>
-            : <p className="note">The committee login opens the admin panel: payment approvals, accounts, reports, notices, complaints, residents and settings.</p>}
-          {MODE === "demo" && <div className="demo-note"><b>Demo mode:</b> any password with 4 or more characters works.</div>}
+          {who === "resident" && <>
+            <p className="note">{T("First time? Enter your number and the password given by the committee. Next, we ask your name and flat.")}</p>
+            <p className="note">{T("Forgot the password? Ask any committee member.")}</p>
+          </>}
+          {MODE === "demo" && <div className="demo-note"><b>Demo:</b> any password with 4 or more characters works. Nothing is sent anywhere.</div>}
         </form>
       )}
 
       {step === "retry" && (
         <div className="card">
-          {err && <div className="err" style={{ marginTop: 0 }}>{err}</div>}
+          {err && <div className="err" role="alert" style={{ marginTop: 0 }}>{err}</div>}
           <button className="btn" style={{ marginTop: 14 }} disabled={busy} onClick={lookup}>
-            {busy ? "Connecting…" : "Try again"}
+            {T(busy ? "Connecting…" : "Try again")}
           </button>
         </div>
       )}
 
       {step === "register" && (
         <div className="card">
-          <p className="label">Mobile number</p>
+          <p className="label">{T("Mobile number")}</p>
           <div className="input lock">{fmtPhone(phone)}</div>
-          <p className="label" style={{ marginTop: 13 }}>Full name</p>
-          <input className="input" value={name} autoFocus placeholder="e.g. Priya Sharma"
+          <label className="label" htmlFor="sh-name" style={{ marginTop: 13 }}>{T("Full name")}</label>
+          <input id="sh-name" className="input" value={name} autoComplete="name" placeholder="e.g. Priya Sharma"
             onChange={(e) => { setErr(""); setName(e.target.value); }} />
-          {ownFlats.length > 0 && <div className="lockrow" style={{ marginTop: 10 }}>✓ Owner of {ownFlats.join(", ")} — you'll go straight in.</div>}
-          <p className="label" style={{ marginTop: 13 }}>Your flat</p>
-          <select className="input" value={flat} onChange={(e) => { setErr(""); setFlat(e.target.value); }}>
-            <option value="">Select flat…</option>
-            {FLOORS.map((fl) => <optgroup key={fl.name} label={fl.name}>{fl.flats.map((f) => <option key={f} value={f}>{f}</option>)}</optgroup>)}
+          {ownFlats.length > 0 && <div className="lockrow" style={{ marginTop: 10 }}>✓ {T("Owner of {flats} — you'll go straight in.", { flats: ownFlats.join(", ") })}</div>}
+          <label className="label" htmlFor="sh-flat" style={{ marginTop: 13 }}>{T("Your flat")}</label>
+          <select id="sh-flat" className="input" value={flat} onChange={(e) => { setErr(""); setFlat(e.target.value); }}>
+            <option value="">{T("Select flat…")}</option>
+            {FLOORS.map((fl) => <optgroup key={fl.name} label={T(fl.name)}>{fl.flats.map((f) => <option key={f} value={f}>{f}</option>)}</optgroup>)}
           </select>
-          <p className="label" style={{ marginTop: 13 }}>I am the</p>
+          <p className="label" style={{ marginTop: 13 }}>{T("I am the")}</p>
           <div className="row">
             {ROLES.map((r) => (
-              <button key={r} className={"btn sm " + (role === r ? "" : "ghost")} style={{ flex: 1, padding: "10px 4px" }}
-                onClick={() => setRole(r)}>{r}</button>
+              <button key={r} type="button" aria-pressed={role === r} className={"btn sm " + (role === r ? "" : "ghost")} style={{ flex: 1, padding: "10px 4px" }}
+                onClick={() => setRole(r)}>{T(r)}</button>
             ))}
           </div>
-          {err && <div className="err">{err}</div>}
+          {err && <div className="err" role="alert">{err}</div>}
           <button className="btn" style={{ marginTop: 16 }} disabled={busy} onClick={register}>
-            {busy ? "Creating account…" : "Register & enter app"}
+            {T(busy ? "Creating account…" : "Register")}
           </button>
         </div>
       )}
 
-      <div className="secure">🔒 Your number is used only for login and society communication.</div>
+      <div className="secure">🔒 {T("Your number is used only for login and society communication.")}</div>
     </div>
   );
 }
@@ -958,15 +1125,13 @@ function InstallHelp({ onClose }) {
   const ua = navigator.userAgent || "";
   const ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const inApp = /WhatsApp|FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat|; wv\)/i.test(ua);
-  const link = "https://raghuslogiclab.com/apps/sunshine-homes/";
-  const copy = () => { try { navigator.clipboard.writeText(link); } catch (e) {} };
   let title, steps;
   if (inApp && ios) {
     title = "Open in Safari first";
     steps = ["Tap the ••• or Share button in this window", "Choose “Open in Safari”", "In Safari tap Share ⬆ → “Add to Home Screen” → Add"];
   } else if (inApp) {
     title = "Open in Chrome first";
-    steps = ["Tap ⋮ (top right) in this window", "Choose “Open in Chrome” (or “Open in browser”)", "In Chrome tap “Install the app” — it goes on your home screen"];
+    steps = ["Tap ⋮ (top right) in this window", "Choose “Open in Chrome” (or “Open in browser”)", "In Chrome tap “Install app on this phone”"];
   } else if (ios) {
     title = "Add to your iPhone home screen";
     steps = ["Tap the Share button ⬆ (bottom of Safari, or top right in Chrome)", "Scroll down and tap “Add to Home Screen”", "Tap “Add” — the Sunshine Homes icon appears on your home screen"];
@@ -976,14 +1141,14 @@ function InstallHelp({ onClose }) {
   }
   return (
     <div className="sheet-bg" onClick={onClose}>
-      <div className="sheet fade" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet fade" role="dialog" aria-label={T(title)} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <img src="icon-192.png" alt="" width="52" height="52" style={{ borderRadius: 14 }} />
-          <div><div className="lc-title" style={{ fontSize: 17 }}>{title}</div><div className="mini">Opens like an app — no app store needed.</div></div>
+          <div><div className="lc-title" style={{ fontSize: 17 }}>{T(title)}</div><div className="mini">{T("Opens like an app — no app store needed.")}</div></div>
         </div>
-        <ol className="isteps">{steps.map((t, i) => <li key={i}><span>{i + 1}</span>{t}</li>)}</ol>
-        {inApp && <button className="btn ghost sm" style={{ width: "100%", marginBottom: 9 }} onClick={copy}>Copy app link</button>}
-        <button className="btn" onClick={onClose}>OK, got it</button>
+        <ol className="isteps">{steps.map((s, i) => <li key={i}><span>{i + 1}</span>{T(s)}</li>)}</ol>
+        {inApp && <button className="btn ghost sm" style={{ width: "100%", marginBottom: 9 }} onClick={() => copyText(APP_LINK)}>{T("Copy app link")}</button>}
+        <button className="btn" onClick={onClose}>{T("OK, got it")}</button>
       </div>
     </div>
   );
@@ -997,200 +1162,304 @@ function Waiting({ user, status, cfg, logout }) {
     <div className="fade">
       <div className="auth-hero">
         <div className="auth-ic">{rejected ? "⛔" : "⏳"}</div>
-        <div className="greet">{rejected ? "Registration not approved" : "Waiting for committee approval"}
-          <small>{rejected ? "The committee couldn't confirm this registration." : "Thanks, " + user.name.split(" ")[0] + "! The committee will check your details and approve you shortly."}</small></div>
+        <div className="greet">{T(rejected ? "Registration not approved" : "Waiting for committee approval")}
+          <small>{rejected ? T("The committee couldn't confirm this registration.") : T("Thanks, {name}! The committee will check your details and approve you.", { name: user.name.split(" ")[0] })}</small></div>
       </div>
       <div className="card">
-        <div className="kv"><span>Name</span><span>{user.name}</span></div>
-        <div className="kv"><span>Flat</span><span>{user.flat}</span></div>
-        <div className="kv"><span>Mobile</span><span>{fmtPhone(user.phone)}</span></div>
-        <div className="kv"><span>I am the</span><span>{user.role}</span></div>
-        <p className="note">{rejected
+        <div className="kv"><span>{T("Name")}</span><span>{user.name}</span></div>
+        <div className="kv"><span>{T("Flat")}</span><span>{user.flat}</span></div>
+        <div className="kv"><span>{T("Mobile")}</span><span>{fmtPhone(user.phone)}</span></div>
+        <div className="kv"><span>{T("I am the")}</span><span>{T(user.role)}</span></div>
+        <p className="note">{T(rejected
           ? "If this is a mistake, please speak to the committee. They can remove this registration so you can register again with the right flat."
-          : "This page opens the app by itself as soon as you're approved — you can close it and come back later."}</p>
+          : "The app opens by itself once you're approved. You can close it and come back later.")}</p>
       </div>
       {contacts.length > 0 && (
         <div className="card">
-          <p className="label">Contact the committee</p>
+          <p className="label">{T("Contact the committee")}</p>
           {contacts.map((c) => <div key={c.name} className="kv"><span>{c.name.replace(/^Committee\s*—\s*/, "")}</span><a href={"tel:" + c.phone.replace(/\s/g, "")}>📞 {c.phone}</a></div>)}
         </div>
       )}
-      <button className="btn ghost" style={{ marginTop: 14, color: "var(--red)" }} onClick={logout}>Log out</button>
+      <button className="btn ghost" style={{ marginTop: 14, color: "var(--red)" }} onClick={logout}>{T("Log out")}</button>
     </div>
   );
 }
 
+/* ------------------------ HOW TO USE + SAFETY ---------------------- */
+function Guide() {
+  return (<>
+    <div className="card">
+      <p className="label">{T("How to use")}</p>
+      <ol className="isteps" style={{ margin: "4px 0 0" }}>
+        {["Pay maintenance: tap Pay now, choose the months, pay in your UPI app, then enter the 12-digit reference number.",
+          "Get a receipt: when the committee approves, open My Dues and tap Receipt.",
+          "Report a problem: open Helpdesk and tap Raise a complaint.",
+          "Change language or text size at the top of the Home page."].map((s, i) => <li key={i}><span>{i + 1}</span>{T(s)}</li>)}
+      </ol>
+    </div>
+    <div className="card">
+      <p className="label">🔒 {T("Stay safe")}</p>
+      {["Don't share the society password outside the building.", "The committee never asks for your UPI PIN or OTP.", "Log out if this is someone else's phone."].map((s) => <p key={s} className="lc-body">• {T(s)}</p>)}
+    </div>
+  </>);
+}
+
 /* ----------------------------- PROFILE ---------------------------- */
-function Profile({ user, logout }) {
+function Profile({ user, logout, myFlats }) {
   return (
     <div className="fade">
-      <div className="greet">My Profile<small>Signed in with your mobile number and the society password.</small></div>
+      <div className="greet">{T("My Profile")}</div>
       <div className="card" style={{ marginTop: 12 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 13, marginBottom: 8 }}>
           <div className="avatar">{initials(user.name)}</div>
           <div><div className="lc-title" style={{ fontSize: 17 }}>{user.name}</div>
-            <div className="lc-meta">{user.role} · Flat {user.flat}</div></div>
+            <div className="lc-meta">{T(user.role)} · {T("Flat")} {user.flat}</div></div>
         </div>
-        <div className="kv"><span>Mobile</span><span>{fmtPhone(user.phone)}</span></div>
-        <div className="kv"><span>Flat</span><span>{user.flat}</span></div>
-        <div className="kv"><span>Member since</span><span>{new Date(user.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span></div>
+        <div className="kv"><span>{T("Mobile")}</span><span>{fmtPhone(user.phone)}</span></div>
+        <div className="kv"><span>{T(myFlats.length > 1 ? "My flats" : "Flat")}</span><span>{myFlats.join(", ")}</span></div>
+        <div className="kv"><span>{T("Member since")}</span><span>{fmtDay(ymd(user.createdAt))}</span></div>
       </div>
-      <p className="note" style={{ margin: "11px 4px 0" }}>Moved flats or changed number? Ask the management committee to remove this account, then register again.</p>
-      <button className="btn ghost" style={{ marginTop: 14, color: "var(--red)" }} onClick={logout}>Log out</button>
+      <Guide />
+      <p className="note" style={{ margin: "11px 4px 0" }}>{T("Changed your number or flat? Ask the committee to remove this account, then register again.")}</p>
+      <button className="btn ghost" style={{ marginTop: 14, color: "var(--red)" }} onClick={logout}>{T("Log out")}</button>
     </div>
   );
 }
 
 /* ------------------------------ HOME ------------------------------ */
-function Home({ user, cfg, payments, notices, tickets, visitors, go, showAccounts, installed, install }) {
-  const myFlat = user.flat;
-  const owed = owedBy(payments, myFlat, cfg);
-  const arrears = arrearsOf(payments, myFlat, cfg);
-  const myTix = tickets.filter((t) => t.flat === myFlat && t.status !== "resolved").length;
-  const myVis = visitors.filter((v) => v.flat === myFlat && v.status === "expected").length;
+function Home({ user, flat, cfg, payments, notices, tickets, visitors, go, pay, draft, dropDraft, showAccounts, installed, install }) {
+  const owed = owedBy(payments, flat, cfg);
+  const arrears = arrearsOf(payments, flat, cfg);
+  const checking = payments.filter((p) => p.flat === flat && p.status === "pending").reduce((s, p) => s + (+p.amount || 0), 0);
+  const rejected = DUE_MONTHS.some((k) => statusOf(payments, flat, k) === "rejected");
+  const canPay = payableMonths(payments, flat).length > 0;
+  const myTix = tickets.filter((x) => x.flat === flat && x.status !== "resolved").length;
+  const myVis = visitors.filter((v) => v.flat === flat && v.status === "expected").length;
   const latest = [...notices].sort((a, b) => b.at - a.at)[0];
 
   const tiles = [
-    ["dues", "💳", "My Dues", "var(--teal-bg)", owed > 0 ? "₹" : 0],
+    ["dues", "💳", "My Dues", "var(--teal-bg)", owed > 0 ? "!" : 0],
     ["notices", "📢", "Notices", "var(--amber-bg)", 0],
     ["help", "🛠️", "Helpdesk", "var(--blue-bg)", myTix],
     ["visitors", "🚪", "Visitors", "var(--red-bg)", myVis],
-    ...((cfg.facilities || []).length ? [["amenities", "🏊", "Amenities", "var(--green-bg)", 0]] : []),
+    ...((cfg.facilities || []).length ? [["amenities", "📅", "Book", "var(--green-bg)", 0]] : []),
     ["directory", "📇", "Contacts", "var(--teal-bg)", 0],
     ...(showAccounts ? [["accounts", "📒", "Accounts", "var(--amber-bg)", 0]] : []),
-    ["profile", "👤", "Profile", "#EEF2F4", 0],
+    ["profile", "📖", "How to use", "#EEF2F4", 0],
   ];
 
   return (
     <div className="fade">
-      <div className="greet">Hello, {user.name.split(" ")[0]} 👋<small>Flat {myFlat} · Welcome to your Sunshine Homes community.</small></div>
+      <div className="greet">{T("Hello, {name}", { name: user.name.split(" ")[0] })} 👋<small>{T("Flat {flat} · Sunshine Homes", { flat })}</small></div>
 
-      <div className="card dues-hero" style={{ marginTop: 12 }} onClick={() => go("dues")}>
-        <div className="lab">Maintenance outstanding</div>
+      {draft && (
+        <div className="card warn" style={{ marginTop: 12 }}>
+          <div className="lc-title">{T("Did you pay {amt}?", { amt: inr(draft.amount) })}</div>
+          <div className="lc-body">{T("Enter the 12-digit UPI reference number to finish. Without it the committee can't record your payment.")}</div>
+          <div className="row" style={{ marginTop: 11 }}>
+            <button className="btn ghost sm" style={{ flex: 1 }} onClick={dropDraft}>{T("I didn't pay")}</button>
+            <button className="btn sm" style={{ flex: 1 }} onClick={pay}>{T("Enter number")}</button>
+          </div>
+        </div>
+      )}
+      {rejected && !draft && (
+        <button className="card warn cardbtn" style={{ marginTop: 12 }} onClick={() => go("dues")}>
+          <div className="lc-title">{T("A payment was not accepted")}</div>
+          <div className="lc-body">{T("See the reason in My Dues.")}</div>
+        </button>
+      )}
+
+      <div className="card dues-hero" style={{ marginTop: 12 }}>
+        <div className="lab">{T("Maintenance to pay")}</div>
         <div className="big">{inr(owed)}</div>
-        {arrears > 0 && <div className="sub">Includes {inr(arrears)} from before {YEAR}</div>}
-        <div className="sub">{owed > 0 ? "Tap to pay via UPI →" : "You're all paid up ✓"}</div>
+        {arrears > 0 && <div className="sub">{T("Includes {amt} from before {year}", { amt: inr(arrears), year: YEAR })}</div>}
+        {checking > 0 && <div className="sub">{T("{amt} sent — the committee is checking", { amt: inr(checking) })}</div>}
+        {owed === 0 && <div className="sub">{T("You're all paid up ✓")}</div>}
+        {canPay && !draft && <button className="btn coral" style={{ marginTop: 13 }} onClick={pay}>{T("Pay now")}</button>}
       </div>
 
-      <div className="sec-h">⚡ Quick access</div>
+      <div className="sec-h">{T("Quick access")}</div>
       <div className="tiles">
-        {tiles.map(([t, ic, lb, bg, bd], idx) => (
-          <div key={idx} className="tile" onClick={() => go(t)}>
-            {bd ? <span className="badge">{bd === "₹" ? "!" : bd}</span> : null}
-            <div className="ic" style={{ background: bg }}>{ic}</div>
-            <div className="tl">{lb}</div>
-          </div>
+        {tiles.map(([id, ic, lb, bg, bd]) => (
+          <button key={id} className="tile" onClick={() => go(id)}>
+            {bd ? <span className="badge">{bd}</span> : null}
+            <span className="ic" style={{ background: bg }}>{ic}</span>
+            <span className="tl">{T(lb)}</span>
+          </button>
         ))}
       </div>
 
       {latest && (
         <>
-          <div className="sec-h">📢 Latest notice</div>
-          <div className="card" onClick={() => go("notices")}>
-            <div className="lc-top"><div className="lc-title">{latest.title}</div><span className="pill p-blue">{latest.cat}</span></div>
+          <div className="sec-h">{T("Latest notice")}</div>
+          <button className="card cardbtn" onClick={() => go("notices")}>
+            <div className="lc-top"><div className="lc-title">{latest.title}</div><span className="pill p-blue">{T(latest.cat)}</span></div>
             <div className="lc-meta">{fmtDate(latest.at)}</div>
             <div className="lc-body">{latest.body.length > 110 ? latest.body.slice(0, 110) + "…" : latest.body}</div>
-          </div>
+          </button>
         </>
       )}
-      {!installed && <button className="btn coral" style={{ marginTop: 14 }} onClick={install}>📲 Install app on this phone</button>}
+      {!installed && <button className="btn ghost" style={{ marginTop: 14 }} onClick={install}>📲 {T("Install app on this phone")}</button>}
     </div>
   );
 }
 
 /* ------------------------------ DUES ------------------------------ */
-function Dues({ flat, user, cfg, payments, save, flash }) {
-  const [paying, setPaying] = useState(false);
+function Dues({ flat, user, cfg, payments, submitPayment, flash, paying, setPaying, draft, setDraft }) {
   const [year, setYear] = useState(YEAR);
-  if (paying) return <PayForm flat={flat} user={user} cfg={cfg} payments={payments} save={save} flash={flash} done={() => setPaying(false)} />;
+  const [receipt, setReceipt] = useState(null);
+  if (paying) return <PayForm key={flat} flat={flat} user={user} cfg={cfg} payments={payments} submitPayment={submitPayment} flash={flash} draft={draft} setDraft={setDraft} done={() => setPaying(false)} />;
 
-  const mine = payments.filter((p) => p.flat === flat).sort((a, b) => b.submittedAt - a.submittedAt);
+  const groups = groupPayments(payments.filter((p) => p.flat === flat)).sort((a, b) => b.at - a.at);
   const paidMonths = MONTHS.filter((_, i) => statusOf(payments, flat, monthKey(i, year)) === "approved").length;
   const owed = owedBy(payments, flat, cfg);
   const arrears = arrearsOf(payments, flat, cfg);
+  const canPay = payableMonths(payments, flat).length > 0;
 
   return (
     <div className="fade">
-      <div className="greet">My Dues<small>Flat {flat} · monthly maintenance {inr(cfg.monthlyAmount)}</small></div>
+      <div className="greet">{T("My Dues")}<small>{T("Flat {flat} · {amt} a month", { flat, amt: inr(cfg.monthlyAmount) })}</small></div>
       <div className="card dues-hero" style={{ marginTop: 12 }}>
-        <div className="lab">Outstanding</div>
+        <div className="lab">{T("To pay")}</div>
         <div className="big" style={{ color: owed ? "#FF8A7E" : "#7DE0C8" }}>{inr(owed)}</div>
-        {arrears > 0 && <div className="sub">{inr(arrears)} from before {YEAR} + {inr(owed - arrears)} for {YEAR}</div>}
-        <div className="sub">{paidMonths}/12 months cleared in {year}</div>
-        <button className="btn coral" style={{ marginTop: 14 }} onClick={() => setPaying(true)}>Pay via UPI</button>
+        {arrears > 0 && <div className="sub">{T("{a} from before {year} + {b} for {year}", { a: inr(arrears), b: inr(owed - arrears), year: YEAR })}</div>}
+        <div className="sub">{T("{n} of 12 months paid in {year}", { n: paidMonths, year })}</div>
+        <button className={"btn " + (canPay ? "coral" : "")} style={{ marginTop: 14 }} onClick={() => setPaying(true)}>{T(canPay ? "Pay maintenance" : "Pay in advance")}</button>
       </div>
 
       <div className="card">
-        <p className="label">{year} payment status</p>
+        <p className="label">{T("Month by month · {year}", { year })}</p>
         <YearPick year={year} setYear={setYear} />
         <div className="monthgrid">
           {MONTHS.map((m, i) => {
             const s = statusOf(payments, flat, monthKey(i, year));
-            const cls = s === "approved" ? "ok" : s === "pending" ? "pend" : s === "rejected" ? "rej" : "";
-            const lbl = s === "approved" ? "PAID" : s === "pending" ? "PENDING" : s === "rejected" ? "REJECT" : isDue(i, year) ? "DUE" : "—";
-            return <div key={m} className={"mchip " + cls} style={{ cursor: "default" }}>{m}<small>{lbl}</small></div>;
+            const cls = s === "approved" ? "ok" : s === "pending" ? "pend" : s === "rejected" ? "rej" : isDue(i, year) ? "due" : "";
+            const lbl = s === "approved" ? "PAID" : s === "pending" ? "CHECKING" : s === "rejected" ? "REJECTED" : isDue(i, year) ? "DUE" : "—";
+            return <div key={m} className={"mchip " + cls} style={{ cursor: "default" }}>{T(m)}<small>{T(lbl)}</small></div>;
           })}
         </div>
       </div>
 
       <div className="card">
-        <p className="label">Payment history</p>
-        {mine.length === 0 && <div className="empty">No payments yet.</div>}
-        {mine.map((p) => (
-          <div key={p.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: "1px solid var(--line)" }}>
-            <div>
-              <div style={{ fontWeight: 700, fontSize: 14 }}>{monthName(p.month)} · {inr(p.amount)}</div>
-              <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 2 }}>Ref {p.ref || "—"} · {fmtDate(p.submittedAt)}</div>
+        <p className="label">{T("Payments")}</p>
+        {groups.length === 0 && <div className="empty">{T("No payments yet.")}</div>}
+        {groups.map((g) => (
+          <div key={g.key} className="row-it" style={{ alignItems: "flex-start" }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontWeight: 700, fontSize: 14 }}>{inr(g.amount)} · {monthList(g.items)}</div>
+              <div className="mini">{g.items[0].payer === "Committee entry" ? T("Entered by the committee") : T("Ref") + " " + (g.items[0].ref || "—")} · {fmtDate(g.at)}</div>
+              {g.status === "rejected" && g.reason && <div className="mini" style={{ color: "var(--red)", fontWeight: 700 }}>{T("Reason")}: {T(g.reason)}</div>}
+              {g.status === "approved" && <button className="linkbtn" style={{ marginTop: 6, padding: "4px 0" }} onClick={() => setReceipt(g)}>🧾 {T("Receipt")}</button>}
             </div>
-            <Pill s={p.status} />
+            <Pill s={g.status} />
           </div>
         ))}
       </div>
+      {receipt && <Receipt g={receipt} payments={payments} onClose={() => setReceipt(null)} />}
     </div>
   );
 }
 
-function PayForm({ flat, user, cfg, payments, save, flash, done }) {
-  const open = DUE_MONTHS.filter((k) => !["approved", "pending"].includes(statusOf(payments, flat, k)));   // oldest first
-  const [month, setMonth] = useState(open[0] || monthKey(NOW_MONTH));
-  const [amount, setAmount] = useState(String(cfg.monthlyAmount));
+/* ----------------------------- RECEIPT ---------------------------- */
+function Receipt({ g, payments, onClose }) {
+  const p = g.items[0];
+  const nos = g.items.map((x) => receiptNo(payments, x));
+  const inOrder = nos.every((x, i) => !i || +x.slice(5) === +nos[i - 1].slice(5) + 1);
+  const no = nos.length > 2 && inOrder ? nos[0] + " – " + nos[nos.length - 1] : nos.join(", ");
+  const rows = [["Receipt no.", no], ["Flat", p.flat], ["For", monthList(g.items)], ["Amount", inr(g.amount)], ["Paid by", p.payer === "Committee entry" ? T("Entered by the committee") : p.payer], ["Ref", p.ref || "—"], ["Approved on", fmtDay(ymd(g.decidedAt || g.at))]];
+  const text = "Sunshine Homes Apartment\n" + T("Maintenance receipt") + "\n" + rows.map(([k, v]) => T(k) + ": " + v).join("\n");
+  // drawn directly on the page body so it always sits above the menu and prints alone
+  return createPortal(
+    <div className="wrap sheet-bg" onClick={onClose}>
+      <div className="sheet receipt" role="dialog" aria-label={T("Maintenance receipt")} onClick={(e) => e.stopPropagation()}>
+        <div style={{ textAlign: "center", marginBottom: 8 }}>
+          <div className="disp" style={{ fontWeight: 700, fontSize: 18 }}>Sunshine Homes Apartment</div>
+          <div className="mini">{T("Maintenance receipt")}</div>
+        </div>
+        {rows.map(([k, v]) => <div key={k} className="kv"><span>{T(k)}</span><span style={{ textAlign: "right" }}>{v}</span></div>)}
+        <div className="noprint">
+          <div className="row" style={{ marginTop: 14 }}>
+            <a className="btn sm" style={{ flex: 1 }} href={"https://wa.me/?text=" + encodeURIComponent(text)} target="_blank" rel="noopener">{T("Share on WhatsApp")}</a>
+            <button className="btn ghost sm" style={{ flex: 1 }} onClick={() => window.print()}>{T("Print / save as PDF")}</button>
+          </div>
+          <button className="btn ghost" style={{ marginTop: 9 }} onClick={onClose}>{T("Close")}</button>
+        </div>
+      </div>
+    </div>
+    , document.body);
+}
+
+/* --------------------------- PAY BY UPI --------------------------- */
+function PayForm({ flat, user, cfg, payments, submitPayment, flash, done, draft, setDraft }) {
+  const [busy, run] = useBusy();
+  const due = payableMonths(payments, flat);   // unpaid and not already sent, oldest first
+  const coming = MONTHS.map((_, i) => monthKey(i)).filter((k, i) => !isDue(i) && !["approved", "pending"].includes(statusOf(payments, flat, k)));
+  const [adv, setAdv] = useState(due.length === 0 || (!!draft && draft.months.some((k) => coming.includes(k))));
+  const [sel, setSel] = useState(() => (draft && draft.flat === flat ? draft.months : due));
   const [name, setName] = useState(user?.name || "");
   const [ref, setRef] = useState("");
-  const copy = () => { try { navigator.clipboard.writeText(cfg.upiId); flash("UPI ID copied"); } catch (e) { flash(cfg.upiId); } };
-  const link = `upi://pay?pa=${encodeURIComponent(cfg.upiId)}&pn=${encodeURIComponent("Sunshine Homes")}&am=${amount}&cu=INR&tn=${encodeURIComponent("Maint " + flat + " " + month)}`;
-  const submit = () => {
-    if (!name.trim()) return flash("Enter your name");
-    if (!ref.trim()) return flash("Enter UPI reference no.");
-    if (!amount || +amount <= 0) return flash("Enter a valid amount");
-    save([...payments, { id: uid(), flat, month, amount: +amount, payer: name.trim(), phone: user?.phone, ref: ref.trim(), status: "pending", submittedAt: Date.now() }]);
-    flash("Submitted — awaiting admin approval"); done();
-  };
+  const [err, setErr] = useState("");
+  const list = adv ? [...due, ...coming] : due;
+  const chosen = list.filter((k) => sel.includes(k));
+  const amount = chosen.length * cfg.monthlyAmount;
+  const digits = ref.replace(/\D/g, "");
+  const toggle = (k) => { setErr(""); setSel((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k])); };
+  const link = `upi://pay?pa=${encodeURIComponent(cfg.upiId).replace("%40", "@")}&pn=${encodeURIComponent(cfg.upiName || "Sunshine Homes")}&am=${amount.toFixed(2)}&cu=INR&tn=${encodeURIComponent(`${flat} maintenance ${chosen.length} month${chosen.length === 1 ? "" : "s"}`)}`;
+  const qr = useMemo(() => { try { const q = qrcode(0, "M"); q.addData(link); q.make(); return q.createDataURL(5, 10); } catch (e) { return ""; } }, [link]);
+  const started = () => setDraft({ flat, months: chosen, amount, at: Date.now() });   // remembered if the phone reloads the page
+  const submit = () => run(async () => {
+    setErr("");
+    if (!chosen.length) return setErr(T("Choose at least one month"));
+    if (!/^\d{12}$/.test(ref.replace(/\s/g, ""))) return setErr(T("The reference number must have exactly 12 digits. Don't use the long ID that starts with T."));
+    if (!name.trim()) return setErr(T("Enter the name of the person who paid"));
+    const r = await submitPayment({ flat, months: chosen, payer: name.trim(), phone: user?.phone, ref: digits });
+    if (r.error) return setErr(T(r.error));
+    setDraft(null); flash(T("Sent ✓ The committee will check and approve it.")); done();
+  });
   return (
     <div className="fade">
-      <button className="back" onClick={done}>‹ Back to dues</button>
+      <button className="back" onClick={done}>‹ {T("Back")}</button>
       <div className="card">
-        <p className="label">Pay to (UPI ID)</p>
-        <input className="input lock" value={cfg.upiId} readOnly />
-        <div className="lockrow">🔒 UPI ID is set by management and can't be changed by residents.</div>
-        <div className="row" style={{ marginTop: 11 }}>
-          <button className="btn ghost sm" style={{ flex: 1 }} onClick={copy}>Copy UPI ID</button>
-          <a href={link} style={{ flex: 1, textDecoration: "none" }}><button className="btn sm" style={{ width: "100%" }}>Open UPI app</button></a>
+        <div className="steph"><span>1</span>{T("Choose the months")}</div>
+        <p className="note" style={{ margin: "0 0 10px" }}>{T(due.length ? "All unpaid months are selected. Tap a month to remove it." : "No unpaid months. You can choose coming months to pay in advance.")}</p>
+        <div className="monthgrid three">
+          {list.map((k) => <button key={k} type="button" aria-pressed={sel.includes(k)} className={"mchip " + (sel.includes(k) ? "ok" : "")} onClick={() => toggle(k)}>{sel.includes(k) ? "✓ " : ""}{monthName(k)}</button>)}
         </div>
-        <p className="note">Pay with any UPI app, then enter the transaction reference below for the admin to verify & approve.</p>
+        {!adv && coming.length > 0 && <button className="linkbtn" style={{ marginTop: 12 }} onClick={() => setAdv(true)}>{T("Show coming months (pay in advance)")}</button>}
+        <div className="kv" style={{ marginTop: 10 }}><span>{chosen.length === 1 ? T("1 month") : T("{n} months", { n: chosen.length })}</span><span className="disp" style={{ fontSize: 22, color: "var(--ink)" }}>{inr(amount)}</span></div>
       </div>
+
       <div className="card">
-        <p className="label">For month</p>
-        <select className="input" value={month} onChange={(e) => setMonth(e.target.value)}>
-          {open.length === 0 && <option value={monthKey(NOW_MONTH)}>No dues — all paid ✓</option>}
-          {open.map((k) => <option key={k} value={k}>{monthName(k)}</option>)}
-        </select>
-        <p className="label" style={{ marginTop: 13 }}>Amount</p>
-        <input className="input" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        <p className="label" style={{ marginTop: 13 }}>Your name</p>
-        <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Resident name" />
-        <p className="label" style={{ marginTop: 13 }}>UPI reference / txn no.</p>
-        <input className="input" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="e.g. 4193XXXXXX21" />
-        <button className="btn" style={{ marginTop: 16 }} onClick={submit} disabled={open.length === 0}>Submit payment</button>
+        <div className="steph"><span>2</span>{T("Pay {amt}", { amt: inr(amount) })}</div>
+        <div className="input lock" style={{ wordBreak: "break-all" }}>{cfg.upiId}</div>
+        {cfg.upiName
+          ? <div className="lockrow">✓ <span>{T("Check the name in your UPI app before paying:")} <b>{cfg.upiName}</b></span></div>
+          : <div className="lockrow">⚠️ {T("The committee hasn't added the account name yet. Ask them before paying.")}</div>}
+        <div className="row" style={{ marginTop: 11 }}>
+          <button className="btn ghost sm" style={{ flex: 1 }} onClick={() => { if (chosen.length) started(); copyText(cfg.upiId).then((ok) => flash(ok ? T("UPI ID copied") : cfg.upiId)); }}>{T("Copy UPI ID")}</button>
+          {chosen.length > 0
+            ? <a className="btn sm" style={{ flex: 1 }} href={link} onClick={started}>{T("Open UPI app")}</a>
+            : <button className="btn sm" style={{ flex: 1 }} disabled>{T("Open UPI app")}</button>}
+        </div>
+        {qr && chosen.length > 0 && <div style={{ textAlign: "center", marginTop: 12 }}>
+          <img src={qr} alt="UPI QR code" width="170" height="170" />
+          <div className="mini">{T("Or scan this code from another phone")}</div>
+        </div>}
+        <p className="note">{T("If the UPI app shows an error, copy the UPI ID and pay {amt} from inside PhonePe, Google Pay or Paytm.", { amt: inr(amount) })}</p>
+      </div>
+
+      <div className="card">
+        <div className="steph"><span>3</span>{T("Enter the reference number")}</div>
+        <p className="note" style={{ margin: "0 0 10px" }}>{T("After paying, open the payment in your UPI app and find the 12-digit UTR / UPI reference number.")}</p>
+        <label className="label" htmlFor="sh-ref">{T("12-digit number")}</label>
+        <input id="sh-ref" className="input" inputMode="numeric" autoComplete="off" value={ref} style={{ fontSize: 19, letterSpacing: ".06em" }}
+          onChange={(e) => { setErr(""); setRef(e.target.value); }} placeholder="0000 0000 0000" />
+        <div className="mini" style={digits.length === 12 ? { color: "var(--green)", fontWeight: 700 } : undefined}>{T("{n} of 12 digits", { n: digits.length })}{digits.length === 12 ? " ✓" : ""}</div>
+        <label className="label" htmlFor="sh-payer" style={{ marginTop: 13 }}>{T("Paid by")}</label>
+        <input id="sh-payer" className="input" value={name} onChange={(e) => setName(e.target.value)} />
+        {err && <div className="err" role="alert">{err}</div>}
+        <button className="btn" style={{ marginTop: 16 }} onClick={submit} disabled={busy || !chosen.length}>{T(busy ? "Please wait…" : "Send to committee")}</button>
+        <p className="note">{T("Paid in cash? You don't need this page. Give it to the committee and they will mark it paid.")}</p>
       </div>
     </div>
   );
@@ -1201,14 +1470,14 @@ function Notices({ notices }) {
   const list = [...notices].sort((a, b) => b.at - a.at);
   return (
     <div className="fade">
-      <div className="greet">Notice Board<small>Announcements & events from your management committee.</small></div>
+      <div className="greet">{T("Notice Board")}<small>{T("Announcements from your management committee.")}</small></div>
       <div style={{ marginTop: 12 }}>
-        {list.length === 0 && <div className="empty">No notices yet.</div>}
+        {list.length === 0 && <div className="empty">{T("No notices yet.")}</div>}
         {list.map((n) => (
           <div key={n.id} className="listcard">
-            <div className="lc-top"><div className="lc-title">{n.title}</div><span className="pill p-blue">{n.cat}</span></div>
+            <div className="lc-top"><div className="lc-title">{n.title}</div><span className="pill p-blue">{T(n.cat)}</span></div>
             <div className="lc-meta">{fmtDate(n.at)}</div>
-            <div className="lc-body">{n.body}</div>
+            <div className="lc-body" style={{ whiteSpace: "pre-wrap" }}>{n.body}</div>
           </div>
         ))}
       </div>
@@ -1218,43 +1487,45 @@ function Notices({ notices }) {
 
 /* ---------------------------- HELPDESK ---------------------------- */
 function Helpdesk({ flat, user, tickets, save, flash }) {
+  const [busy, run] = useBusy();
   const [open, setOpen] = useState(false);
   const [cat, setCat] = useState("Plumbing");
   const [title, setTitle] = useState("");
   const [desc, setDesc] = useState("");
-  const mine = tickets.filter((t) => t.flat === flat).sort((a, b) => b.at - a.at);
-  const submit = () => {
-    if (!title.trim()) return flash("Add a short title");
-    save([...tickets, { id: uid(), flat, by: user?.name, phone: user?.phone, cat, title: title.trim(), desc: desc.trim(), status: "open", at: Date.now() }]);
-    flash("Complaint raised"); setTitle(""); setDesc(""); setOpen(false);
-  };
+  const mine = tickets.filter((x) => x.flat === flat).sort((a, b) => b.at - a.at);
+  const submit = () => run(async () => {
+    if (!title.trim()) return flash(T("Write the problem in a few words"));
+    const row = { id: uid(), flat, by: user?.name, phone: user?.phone, cat, title: title.trim(), desc: desc.trim(), at: Date.now() };
+    if (!(await save((cur) => [...cur, row]))) return;
+    flash(T("Complaint sent to the committee ✓")); setTitle(""); setDesc(""); setOpen(false);
+  });
   return (
     <div className="fade">
-      <div className="greet">Helpdesk<small>Raise & track complaints for flat {flat}.</small></div>
-      {!open && <button className="btn" style={{ marginTop: 12 }} onClick={() => setOpen(true)}>+ Raise a complaint</button>}
+      <div className="greet">{T("Helpdesk")}<small>{T("Raise and track complaints for flat {flat}.", { flat })}</small></div>
+      {!open && <button className="btn" style={{ marginTop: 12 }} onClick={() => setOpen(true)}>{T("+ Raise a complaint")}</button>}
       {open && (
         <div className="card" style={{ marginTop: 12 }}>
-          <p className="label">Category</p>
-          <select className="input" value={cat} onChange={(e) => setCat(e.target.value)}>
-            {["Plumbing", "Electrical", "Lift", "Housekeeping", "Security", "Parking", "Other"].map((c) => <option key={c}>{c}</option>)}
+          <label className="label" htmlFor="sh-tcat">{T("Category")}</label>
+          <select id="sh-tcat" className="input" value={cat} onChange={(e) => setCat(e.target.value)}>
+            {["Plumbing", "Electrical", "Lift", "Housekeeping", "Security", "Parking", "Other"].map((c) => <option key={c} value={c}>{T(c)}</option>)}
           </select>
-          <p className="label" style={{ marginTop: 13 }}>Title</p>
-          <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Leaking tap in kitchen" />
-          <p className="label" style={{ marginTop: 13 }}>Details</p>
-          <textarea className="input" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Describe the issue…" />
+          <label className="label" htmlFor="sh-ttl" style={{ marginTop: 13 }}>{T("What is the problem?")}</label>
+          <input id="sh-ttl" className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={T("e.g. Leaking tap in kitchen")} />
+          <label className="label" htmlFor="sh-tdesc" style={{ marginTop: 13 }}>{T("Details (optional)")}</label>
+          <textarea id="sh-tdesc" className="input" value={desc} onChange={(e) => setDesc(e.target.value)} />
           <div className="row" style={{ marginTop: 14 }}>
-            <button className="btn ghost sm" style={{ flex: 1 }} onClick={() => setOpen(false)}>Cancel</button>
-            <button className="btn sm" style={{ flex: 1 }} onClick={submit}>Submit</button>
+            <button className="btn ghost sm" style={{ flex: 1 }} onClick={() => setOpen(false)}>{T("Cancel")}</button>
+            <button className="btn sm" style={{ flex: 1 }} disabled={busy} onClick={submit}>{T(busy ? "Please wait…" : "Submit")}</button>
           </div>
         </div>
       )}
       <div style={{ marginTop: 13 }}>
-        {mine.length === 0 && <div className="empty">No complaints yet.</div>}
-        {mine.map((t) => (
-          <div key={t.id} className="listcard">
-            <div className="lc-top"><div className="lc-title">{t.title}</div><Pill s={t.status} /></div>
-            <div className="lc-meta">{t.cat} · {fmtDate(t.at)}{t.by ? " · by " + t.by : ""}</div>
-            {t.desc && <div className="lc-body">{t.desc}</div>}
+        {mine.length === 0 && <div className="empty">{T("No complaints yet.")}</div>}
+        {mine.map((x) => (
+          <div key={x.id} className="listcard">
+            <div className="lc-top"><div className="lc-title">{x.title}</div><Pill s={x.status} /></div>
+            <div className="lc-meta">{T(x.cat)} · {fmtDate(x.at)}{x.by ? " · " + T("by {name}", { name: x.by }) : ""}</div>
+            {x.desc && <div className="lc-body">{x.desc}</div>}
           </div>
         ))}
       </div>
@@ -1264,44 +1535,46 @@ function Helpdesk({ flat, user, tickets, save, flash }) {
 
 /* ---------------------------- VISITORS ---------------------------- */
 function Visitors({ flat, visitors, save, flash }) {
+  const [busy, run] = useBusy();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [purpose, setPurpose] = useState("Guest");
   const mine = visitors.filter((v) => v.flat === flat).sort((a, b) => b.at - a.at);
-  const add = () => {
-    if (!name.trim()) return flash("Enter visitor name");
+  const add = () => run(async () => {
+    if (!name.trim()) return flash(T("Enter visitor name"));
     const code = code4();
-    save([...visitors, { id: uid(), flat, name: name.trim(), purpose, code, status: "expected", at: Date.now() }]);
-    flash("Gate pass created: " + code); setName(""); setOpen(false);
-  };
-  const arrived = (id) => save(visitors.map((v) => (v.id === id ? { ...v, status: "arrived" } : v)));
+    const row = { id: uid(), flat, name: name.trim(), purpose, code, status: "expected", at: Date.now() };
+    if (!(await save((cur) => [...cur, row]))) return;
+    flash(T("Gate pass created: {code}", { code })); setName(""); setOpen(false);
+  });
+  const arrived = (id) => save((cur) => cur.map((v) => (v.id === id ? { ...v, status: "arrived" } : v)));
   return (
     <div className="fade">
-      <div className="greet">Gatekeeper<small>Pre-approve guests & share a gate pass code.</small></div>
-      {!open && <button className="btn coral" style={{ marginTop: 12 }} onClick={() => setOpen(true)}>+ Pre-approve a visitor</button>}
+      <div className="greet">{T("Visitors")}<small>{T("Tell the gate who is coming and share the pass code.")}</small></div>
+      {!open && <button className="btn" style={{ marginTop: 12 }} onClick={() => setOpen(true)}>{T("+ Add a visitor")}</button>}
       {open && (
         <div className="card" style={{ marginTop: 12 }}>
-          <p className="label">Visitor name</p>
-          <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ramesh (Plumber)" />
-          <p className="label" style={{ marginTop: 13 }}>Purpose</p>
-          <select className="input" value={purpose} onChange={(e) => setPurpose(e.target.value)}>
-            {["Guest", "Delivery", "Cab", "Service / Repair", "Domestic help", "Other"].map((c) => <option key={c}>{c}</option>)}
+          <label className="label" htmlFor="sh-vn">{T("Visitor name")}</label>
+          <input id="sh-vn" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={T("e.g. Ramesh (Plumber)")} />
+          <label className="label" htmlFor="sh-vp" style={{ marginTop: 13 }}>{T("Purpose")}</label>
+          <select id="sh-vp" className="input" value={purpose} onChange={(e) => setPurpose(e.target.value)}>
+            {["Guest", "Delivery", "Cab", "Service / Repair", "Domestic help", "Other"].map((c) => <option key={c} value={c}>{T(c)}</option>)}
           </select>
           <div className="row" style={{ marginTop: 14 }}>
-            <button className="btn ghost sm" style={{ flex: 1 }} onClick={() => setOpen(false)}>Cancel</button>
-            <button className="btn coral sm" style={{ flex: 1 }} onClick={add}>Create pass</button>
+            <button className="btn ghost sm" style={{ flex: 1 }} onClick={() => setOpen(false)}>{T("Cancel")}</button>
+            <button className="btn sm" style={{ flex: 1 }} disabled={busy} onClick={add}>{T(busy ? "Please wait…" : "Create pass")}</button>
           </div>
         </div>
       )}
       <div style={{ marginTop: 13 }}>
-        {mine.length === 0 && <div className="empty">No visitors pre-approved.</div>}
+        {mine.length === 0 && <div className="empty">{T("No visitors yet.")}</div>}
         {mine.map((v) => (
           <div key={v.id} className="listcard">
             <div className="lc-top"><div className="lc-title">{v.name}</div>
-              <span className={"pill " + (v.status === "arrived" ? "p-ok" : "p-blue")}>● {v.status === "arrived" ? "Arrived" : "Expected"}</span></div>
-            <div className="lc-meta">{v.purpose} · {fmtDate(v.at)}</div>
+              <span className={"pill " + (v.status === "arrived" ? "p-ok" : "p-blue")}>● {T(v.status === "arrived" ? "Arrived" : "Expected")}</span></div>
+            <div className="lc-meta">{T(v.purpose)} · {fmtDate(v.at)}</div>
             <div className="passcode">{v.code}</div>
-            {v.status !== "arrived" && <button className="btn ghost sm" style={{ width: "100%", marginTop: 10 }} onClick={() => arrived(v.id)}>Mark as arrived</button>}
+            {v.status !== "arrived" && <button className="btn ghost sm" style={{ width: "100%", marginTop: 10 }} onClick={() => arrived(v.id)}>{T("Mark as arrived")}</button>}
           </div>
         ))}
       </div>
@@ -1311,45 +1584,47 @@ function Visitors({ flat, visitors, save, flash }) {
 
 /* --------------------------- AMENITIES ---------------------------- */
 function Amenities({ flat, bookings, save, flash, facilities }) {
+  const [busy, run] = useBusy();
   const today = ymd(Date.now());
   const FACILITIES = facilities.length ? facilities : ["—"];
   const [fac, setFac] = useState(FACILITIES[0]);
   const [date, setDate] = useState(today);
   const [slot, setSlot] = useState(SLOTS[0]);
-  const taken = (f, d, s) => bookings.some((b) => b.fac === f && b.date === d && b.slot === s);
-  const book = () => {
-    if (!date) return flash("Pick a date");
-    if (taken(fac, date, slot)) return flash("That slot is already booked");
-    save([...bookings, { id: uid(), flat, fac, date, slot, at: Date.now() }]);
-    flash(fac + " booked");
-  };
+  const takenIn = (list, f, d, s) => list.some((b) => b.fac === f && b.date === d && b.slot === s);
+  const book = () => run(async () => {
+    if (!date) return flash(T("Pick a date"));
+    const row = { id: uid(), flat, fac, date, slot, at: Date.now() };
+    // checked again at the moment of saving, so two flats can't take the same slot
+    if (!(await save((cur) => { if (takenIn(cur, fac, date, slot)) throw userError("That time is already booked"); return [...cur, row]; }))) return;
+    flash(T("{fac} booked ✓", { fac: T(fac) }));
+  });
   const mine = bookings.filter((b) => b.flat === flat).sort((a, b) => (a.date < b.date ? 1 : -1));
-  const cancel = (id) => save(bookings.filter((b) => b.id !== id));
+  const cancel = async (id) => { if (await save((cur) => cur.filter((b) => b.id !== id))) flash(T("Booking cancelled")); };
   return (
     <div className="fade">
-      <div className="greet">Amenities<small>Book common facilities for your flat.</small></div>
+      <div className="greet">{T("Book")}<small>{T("Book common areas for your flat.")}</small></div>
       <div className="card" style={{ marginTop: 12 }}>
-        <p className="label">Facility</p>
-        <select className="input" value={fac} onChange={(e) => setFac(e.target.value)}>{FACILITIES.map((f) => <option key={f}>{f}</option>)}</select>
-        <p className="label" style={{ marginTop: 13 }}>Date</p>
-        <input className="input" type="date" value={date} min={today} onChange={(e) => setDate(e.target.value)} />
-        <p className="label" style={{ marginTop: 13 }}>Slot</p>
+        <label className="label" htmlFor="sh-bf">{T("Place")}</label>
+        <select id="sh-bf" className="input" value={fac} onChange={(e) => setFac(e.target.value)}>{FACILITIES.map((f) => <option key={f} value={f}>{T(f)}</option>)}</select>
+        <label className="label" htmlFor="sh-bd" style={{ marginTop: 13 }}>{T("Date")}</label>
+        <input id="sh-bd" className="input" type="date" value={date} min={today} onChange={(e) => setDate(e.target.value)} />
+        <p className="label" style={{ marginTop: 13 }}>{T("Time")}</p>
         <div className="row" style={{ flexWrap: "wrap" }}>
           {SLOTS.map((s) => (
-            <button key={s} className={"btn sm " + (slot === s ? "" : "ghost")} style={{ flex: "1 1 30%", opacity: taken(fac, date, s) ? .4 : 1 }}
-              disabled={taken(fac, date, s)} onClick={() => setSlot(s)}>{s.split(" ")[0]}</button>
+            <button key={s} aria-pressed={slot === s} className={"btn sm " + (slot === s ? "" : "ghost")} style={{ flex: "1 1 30%" }}
+              disabled={takenIn(bookings, fac, date, s)} onClick={() => setSlot(s)}>{slotName(s)}</button>
           ))}
         </div>
-        <button className="btn" style={{ marginTop: 14 }} onClick={book}>Book {fac}</button>
+        <button className="btn" style={{ marginTop: 14 }} disabled={busy || takenIn(bookings, fac, date, slot)} onClick={book}>{busy ? T("Please wait…") : takenIn(bookings, fac, date, slot) ? T("That time is already booked") : T("Book {fac}", { fac: T(fac) })}</button>
       </div>
       <div className="card">
-        <p className="label">My bookings</p>
-        {mine.length === 0 && <div className="empty">No bookings yet.</div>}
+        <p className="label">{T("My bookings")}</p>
+        {mine.length === 0 && <div className="empty">{T("No bookings yet.")}</div>}
         {mine.map((b) => (
-          <div key={b.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: "1px solid var(--line)" }}>
-            <div><div style={{ fontWeight: 700, fontSize: 14 }}>{b.fac}</div>
-              <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 2 }}>{new Date(b.date).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} · {b.slot}</div></div>
-            <button className="btn ghost sm" style={{ color: "var(--red)" }} onClick={() => cancel(b.id)}>Cancel</button>
+          <div key={b.id} className="row-it">
+            <div><div style={{ fontWeight: 700, fontSize: 14 }}>{T(b.fac)}</div>
+              <div className="mini">{fmtDay(b.date)} · {slotName(b.slot)}</div></div>
+            {b.date >= today && <button className="btn ghost sm" style={{ color: "var(--red)" }} onClick={() => cancel(b.id)}>{T("Cancel")}</button>}
           </div>
         ))}
       </div>
@@ -1362,21 +1637,16 @@ function Directory({ contacts }) {
   const list = contacts.filter((c) => c.name);
   return (
     <div className="fade">
-      <div className="greet">Contacts<small>Committee, security & emergency numbers. Tap to call.</small></div>
+      <div className="greet">{T("Contacts")}<small>{T("Committee, security and emergency numbers. Tap to call.")}</small></div>
       <div style={{ marginTop: 12 }}>
         {list.map((c) => (
           <div key={c.name} className="listcard">
             <div className="lc-top"><div className="lc-title">{c.name}</div>
-              {c.phone ? <a className="pill p-ok" style={{ textDecoration: "none" }} href={"tel:" + c.phone.replace(/\s/g, "")}>📞 {c.phone}</a> : <span className="pill p-no">Not added yet</span>}</div>
+              {c.phone ? <a className="btn sm" href={"tel:" + c.phone.replace(/\s/g, "")}>📞 {c.phone}</a> : <span className="pill p-no">{T("Not added yet")}</span>}</div>
             {c.detail && <div className="lc-meta">{c.detail}</div>}
           </div>
         ))}
       </div>
-      <div className="sec-h">🏢 Flats by floor</div>
-      {FLOORS.map((fl) => (
-        <div key={fl.name}><div className="floor-h">{fl.name}</div>
-          <div className="flatgrid">{fl.flats.map((f) => <div key={f} className="flat" style={{ cursor: "default" }}>{f}</div>)}</div></div>
-      ))}
     </div>
   );
 }
@@ -1386,7 +1656,7 @@ function Directory({ contacts }) {
 function SocietyAccounts({ payments, ledger, cfg }) {
   const [year, setYear] = useState(YEAR);
   const years = [...new Set([YEAR, ...ledger.map((e) => +e.date.slice(0, 4)), ...payments.map((p) => +p.month.slice(0, 4))])].filter(Boolean).sort((a, b) => b - a);
-  const t = accountTotals(payments, ledger, cfg, year);
+  const tot = accountTotals(payments, ledger, cfg, year);
   const rows = MONTHS.map((m, i) => {
     const k = `${year}-${pad2(i + 1)}`;
     const maint = payments.filter((p) => p.status === "approved" && p.month === k).reduce((s, p) => s + (+p.amount || 0), 0);
@@ -1401,47 +1671,47 @@ function SocietyAccounts({ payments, ledger, cfg }) {
   const recent = ledger.filter((e) => e.kind === "expense").sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.at - a.at)).slice(0, 15);
   return (
     <div className="fade">
-      <div className="greet">Society Accounts<small>Maintenance collected, other income and every expense recorded by the committee.</small></div>
-      {years.length > 1 && <select className="input" style={{ marginTop: 12 }} value={year} onChange={(e) => setYear(+e.target.value)}>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select>}
+      <div className="greet">{T("Society Accounts")}<small>{T("All money received and spent, as recorded by the committee.")}</small></div>
+      {years.length > 1 && <select className="input" aria-label="Year" style={{ marginTop: 12 }} value={year} onChange={(e) => setYear(+e.target.value)}>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select>}
       <div className="card dues-hero" style={{ marginTop: 12 }}>
-        <div className="lab">Balance in hand</div>
-        <div className="big" style={{ color: t.balance < 0 ? "#FF8A7E" : "#7DE0C8" }}>{t.balance < 0 ? "−" : ""}{inr(Math.abs(t.balance))}</div>
-        <div className="sub">{cfg.openingDate ? "Since " + fmtDay(cfg.openingDate) + " (opening " + inr(cfg.openingBalance) + ")" : "All recorded entries"}</div>
+        <div className="lab">{T("Balance in hand")}</div>
+        <div className="big" style={{ color: tot.balance < 0 ? "#FF8A7E" : "#7DE0C8" }}>{tot.balance < 0 ? "−" : ""}{inr(Math.abs(tot.balance))}</div>
+        <div className="sub">{cfg.openingDate ? T("Since {date} (opening {amt})", { date: fmtDay(cfg.openingDate), amt: inr(cfg.openingBalance) }) : T("All recorded entries")}</div>
       </div>
       <div className="stat">
-        <div className="statbox"><div className="n">{inr(t.maint)}</div><div className="l">Maintenance {year}</div></div>
-        <div className="statbox"><div className="n">{inr(t.income)}</div><div className="l">Other income {year}</div></div>
-        <div className="statbox"><div className="n">{inr(t.spent)}</div><div className="l">Expenses {year}</div></div>
-        <div className="statbox"><div className="n" style={{ color: t.maint + t.income - t.spent < 0 ? "var(--red)" : undefined }}>{inr(t.maint + t.income - t.spent)}</div><div className="l">Surplus {year}</div></div>
+        <div className="statbox"><div className="n">{inr(tot.maint)}</div><div className="l">{T("Maintenance {year}", { year })}</div></div>
+        <div className="statbox"><div className="n">{inr(tot.income)}</div><div className="l">{T("Other income {year}", { year })}</div></div>
+        <div className="statbox"><div className="n">{inr(tot.spent)}</div><div className="l">{T("Expenses {year}", { year })}</div></div>
+        <div className="statbox"><div className="n" style={{ color: tot.maint + tot.income - tot.spent < 0 ? "var(--red)" : undefined }}>{inr(tot.maint + tot.income - tot.spent)}</div><div className="l">{T("Surplus {year}", { year })}</div></div>
       </div>
       <div className="card" style={{ marginTop: 13 }}>
-        <p className="label">Month by month · {year}</p>
+        <p className="label">{T("Month by month · {year}", { year })}</p>
         <div className="matrix-wrap">
           <table className="mx ledger-t">
-            <thead><tr><th className="fc">Month</th><th>In</th><th>Out</th><th>Net</th></tr></thead>
+            <thead><tr><th className="fc">{T("Month")}</th><th>{T("In")}</th><th>{T("Out")}</th><th>{T("Net")}</th></tr></thead>
             <tbody>{rows.map((r) => (
-              <tr key={r.m}><td className="fc">{r.m}</td><td>{inr(r.maint + r.inc)}</td><td>{inr(r.out)}</td>
+              <tr key={r.m}><td className="fc">{T(r.m)}</td><td>{inr(r.maint + r.inc)}</td><td>{inr(r.out)}</td>
                 <td style={{ color: r.maint + r.inc - r.out < 0 ? "var(--red)" : "var(--green)", fontWeight: 700 }}>{inr(r.maint + r.inc - r.out)}</td></tr>
             ))}</tbody>
           </table>
         </div>
       </div>
       <div className="card">
-        <p className="label">Where the money went · {year}</p>
-        {cats.length === 0 && <div className="empty">No expenses recorded yet.</div>}
+        <p className="label">{T("Where the money went · {year}", { year })}</p>
+        {cats.length === 0 && <div className="empty">{T("No expenses recorded yet.")}</div>}
         {cats.map(([c, v]) => (
-          <div className="bar-row" key={c}><span className="lab" style={{ width: 120 }}>{c}</span>
+          <div className="bar-row" key={c}><span className="lab" style={{ width: 120 }}>{T(c)}</span>
             <span className="bar-track"><span className="bar-fill" style={{ width: (v / maxC) * 100 + "%", background: "var(--coral)" }} /></span>
             <span className="val">{inr(v)}</span></div>
         ))}
       </div>
       <div className="card">
-        <p className="label">Latest expenses</p>
-        {recent.length === 0 && <div className="empty">Nothing yet.</div>}
+        <p className="label">{T("Latest expenses")}</p>
+        {recent.length === 0 && <div className="empty">{T("No expenses recorded yet.")}</div>}
         {recent.map((e) => (
-          <div key={e.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "9px 0", borderBottom: "1px solid var(--line)" }}>
-            <div><div style={{ fontWeight: 700, fontSize: 13.5 }}>{e.cat}</div>
-              <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 2 }}>{fmtDay(e.date)} · {e.voucher}{e.desc ? " · " + e.desc : ""}</div></div>
+          <div key={e.id} className="row-it">
+            <div><div style={{ fontWeight: 700, fontSize: 13.5 }}>{T(e.cat)}</div>
+              <div className="mini">{fmtDay(e.date)} · {e.voucher}{e.desc ? " · " + e.desc : ""}</div></div>
             <span style={{ fontWeight: 700, fontFamily: "Sora", whiteSpace: "nowrap" }}>{inr(e.amount)}</span>
           </div>
         ))}
@@ -1458,7 +1728,7 @@ function AdminPanel({ cfg, saveCfg, payments, savePayments, decide, notices, sav
   const approved = payments.filter((p) => p.status === "approved");
   const pending = payments.filter((p) => p.status === "pending").sort((a, b) => a.submittedAt - b.submittedAt);
   const openTix = tickets.filter((t) => t.status !== "resolved");
-  const act = (id, status) => decide([{ id, status }]);
+  const waitingGroups = groupPayments(pending).length;
   const collected = approved.filter((p) => p.month.slice(0, 4) === String(YEAR)).reduce((s, p) => s + p.amount, 0);
   const arrears = ALL_FLATS.reduce((s, f) => s + arrearsOf(payments, f, cfg), 0);
   const arrearFlats = ALL_FLATS.filter((f) => arrearsOf(payments, f, cfg) > 0).length;
@@ -1477,7 +1747,7 @@ function AdminPanel({ cfg, saveCfg, payments, savePayments, decide, notices, sav
         <button className="btn ghost sm" onClick={signOut}>Log out</button>
       </div>
       <div className="tabs" style={{ marginTop: 12 }}>
-        {[["overview", "Overview"], ["approvals", `Payments${pending.length ? " (" + pending.length + ")" : ""}`], ["expenses", "Expenses"], ["markpaid", "Mark Paid"],
+        {[["overview", "Overview"], ["approvals", `Payments${waitingGroups ? " (" + waitingGroups + ")" : ""}`], ["expenses", "Expenses"], ["markpaid", "Mark Paid"],
           ["residents", `Residents${pendingMembers ? " (" + pendingMembers + " new)" : " (" + residents.length + ")"}`], ["owners", "Flats & Owners"], ["accounts", "Dues Grid"], ["reports", "Reports"],
           ["help", `Helpdesk${openTix.length ? " (" + openTix.length + ")" : ""}`], ["notice", "Notices"], ["settings", "Settings"]].map(([id, lbl]) => (
           <button key={id} className={"tab" + (tab === id ? " on" : "")} onClick={() => setTab(id)}>{lbl}</button>
@@ -1492,9 +1762,9 @@ function AdminPanel({ cfg, saveCfg, payments, savePayments, decide, notices, sav
           </div>
           <div className="row" style={{ marginTop: 11 }}>
             <button className="btn ghost sm" style={{ flex: 1 }} onClick={() => { clearOwnersImport(); setImportRows(null); }}>Cancel</button>
-            <button className="btn sm" style={{ flex: 1 }} onClick={() => {
-              const next = { ...owners }; importRows.forEach((r) => { next[r.flat] = { name: r.name, phone: r.phone }; });
-              saveOwners(next); clearOwnersImport(); setImportRows(null); setTab("owners"); flash(`Owner details saved for ${importRows.length} flats`);
+            <button className="btn sm" style={{ flex: 1 }} onClick={async () => {
+              if (!(await saveOwners((cur) => { const next = { ...cur }; importRows.forEach((r) => { next[r.flat] = { name: r.name, phone: r.phone }; }); return next; }))) return;
+              clearOwnersImport(); setImportRows(null); setTab("owners"); flash(`Owner details saved for ${importRows.length} flats`);
             }}>Save to app</button>
           </div>
           <p className="note">Saved only in the society's private database (and the Google Sheet) — not on the public website.</p>
@@ -1503,9 +1773,10 @@ function AdminPanel({ cfg, saveCfg, payments, savePayments, decide, notices, sav
 
       {tab === "overview" && (
         <>
+          <Checklist cfg={cfg} owners={owners} users={users} notices={notices} sheetSync={sheetSync} go={setTab} />
           <div className="stat">
             <div className="statbox"><div className="n">{inr(collected)}</div><div className="l">Collected {YEAR}</div></div>
-            <div className="statbox"><div className="n">{pending.length}</div><div className="l">Pending approval</div></div>
+            <div className="statbox"><div className="n">{waitingGroups}</div><div className="l">Pending approval</div></div>
             <div className="statbox"><div className="n">{rate}%</div><div className="l">Collection rate {YEAR}</div></div>
             <div className="statbox"><div className="n">{openTix.length}</div><div className="l">Open complaints</div></div>
             <div className="statbox"><div className="n" style={{ color: acc.balance < 0 ? "var(--red)" : "var(--teal-d)" }}>{acc.balance < 0 ? "−" : ""}{inr(Math.abs(acc.balance))}</div><div className="l">Balance in hand</div></div>
@@ -1526,29 +1797,12 @@ function AdminPanel({ cfg, saveCfg, payments, savePayments, decide, notices, sav
           <SheetCard sheetSync={sheetSync} flash={flash} compact />
           <div className="card" style={{ marginTop: 13 }}>
             <p className="label">Summary</p>
-            <p className="note" style={{ marginTop: 0 }}>{ALL_FLATS.length} flats · {residents.length} registered resident(s) across {flatsReg} flat(s) · maintenance {inr(cfg.monthlyAmount)}/mo · expected so far in {YEAR} {inr(expectedSoFar)}. {pending.length ? `${pending.length} payment(s) await approval.` : "No payments awaiting approval."}</p>
+            <p className="note" style={{ marginTop: 0 }}>{ALL_FLATS.length} flats · {residents.length} registered resident(s) across {flatsReg} flat(s) · maintenance {inr(cfg.monthlyAmount)}/mo · expected so far in {YEAR} {inr(expectedSoFar)}. {pending.length ? `${waitingGroups} payment(s) await approval.` : "No payments awaiting approval."}</p>
           </div>
         </>
       )}
 
-      {tab === "approvals" && (
-        <div className="card">
-          <p className="label">Approve to record payment</p>
-          {pending.length === 0 && <div className="empty">Nothing to approve ✓</div>}
-          {pending.map((p) => (
-            <div key={p.id} className="listcard">
-              <div className="lc-top">
-                <div><div className="lc-title">{p.flat} · {inr(p.amount)}</div>
-                  <div className="lc-meta">{p.payer}{p.phone ? " · " + fmtPhone(p.phone) : ""} · {monthName(p.month)}<br />Ref {p.ref} · {new Date(p.submittedAt).toLocaleString("en-IN")}</div></div>
-              </div>
-              <div className="row" style={{ marginTop: 11 }}>
-                <button className="btn sm" style={{ flex: 1, background: "var(--green)" }} onClick={() => { act(p.id, "approved"); flash(p.flat + " approved"); }}>✓ Approve</button>
-                <button className="btn ghost sm" style={{ flex: 1, color: "var(--red)" }} onClick={() => { act(p.id, "rejected"); flash(p.flat + " rejected"); }}>✕ Reject</button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      {tab === "approvals" && <Approvals payments={payments} decide={decide} flash={flash} />}
 
       {tab === "markpaid" && <MarkPaid cfg={cfg} payments={payments} save={savePayments} decide={decide} flash={flash} owners={owners} />}
       {tab === "expenses" && <Expenses ledger={ledger} save={saveLedger} flash={flash} />}
@@ -1563,6 +1817,98 @@ function AdminPanel({ cfg, saveCfg, payments, savePayments, decide, notices, sav
   );
 }
 
+/* ------------------------- START-UP CHECKLIST --------------------- */
+const SAMPLE_NOTICES = ["Water tank cleaning — Sat 9 AM", "Community Diwali get-together"];
+function Checklist({ cfg, owners, users, notices, sheetSync, go }) {
+  const [open, setOpen] = useState(false);
+  const known = ALL_FLATS.filter((f) => owners[f] && owners[f].phone).length;
+  const inAppFlats = ALL_FLATS.filter((f) => Object.values(users).some((u) => u.flat === f || (owners[f] && owners[f].phone === u.phone))).length;
+  const sheetOk = !!(sheetSync && sheetSync.at && !sheetSync.error && Date.now() - sheetSync.at < 40 * 60000);
+  const backupOk = !!(cfg.lastBackupAt && Date.now() - cfg.lastBackupAt < 31 * 86400000);
+  const sample = notices.some((n) => SAMPLE_NOTICES.includes(n.title));
+  const items = [
+    [!!cfg.upiName, "Check the UPI ID and add the account name", cfg.upiName ? `${cfg.upiId} · ${cfg.upiName}` : `Residents now pay to ${cfg.upiId}. Make sure this is the society's own UPI ID.`, "settings"],
+    [(cfg.contacts || []).some((c) => /committee/i.test(c.name) && c.phone), "Add committee phone numbers", "Residents see these in Contacts.", "settings"],
+    [!!cfg.openingDate, "Set the opening balance", "Without it, balance in hand isn't correct.", "settings"],
+    [known === ALL_FLATS.length, `Owner mobile numbers: ${known} of ${ALL_FLATS.length}`, "Needed for WhatsApp reminders.", "owners"],
+    [inAppFlats === ALL_FLATS.length, `Flats using the app: ${inAppFlats} of ${ALL_FLATS.length}`, "Open the list and send the app link on WhatsApp.", "owners"],
+    ...(sample ? [[false, "Delete the sample notices", "The tank cleaning and Diwali notices came with the app.", "notice"]] : []),
+    [sheetOk, "Google Sheet copy is running", sheetOk ? "Updated in the last 40 minutes." : "Not updated in the last 40 minutes.", "settings"],
+    [backupOk, "Monthly backup", backupOk ? "Taken in the last 31 days." : "Download one from Settings.", "settings"],
+  ];
+  const left = items.filter((x) => !x[0]).length;
+  const show = open ? items : items.filter((x) => !x[0]);
+  return (
+    <div className="card" style={{ marginBottom: 13 }}>
+      <p className="label">{left ? `Get the app ready · ${left} to do` : "✓ The app is ready for all flats"}</p>
+      {show.map(([ok, title, sub, to]) => (
+        <button key={title} className={"check" + (ok ? "" : " todo")} onClick={() => go(to)}><i>{ok ? "✓" : "!"}</i>
+          <span><b style={{ fontSize: 14 }}>{title}</b><span className="mini" style={{ display: "block" }}>{sub}</span></span></button>
+      ))}
+      {left < items.length && <button className="linkbtn" style={{ marginTop: 8, padding: "6px 0" }} onClick={() => setOpen((v) => !v)}>{open ? "Hide finished items" : `Show finished items (${items.length - left})`}</button>}
+    </div>
+  );
+}
+
+/* ------------------------ PAYMENT APPROVALS ----------------------- */
+const REJECT_REASONS = ["Not received in the bank account", "Reference number doesn't match", "Amount doesn't match", "Already paid"];
+function Approvals({ payments, decide, flash }) {
+  const [busy, run] = useBusy();
+  const [rejecting, setRejecting] = useState(null);
+  const pending = groupPayments(payments.filter((p) => p.status === "pending")).sort((a, b) => a.at - b.at);
+  const recent = groupPayments(payments.filter((p) => p.status !== "pending" && p.decidedAt)).sort((a, b) => b.decidedAt - a.decidedAt).slice(0, 10);
+  const act = (g, status, reason) => run(async () => {
+    if (!(await decide(g.items.map((p) => ({ id: p.id, status, reason }))))) return;
+    setRejecting(null);
+    flash(`${g.flat} · ${inr(g.amount)} ${status === "approved" ? "approved" : status === "rejected" ? "rejected" : "moved back to waiting"}`);
+  });
+  const sameRef = (g) => payments.find((p) => g.items[0].ref && p.ref === g.items[0].ref && p.status !== "rejected" && !g.items.some((x) => x.id === p.id));
+  const paidTwice = (g) => g.items.filter((x) => payments.some((p) => p.flat === x.flat && p.month === x.month && p.status === "approved"));
+  return (<>
+    <div className="card">
+      <p className="label">Waiting for approval</p>
+      <p className="note" style={{ margin: "0 0 10px" }}>Approve only after you see this amount and reference number in the bank statement or UPI app.</p>
+      {pending.length === 0 && <div className="empty">Nothing to approve ✓</div>}
+      {pending.map((g) => {
+        const p = g.items[0], dup = sameRef(g), twice = paidTwice(g);
+        return (
+          <div key={g.key} className="listcard">
+            <div className="lc-title">{g.flat} · {inr(g.amount)}</div>
+            <div className="lc-meta">{monthList(g.items)}{g.items.length > 1 ? ` (${g.items.length} months)` : ""}<br />Ref <b style={{ color: "var(--ink)" }}>{p.ref || "—"}</b><br />{p.payer}{p.phone ? " · " + fmtPhone(p.phone) : ""} · {new Date(g.at).toLocaleString("en-IN")}</div>
+            {dup && <div className="err">⚠️ The same reference number was used by {dup.flat} for {monthName(dup.month)}.</div>}
+            {twice.length > 0 && <div className="err">⚠️ Already marked paid: {twice.map((x) => monthName(x.month)).join(", ")}. Approving would count it twice.</div>}
+            {rejecting === g.key ? (
+              <div style={{ marginTop: 11 }}>
+                <p className="label">Why? The resident will see this.</p>
+                {REJECT_REASONS.map((x) => <button key={x} className="btn ghost sm" disabled={busy} style={{ width: "100%", marginBottom: 7, color: "var(--red)" }} onClick={() => act(g, "rejected", x)}>{x}</button>)}
+                <button className="btn ghost sm" style={{ width: "100%" }} onClick={() => setRejecting(null)}>Cancel</button>
+              </div>
+            ) : (
+              <div className="row" style={{ marginTop: 11 }}>
+                <button className="btn ghost sm" style={{ flex: 1, color: "var(--red)" }} disabled={busy} onClick={() => setRejecting(g.key)}>✕ Reject</button>
+                <button className="btn sm" style={{ flex: 1, background: "var(--green)" }} disabled={busy || twice.length > 0} onClick={() => act(g, "approved")}>✓ Approve</button>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+    {recent.length > 0 && <div className="card">
+      <p className="label">Recent decisions · undo a mistake here</p>
+      {recent.map((g) => {
+        const manual = g.items[0].payer === "Committee entry";
+        return (
+          <div key={g.key} className="row-it">
+            <div style={{ minWidth: 0 }}><div style={{ fontWeight: 700, fontSize: 14 }}>{g.flat} · {inr(g.amount)}</div>
+              <div className="mini">{monthList(g.items)} · {STATUS_LABEL[g.status]}{g.reason ? " · " + g.reason : ""}{manual ? " · committee entry" : ""}</div></div>
+            {!(manual && g.status === "rejected") && <button className="btn ghost sm" disabled={busy} onClick={() => (manual ? act(g, "rejected", "Entered by mistake") : act(g, "pending"))}>Undo</button>}
+          </div>
+        );
+      })}
+    </div>}
+  </>);
+}
+
 /* --------------------------- RESIDENTS ---------------------------- */
 function Residents({ users, save, flash, memberStatus, decideMember, owners }) {
   const [q, setQ] = useState("");
@@ -1572,7 +1918,8 @@ function Residents({ users, save, flash, memberStatus, decideMember, owners }) {
   const list = all.filter((u) => memberStatus(u.phone) !== "pending");
   const ql = q.trim().toLowerCase();
   const shown = ql ? list.filter((u) => (u.name + " " + u.flat + " " + u.phone).toLowerCase().includes(ql)) : list;
-  const remove = (ph) => { const next = { ...users }; delete next[ph]; save(next); setConfirm(null); flash("Resident removed"); };
+  const remove = async (ph) => { if (await save((cur) => { const next = { ...cur }; delete next[ph]; return next; })) { setConfirm(null); flash("Resident removed"); } };
+  const decideNow = async (u, status) => { if (await decideMember(u.phone, status)) flash(u.name.split(" ")[0] + " " + status); };
   const sameFlat = (u) => list.filter((x) => x.flat === u.flat && memberStatus(x.phone) === "approved").map((x) => x.name);
   return (
     <div>
@@ -1585,8 +1932,8 @@ function Residents({ users, save, flash, memberStatus, decideMember, owners }) {
               <div className="lc-meta">{u.role} · {fmtPhone(u.phone)} · registered {fmtDate(u.createdAt)}{owners[u.flat] ? <><br />Owner on record: {owners[u.flat].name}{owners[u.flat].phone ? " · " + fmtPhone(owners[u.flat].phone) : ""}</> : ""}{sameFlat(u).length ? <><br />Already in {u.flat}: {sameFlat(u).join(", ")}</> : ""}</div>
               <div className="row" style={{ marginTop: 10 }}>
                 <a href={"tel:+91" + u.phone} style={{ flex: 1 }}><button className="btn ghost sm" style={{ width: "100%" }}>📞 Call</button></a>
-                <button className="btn ghost sm" style={{ flex: 1, color: "var(--red)" }} onClick={() => { decideMember(u.phone, "rejected"); flash("Registration rejected"); }}>✕ Reject</button>
-                <button className="btn sm" style={{ flex: 1, background: "var(--green)" }} onClick={() => { decideMember(u.phone, "approved"); flash(u.name.split(" ")[0] + " approved"); }}>✓ Approve</button>
+                <button className="btn ghost sm" style={{ flex: 1, color: "var(--red)" }} onClick={() => { decideNow(u, "rejected"); }}>✕ Reject</button>
+                <button className="btn sm" style={{ flex: 1, background: "var(--green)" }} onClick={() => { decideNow(u, "approved"); }}>✓ Approve</button>
               </div>
             </div>
           ))}
@@ -1608,7 +1955,7 @@ function Residents({ users, save, flash, memberStatus, decideMember, owners }) {
                 {confirm === u.phone
                   ? <div className="row"><button className="btn ghost sm" onClick={() => setConfirm(null)}>Keep</button>
                       <button className="btn sm" style={{ background: "var(--red)" }} onClick={() => remove(u.phone)}>Remove</button></div>
-                  : <div className="row">{st === "rejected" && <button className="btn ghost sm" onClick={() => { decideMember(u.phone, "approved"); flash("Approved"); }}>Approve</button>}
+                  : <div className="row">{st === "rejected" && <button className="btn ghost sm" onClick={() => { decideNow(u, "approved"); }}>Approve</button>}
                       <button className="btn ghost sm" style={{ color: "var(--red)" }} onClick={() => setConfirm(u.phone)}>Remove</button></div>}
               </div>
             );
@@ -1627,14 +1974,17 @@ function Owners({ owners, save, users, payments, cfg, flash }) {
   const [phone, setPhone] = useState("");
   const [q, setQ] = useState("");
   const start = (f) => { setEdit(f); setName(owners[f]?.name || ""); setPhone(owners[f]?.phone || ""); };
-  const saveOne = () => {
+  const saveOne = async () => {
     const ph = cleanPhone(phone);
     if (phone && !/^[6-9]\d{9}$/.test(ph)) return flash("Enter a 10-digit mobile number");
-    const next = { ...owners };
-    if (name.trim()) next[edit] = { name: name.trim(), phone: ph }; else delete next[edit];
-    save(next); setEdit(null); flash(edit + " saved");
+    if (!(await save((cur) => { const next = { ...cur }; if (name.trim()) next[edit] = { name: name.trim(), phone: ph }; else delete next[edit]; return next; }))) return;
+    setEdit(null); flash(edit + " saved");
   };
   const owed = (f) => owedBy(payments, f, cfg);
+  const [only, setOnly] = useState("all");
+  const notIn = (f) => !Object.values(users).some((u) => u.flat === f || (owners[f] && owners[f].phone === u.phone));
+  const pass = (f) => (only === "all" ? true : only === "notin" ? notIn(f) : owed(f) > 0);
+  const invite = `Sunshine Homes Apartment\n\nPlease use our society app to pay maintenance, see dues and raise complaints:\n${APP_LINK}\n\nLog in with your own mobile number and the society password. The committee will give you the password.\n\nమెయింటెనెన్స్ చెల్లించడానికి, బకాయిలు చూడడానికి, ఫిర్యాదులు ఇవ్వడానికి మన సొసైటీ యాప్ వాడండి. మీ మొబైల్ నంబర్, సొసైటీ పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి. పాస్‌వర్డ్ కమిటీ ఇస్తుంది.`;
   const ql = q.trim().toLowerCase();
   const known = ALL_FLATS.filter((f) => owners[f]).length;
   const byOwner = {};
@@ -1643,8 +1993,12 @@ function Owners({ owners, save, users, payments, cfg, flash }) {
     <div className="card">
       <p className="label">Flats & owners · {known}/{ALL_FLATS.length} recorded</p>
       <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search flat, owner or mobile" />
+      <div className="seg" style={{ marginTop: 9, marginBottom: 0 }}>
+        {[["all", "All"], ["notin", `Not in app (${ALL_FLATS.filter(notIn).length})`], ["due", `Dues (${ALL_FLATS.filter((f) => owed(f) > 0).length})`]].map(([id, lb]) => <button key={id} className={"btn sm " + (only === id ? "" : "ghost")} aria-pressed={only === id} onClick={() => setOnly(id)}>{lb}</button>)}
+      </div>
+      <a className="btn ghost sm" style={{ marginTop: 9 }} href={"https://wa.me/?text=" + encodeURIComponent(invite)} target="_blank" rel="noopener">Send the app link to the WhatsApp group</a>
       {FLOORS.map((fl) => {
-        const flats = fl.flats.filter((f) => !ql || (f + " " + (owners[f]?.name || "") + " " + (owners[f]?.phone || "")).toLowerCase().includes(ql));
+        const flats = fl.flats.filter((f) => pass(f)).filter((f) => !ql || (f + " " + (owners[f]?.name || "") + " " + (owners[f]?.phone || "")).toLowerCase().includes(ql));
         if (!flats.length) return null;
         return (
           <div key={fl.name}>
@@ -1703,16 +2057,20 @@ function Expenses({ ledger, save, flash }) {
   const [month, setMonth] = useState(ymd(Date.now()).slice(0, 7));
   const [confirm, setConfirm] = useState(null);
   const switchKind = (k) => { setKind(k); setCat((k === "income" ? INCOME_CATS : EXPENSE_CATS)[0]); };
-  const add = () => {
+  const [busy, run] = useBusy();
+  const add = () => run(async () => {
     if (!date) return flash("Pick the date");
+    if (date > ymd(Date.now())) return flash("The date can't be in the future");
     if (!amount || +amount <= 0) return flash("Enter the amount");
     if (cat === "Other" && !desc.trim()) return flash("Add a short description");
-    const voucher = nextVoucher(ledger, kind);
-    save([...ledger, { id: uid(), kind, voucher, date, cat, desc: desc.trim(), party: party.trim(), amount: Math.round(+amount * 100) / 100, mode, ref: ref.trim(), at: Date.now() }]);
+    let voucher = "";
+    const row = { id: uid(), kind, date, cat, desc: desc.trim(), party: party.trim(), amount: Math.round(+amount * 100) / 100, mode, ref: ref.trim(), at: Date.now() };
+    // the voucher number is taken at the moment of saving, so two entries never get the same one
+    if (!(await save((cur) => { voucher = nextVoucher(cur, kind); return [...cur, { ...row, voucher }]; }))) return;
     flash(`${voucher} saved · ${inr(+amount)}`); setDesc(""); setParty(""); setAmount(""); setRef("");
     setMonth(date.slice(0, 7));
-  };
-  const del = (id) => { save(ledger.filter((e) => e.id !== id)); setConfirm(null); flash("Entry deleted"); };
+  });
+  const del = async (id) => { if (await save((cur) => cur.filter((e) => e.id !== id))) { setConfirm(null); flash("Entry deleted"); } };
   const months = [...new Set([ymd(Date.now()).slice(0, 7), ...ledger.map((e) => e.date.slice(0, 7))])].sort().reverse();
   const shown = ledger.filter((e) => e.date.slice(0, 7) === month).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.at - a.at));
   const mIn = shown.filter((e) => e.kind === "income").reduce((s, e) => s + (+e.amount || 0), 0);
@@ -1740,7 +2098,7 @@ function Expenses({ ledger, save, flash }) {
         </div>
         <p className="label" style={{ marginTop: 13 }}>Bill no. / UPI ref (optional)</p>
         <input className="input" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Receipt or transaction number" />
-        <button className="btn" style={{ marginTop: 15, background: kind === "income" ? "var(--green)" : undefined }} onClick={add}>
+        <button className="btn" style={{ marginTop: 15, background: kind === "income" ? "var(--green)" : undefined }} disabled={busy} onClick={add}>
           Save {kind === "income" ? "income" : "expense"} · {nextVoucher(ledger, kind)}</button>
         <p className="note">Every entry gets a voucher number and goes to the Google Sheet with the next sync. Keep the paper bill with the same voucher number.</p>
       </div>
@@ -1777,46 +2135,62 @@ function Expenses({ ledger, save, flash }) {
 
 /* --------------------------- MARK PAID ---------------------------- */
 function MarkPaid({ cfg, payments, save, decide, flash, owners }) {
-  const [target, setTarget] = useState("ALL");
+  const [busy, run] = useBusy();
+  const [sure, setSure] = useState(false);
+  const [how, setHow] = useState(PAY_MODES[0]);
+  const [target, setTarget] = useState("");
   const [year, setYear] = useState(YEAR);
   const dueSel = (y) => Object.fromEntries(MONTHS.map((_, i) => [i, isDue(i, y)]));
   const [sel, setSel] = useState(() => dueSel(YEAR));
-  const pickYear = (y) => { setYear(y); setSel(y === YEAR ? dueSel(y) : {}); };   // earlier years: tap the months yourself
+  const pickYear = (y) => { setSure(false); setYear(y); setSel(y === YEAR ? dueSel(y) : {}); };   // earlier years: tap the months yourself
   const [amt, setAmt] = useState(String(cfg.monthlyAmount));
-  const toggle = (i) => setSel((s) => ({ ...s, [i]: !s[i] }));
+  const toggle = (i) => { setSure(false); setSel((s) => ({ ...s, [i]: !s[i] })); };
   const chosen = MONTHS.map((_, i) => i).filter((i) => sel[i]);
-  const flats = target === "ALL" ? ALL_FLATS : [target];
-  const toCreate = [];
-  flats.forEach((f) => chosen.forEach((i) => { if (statusOf(payments, f, monthKey(i, year)) !== "approved") toCreate.push({ f, i }); }));
-  const apply = () => {
+  const flats = target === "ALL" ? ALL_FLATS : target ? [target] : [];
+  const toCreate = []; let waiting = 0;
+  flats.forEach((f) => chosen.forEach((i) => { const s = statusOf(payments, f, monthKey(i, year)); if (s === "pending") waiting++; else if (s !== "approved") toCreate.push({ f, i }); }));
+  const apply = () => run(async () => {
+    if (!target) return flash("Choose the flat first");
     if (chosen.length === 0) return flash("Pick at least one month");
     if (!amt || +amt <= 0) return flash("Enter a valid amount");
     if (toCreate.length === 0) return flash("Nothing to mark — already paid");
-    const stamp = Date.now();
-    const fresh = toCreate.map(({ f, i }, n) => ({ id: uid(), flat: f, month: monthKey(i, year), amount: +amt, payer: "Committee entry", ref: "Manual", submittedAt: stamp + n }));
-    save([...payments, ...fresh]); decide(fresh.map((x) => ({ id: x.id, status: "approved" }))); flash(`Marked ${fresh.length} payment(s) as paid`);
-  };
+    if (!sure) return setSure(true);
+    const stamp = Date.now(), batch = uid();
+    const fresh = toCreate.map(({ f, i }, n) => ({ id: uid(), batch: batch + f, flat: f, month: monthKey(i, year), amount: +amt, payer: "Committee entry", ref: how, submittedAt: stamp + n }));
+    if (!(await save((cur) => [...cur, ...fresh]))) return;
+    const ok = await decide(fresh.map((x) => ({ id: x.id, status: "approved" })));
+    setSure(false);
+    flash(ok ? `Marked ${fresh.length} month(s) as paid` : "Saved, but not approved yet. Open Payments and approve them there.");
+    if (ok) setTarget("");
+  });
   return (
     <div className="card">
-      <p className="label">Admin shortcut · record payments directly</p>
+      <p className="label">Record cash or other payments directly</p>
       <p className="label" style={{ marginTop: 6 }}>Flat</p>
-      <select className="input" value={target} onChange={(e) => setTarget(e.target.value)}>
-        <option value="ALL">All 30 flats</option>
+      <select className="input" value={target} onChange={(e) => { setSure(false); setTarget(e.target.value); }}>
+        <option value="">Choose the flat…</option>
         {FLOORS.map((fl) => <optgroup key={fl.name} label={fl.name}>{fl.flats.map((f) => <option key={f} value={f}>{f}{owners[f] ? " · " + owners[f].name : ""}</option>)}</optgroup>)}
+        <option value="ALL">All {ALL_FLATS.length} flats together</option>
       </select>
       <p className="label" style={{ marginTop: 13 }}>Months to mark paid · {year}</p>
       <YearPick year={year} setYear={pickYear} />
       <div className="monthgrid">
-        {MONTHS.map((m, i) => <div key={m} className={"mchip " + (sel[i] ? "ok" : "")} onClick={() => toggle(i)}>{m}<small>{sel[i] ? "✓ SEL" : "tap"}</small></div>)}
+        {MONTHS.map((m, i) => { const s = target && target !== "ALL" ? statusOf(payments, target, monthKey(i, year)) : "none"; return <button key={m} type="button" aria-pressed={!!sel[i]} className={"mchip " + (sel[i] ? "ok" : "")} onClick={() => toggle(i)}>{m}<small>{s === "approved" ? "PAID" : s === "pending" ? "WAITING" : sel[i] ? "✓" : "tap"}</small></button>; })}
       </div>
       <div className="row" style={{ marginTop: 9 }}>
-        <button className="btn ghost sm" style={{ flex: 1 }} onClick={() => setSel(Object.fromEntries(MONTHS.map((_, i) => [i, true])))}>Select all</button>
-        <button className="btn ghost sm" style={{ flex: 1 }} onClick={() => setSel({})}>Clear</button>
+        <button className="btn ghost sm" style={{ flex: 1 }} onClick={() => { setSure(false); setSel(Object.fromEntries(MONTHS.map((_, i) => [i, true]))); }}>Select all</button>
+        <button className="btn ghost sm" style={{ flex: 1 }} onClick={() => { setSure(false); setSel({}); }}>Clear</button>
       </div>
       <p className="label" style={{ marginTop: 13 }}>Amount per month</p>
-      <input className="input" type="number" value={amt} onChange={(e) => setAmt(e.target.value)} />
-      <p className="note">Will create <b>{toCreate.length}</b> approved payment(s){target === "ALL" ? " across all flats" : " for " + target} in {year}. Total ≈ <b>{inr(toCreate.length * (+amt || 0))}</b>. Already-paid months are skipped.</p>
-      <button className="btn" style={{ marginTop: 8 }} onClick={apply}>Mark as Paid</button>
+      <input className="input" type="number" value={amt} onChange={(e) => { setSure(false); setAmt(e.target.value); }} />
+      <p className="label" style={{ marginTop: 13 }}>How was it paid?</p>
+      <div className="row" style={{ flexWrap: "wrap" }}>{PAY_MODES.map((m) => <button key={m} type="button" aria-pressed={how === m} className={"btn sm " + (how === m ? "" : "ghost")} style={{ flex: "1 1 22%", padding: "9px 2px" }} onClick={() => setHow(m)}>{m}</button>)}</div>
+      {target && <p className="note">Will mark <b>{toCreate.length}</b> month(s) paid{target === "ALL" ? " across all flats" : " for " + target} in {year}. Total ≈ <b>{inr(toCreate.length * (+amt || 0))}</b>. Already-paid months are skipped.{waiting ? ` ${waiting} month(s) are waiting in Payments — approve or reject them there.` : ""}</p>}
+      {sure && <div className="err">Check once more: {target === "ALL" ? `ALL ${ALL_FLATS.length} flats` : target}, {toCreate.length} month(s), {inr(toCreate.length * (+amt || 0))}, {how}.</div>}
+      <div className="row" style={{ marginTop: 10 }}>
+        {sure && <button className="btn ghost" style={{ flex: 1 }} onClick={() => setSure(false)}>Cancel</button>}
+        <button className="btn" style={{ flex: 2 }} disabled={busy || !target} onClick={apply}>{busy ? "Saving…" : sure ? "Yes, mark as paid" : "Mark as paid"}</button>
+      </div>
     </div>
   );
 }
@@ -1907,7 +2281,7 @@ function Reports({ payments, cfg, ledger, owners }) {
 /* ------------------------ ADMIN: HELPDESK ------------------------- */
 function AdminHelp({ tickets, setTicketStatus, flash }) {
   const list = [...tickets].sort((a, b) => b.at - a.at);
-  const setStatus = (id, status) => { setTicketStatus(id, status); flash("Ticket " + status); };
+  const setStatus = (id, status) => { setTicketStatus(id, status).then((ok) => ok && flash(status === "resolved" ? "Marked as resolved" : "Marked as in progress")); };
   return (
     <div className="card">
       <p className="label">All complaints</p>
@@ -1932,20 +2306,23 @@ function AdminNotices({ notices, save, flash }) {
   const [cat, setCat] = useState("Notice");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
-  const post = () => {
+  const [busy, run] = useBusy();
+  const [confirm, setConfirm] = useState(null);
+  const post = () => run(async () => {
     if (!title.trim()) return flash("Add a title");
-    save([{ id: uid(), cat, title: title.trim(), body: body.trim(), at: Date.now() }, ...notices]);
+    const row = { id: uid(), cat, title: title.trim(), body: body.trim(), at: Date.now() };
+    if (!(await save((cur) => [row, ...cur]))) return;
     flash("Notice posted"); setTitle(""); setBody("");
-  };
-  const del = (id) => { save(notices.filter((n) => n.id !== id)); flash("Notice deleted"); };
+  });
+  const del = async (id) => { if (await save((cur) => cur.filter((n) => n.id !== id))) { setConfirm(null); flash("Notice deleted"); } };
   return (
     <div>
       <div className="card">
         <p className="label">Post a notice</p>
-        <select className="input" value={cat} onChange={(e) => setCat(e.target.value)}>{["Notice", "Event", "Emergency", "Maintenance", "Poll"].map((c) => <option key={c}>{c}</option>)}</select>
+        <select className="input" value={cat} onChange={(e) => setCat(e.target.value)}>{["Notice", "Event", "Emergency", "Maintenance"].map((c) => <option key={c}>{c}</option>)}</select>
         <input className="input" style={{ marginTop: 11 }} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" />
         <textarea className="input" style={{ marginTop: 11 }} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Message to residents…" />
-        <button className="btn" style={{ marginTop: 13 }} onClick={post}>Publish notice</button>
+        <button className="btn" style={{ marginTop: 13 }} disabled={busy} onClick={post}>Publish notice</button>
       </div>
       <div className="card">
         <p className="label">Posted notices</p>
@@ -1953,7 +2330,9 @@ function AdminNotices({ notices, save, flash }) {
         {[...notices].sort((a, b) => b.at - a.at).map((n) => (
           <div key={n.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: "1px solid var(--line)" }}>
             <div><div style={{ fontWeight: 700, fontSize: 14 }}>{n.title}</div><div style={{ fontSize: 11, color: "var(--muted)", marginTop: 2 }}>{n.cat} · {fmtDate(n.at)}</div></div>
-            <button className="btn ghost sm" style={{ color: "var(--red)" }} onClick={() => del(n.id)}>Delete</button>
+            {confirm === n.id
+              ? <div className="row"><button className="btn ghost sm" onClick={() => setConfirm(null)}>Keep</button><button className="btn sm" style={{ background: "var(--red)" }} onClick={() => del(n.id)}>Delete</button></div>
+              : <button className="btn ghost sm" style={{ color: "var(--red)" }} onClick={() => setConfirm(n.id)}>Delete</button>}
           </div>
         ))}
       </div>
@@ -2007,7 +2386,16 @@ function Settings({ cfg, saveCfg, flash, backupData, sheetSync }) {
   const [contacts, setContacts] = useState(() => (cfg.contacts || DEFAULT_CONTACTS).map((c) => ({ ...c })));
   const setC = (i, k, v) => setContacts((cs) => cs.map((c, j) => (j === i ? { ...c, [k]: v } : c)));
   const [busy, setBusy] = useState("");
-  const markBackup = () => saveCfg({ ...cfg, lastBackupAt: Date.now() });
+  const [upiName, setUpiName] = useState(cfg.upiName || "");
+  const [upiSure, setUpiSure] = useState(false);
+  const put = async (patch, msg) => { const ok = await saveCfg(patch); if (ok && msg) flash(msg); return ok; };
+  const markBackup = () => saveCfg({ lastBackupAt: Date.now() });
+  const saveUpi = async () => {
+    if (!/^[A-Za-z0-9._-]{2,}@[A-Za-z][A-Za-z0-9]+$/.test(upi.trim())) return flash("This doesn't look like a UPI ID (name@bank)");
+    if (upiName.trim().length < 3) return flash("Enter the account name as it shows in the UPI app");
+    if (!upiSure) return setUpiSure(true);
+    if (await put({ upiId: upi.trim(), upiName: upiName.trim() }, "UPI details saved")) setUpiSure(false);
+  };
   const excel = async () => {
     setBusy("excel");
     try { await downloadExcelBackup(backupData().readable); markBackup(); flash("Excel backup downloaded"); }
@@ -2021,13 +2409,23 @@ function Settings({ cfg, saveCfg, flash, backupData, sheetSync }) {
   const daysSince = cfg.lastBackupAt ? Math.floor((Date.now() - cfg.lastBackupAt) / 86400000) : null;
   return (
     <div>
+      <div className="card">
+        <p className="label">Where residents pay</p>
+        <label className="label" htmlFor="sh-upi">UPI ID</label>
+        <input id="sh-upi" className="input" autoCapitalize="none" autoCorrect="off" value={upi} onChange={(e) => { setUpiSure(false); setUpi(e.target.value); }} placeholder="name@bank" />
+        <label className="label" htmlFor="sh-upin" style={{ marginTop: 13 }}>Account name shown in the UPI app</label>
+        <input id="sh-upin" className="input" value={upiName} onChange={(e) => { setUpiSure(false); setUpiName(e.target.value); }} placeholder="Exactly as PhonePe or Google Pay shows it" />
+        <p className="note">Pay ₹1 to this UPI ID yourself first and copy the name that appears. Residents are told to check this name before they pay.</p>
+        {upiSure && <div className="err">All residents will pay to {upi.trim()} ({upiName.trim()}). Is every letter correct?</div>}
+        <button className="btn" style={{ marginTop: 11 }} onClick={saveUpi}>{upiSure ? "Yes, save" : "Save UPI details"}</button>
+      </div>
       <SheetCard sheetSync={sheetSync} flash={flash} />
       <div className="card">
         <p className="label">New residents</p>
         <div className="kv"><span>Committee must approve new registrations</span>
-          <button className={"btn sm " + (cfg.memberApproval ? "" : "ghost")} onClick={() => { saveCfg({ ...cfg, memberApproval: !cfg.memberApproval }); flash(cfg.memberApproval ? "Approval turned off" : "Approval turned on"); }}>{cfg.memberApproval ? "On" : "Off"}</button></div>
+          <button className={"btn sm " + (cfg.memberApproval ? "" : "ghost")} onClick={() => put({ memberApproval: !cfg.memberApproval }, cfg.memberApproval ? "Approval turned off" : "Approval turned on")}>{cfg.memberApproval ? "On" : "Off"}</button></div>
         <div className="kv"><span>Residents can see society accounts</span>
-          <button className={"btn sm " + (cfg.showAccounts !== false ? "" : "ghost")} onClick={() => saveCfg({ ...cfg, showAccounts: cfg.showAccounts === false })}>{cfg.showAccounts !== false ? "On" : "Off"}</button></div>
+          <button className={"btn sm " + (cfg.showAccounts !== false ? "" : "ghost")} onClick={() => put({ showAccounts: cfg.showAccounts === false })}>{cfg.showAccounts !== false ? "On" : "Off"}</button></div>
         <p className="note">With approval on, anyone who registers waits on a "waiting for approval" screen until you approve them in Residents. Residents see totals and expenses only — never other residents' numbers.</p>
       </div>
       <div className="card">
@@ -2036,7 +2434,7 @@ function Settings({ cfg, saveCfg, flash, backupData, sheetSync }) {
           <input className="input" type="number" value={ob} onChange={(e) => setOb(e.target.value)} placeholder="₹" />
           <input className="input" type="date" value={od} onChange={(e) => setOd(e.target.value)} />
         </div>
-        <button className="btn" style={{ marginTop: 11 }} onClick={() => { saveCfg({ ...cfg, openingBalance: +ob || 0, openingDate: od }); flash("Opening balance saved"); }}>Save opening balance</button>
+        <button className="btn" style={{ marginTop: 11 }} onClick={() => { if (!od) return flash("Pick the date of this balance"); put({ openingBalance: +ob || 0, openingDate: od }, "Opening balance saved"); }}>Save opening balance</button>
         <p className="note">Balance in hand = this amount + maintenance approved and other income from this date − expenses from this date.</p>
       </div>
       <div className="card">
@@ -2055,14 +2453,14 @@ function Settings({ cfg, saveCfg, flash, backupData, sheetSync }) {
         ))}
         <div className="row" style={{ marginTop: 10 }}>
           <button className="btn ghost sm" style={{ flex: 1 }} onClick={() => setContacts((cs) => [...cs, { name: "", detail: "", phone: "" }])}>+ Add contact</button>
-          <button className="btn sm" style={{ flex: 1 }} onClick={() => { saveCfg({ ...cfg, contacts: contacts.filter((c) => c.name.trim()).map((c) => ({ name: c.name.trim(), detail: c.detail.trim(), phone: c.phone.trim() })) }); flash("Contacts saved"); }}>Save contacts</button>
+          <button className="btn sm" style={{ flex: 1 }} onClick={() => { put({ contacts: contacts.filter((c) => c.name.trim()).map((c) => ({ name: c.name.trim(), detail: c.detail.trim(), phone: c.phone.trim() })) }, "Contacts saved"); }}>Save contacts</button>
         </div>
         <p className="note">Contacts whose name starts with "Committee" are also shown to new residents waiting for approval.</p>
       </div>
       <div className="card">
         <p className="label">Bookable common areas</p>
         <input className="input" value={fac} onChange={(e) => setFac(e.target.value)} placeholder="e.g. Terrace, Common hall" />
-        <button className="btn" style={{ marginTop: 11 }} onClick={() => { saveCfg({ ...cfg, facilities: fac.split(",").map((x) => x.trim()).filter(Boolean) }); flash("Saved"); }}>Save</button>
+        <button className="btn" style={{ marginTop: 11 }} onClick={() => put({ facilities: fac.split(",").map((x) => x.trim()).filter(Boolean) }, "Saved")}>Save</button>
         <p className="note">Separate with commas. Leave empty to hide Amenities from residents.</p>
       </div>
       <div className="card">
@@ -2082,15 +2480,10 @@ function Settings({ cfg, saveCfg, flash, backupData, sheetSync }) {
           : "Firebase isn't connected, so any password works and data isn't shared between phones. Add your Firebase config at the top of the app code (FIREBASE_CONFIG) to turn on the real password check and shared data."}</p>
       </div>
       <div className="card">
-        <p className="label">UPI ID (editable by admin only)</p>
-        <input className="input" value={upi} onChange={(e) => setUpi(e.target.value)} placeholder="name@bank" />
-        <div className="lockrow">🔒 Residents see this as read-only.</div>
-        <button className="btn" style={{ marginTop: 11 }} onClick={() => { if (!upi.trim()) return flash("Enter a UPI ID"); saveCfg({ ...cfg, upiId: upi.trim() }); flash("UPI ID updated"); }}>Save UPI ID</button>
-      </div>
-      <div className="card">
         <p className="label">Monthly maintenance amount</p>
         <input className="input" type="number" value={amt} onChange={(e) => setAmt(e.target.value)} />
-        <button className="btn" style={{ marginTop: 11 }} onClick={() => { if (!amt || +amt <= 0) return flash("Enter a valid amount"); saveCfg({ ...cfg, monthlyAmount: +amt }); flash("Amount updated"); }}>Save amount</button>
+        <button className="btn" style={{ marginTop: 11 }} onClick={() => { if (!amt || +amt <= 0) return flash("Enter a valid amount"); put({ monthlyAmount: +amt }, "Amount updated"); }}>Save amount</button>
+        <p className="note">Take care: unpaid months from earlier are also counted at the new amount.</p>
       </div>
       <div className="card">
         <p className="label">Committee login</p>
